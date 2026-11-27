@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from datetime import date, timedelta
 
 from apps.common.source_dates import source_date_sql
-from apps.common.sem_retail import sem_start_date, sem_tv_observation_retailer
+from apps.common.sem_retail import sem_account_key_sql, sem_start_date, sem_tv_observation_retailer
 from apps.dx.dx_layer1.siel_retail import jiomart
 
 
@@ -53,6 +53,8 @@ def _scope(check_type, product_line, source_date):
     day = date.fromisoformat(str(source_date)[:10])
     column = source.get('date_column', 'crawl_datetime')
     account = 'LOWER(BTRIM(CAST(account_name AS TEXT)))'
+    if check_type == 'sem_retail':
+        account = sem_account_key_sql(product_line, 'CAST(account_name AS TEXT)')
     if check_type == 'seda_retail':
         account = "LOWER(REPLACE(BTRIM(CAST(account_name AS TEXT)), ' ', ''))"
 

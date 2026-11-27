@@ -7,6 +7,7 @@ from apps.common.db import dx_connection
 from apps.common.inspection_dates import resolve_monitoring_date
 from apps.common.sea_dates import appliance_source_date_sql
 from apps.common.sea_collection import homedepot_source_enabled
+from apps.common.sem_retail import sem_account_key_sql
 
 from .email_registry import EMAIL_REPORT_SOURCES
 
@@ -66,10 +67,8 @@ def _retailer_condition(source, retailer, alias='source', *,
                         include_unassigned=True):
     account_column = source['account_column']
     placeholders = ', '.join(['%s'] * len(retailer['aliases']))
-    condition = (
-        f"LOWER(BTRIM(CAST({alias}.{account_column} AS TEXT))) "
-        f"IN ({placeholders})"
-    )
+    account = sem_account_key_sql(source.get('key'), f'CAST({alias}.{account_column} AS TEXT)')
+    condition = f"{account} IN ({placeholders})"
     allows_unassigned = retailer.get(
         'include_unassigned', source.get('include_unassigned', False),
     )

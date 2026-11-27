@@ -16,6 +16,7 @@ from apps.common.sem_retail import (
     get_sem_table_columns,
     active_sem_retailers,
     sem_start_date,
+    sem_account_key_sql,
     sem_tv_observation_retailer,
 )
 from apps.dx.dx_layer2.sem_validation import (
@@ -355,12 +356,14 @@ def build_sem_display_query(source, source_date, retailers, days=3, rows=None, f
         new_tv = sem_tv_observation_retailer(source['source_key'], retailer)
         if new_tv:
             launch = sem_start_date(source['source_key'], retailer)
+            account = sem_account_key_sql(source['source_key'], 'source.account_name')
+            latest_account = sem_account_key_sql(source['source_key'], 'latest.account_name')
             scope = (
-                f'LOWER(BTRIM(account_name)) = LOWER({literal(retailer)})'
+                f'{account} = LOWER({literal(retailer)})'
                 f' AND {source_day} BETWEEN {literal(max(start, launch))} AND {literal(end)}'
                 f' AND batch_id = (SELECT latest.batch_id FROM {source["table_name"]} latest'
                 f' WHERE {source_date_sql("latest." + column)} = {source_date_sql("source." + column)}'
-                ' AND LOWER(BTRIM(latest.account_name)) = LOWER(BTRIM(source.account_name))'
+                f' AND {latest_account} = {account}'
                 " AND NULLIF(BTRIM(latest.batch_id), '') IS NOT NULL ORDER BY latest.id DESC LIMIT 1)"
             )
         if rows is not None:

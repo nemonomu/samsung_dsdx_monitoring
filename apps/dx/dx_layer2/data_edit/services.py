@@ -276,7 +276,7 @@ def _select_siel_edit_record(
 
 def _select_sem_edit_record(
         cursor, context, select_columns, row_id, inspection_date):
-    from apps.common.sem_retail import sem_batch_order
+    from apps.common.sem_retail import sem_account_key_sql, sem_batch_order
     from apps.dx.dx_layer2.sem_validation import (
         _validation_retailers, new_tv_account_sql, review_batch_filter,
     )
@@ -302,13 +302,14 @@ def _select_sem_edit_record(
         WHERE source.id = %s
           AND {source_day} = %s
           AND ({country_scope})
-          AND LOWER(BTRIM(source.account_name)) IN ({placeholders})
+          AND {sem_account_key_sql(product_line, 'source.account_name')} IN ({placeholders})
           {review_batch_filter(product_line, 'source')}
           AND source.batch_id IS NOT DISTINCT FROM (
               SELECT anchor.batch_id
               FROM {table_name} anchor
               WHERE {anchor_day} = %s
-                AND LOWER(BTRIM(anchor.account_name)) = LOWER(BTRIM(source.account_name))
+                AND {sem_account_key_sql(product_line, 'anchor.account_name')} =
+                    {sem_account_key_sql(product_line, 'source.account_name')}
                 {review_batch_filter(product_line, 'anchor')}
               ORDER BY {sem_batch_order(source['source_key'], alias='anchor')}
               LIMIT 1
@@ -629,6 +630,7 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
 
         editable_cols = get_sem_editable_columns(product_line, retailer)
         seller = sem_tv_observation_retailer(product_line, retailer)
+        editable_retailer = seller or retailer
         if seller and column_name == 'account_name' and new_value != seller:
             return {'error': f'판매처명은 {seller}(으)로만 정정할 수 있습니다', 'status': 400}
     elif seg_context:

@@ -119,7 +119,7 @@ class SemFieldMissingTests(unittest.TestCase):
             'description': [(name,) for name in checks],
             'fetchall': [
                 (1, "Sam's Club", '0001', '2026-11-27T23:00:00-06:00', 'TV', '2030'),
-                (2, "Sam's Club", '0001', '2026-11-28T01:00:00-06:00', 'TV', None),
+                (2, "samsclub", '0001', '2026-11-28T01:00:00-06:00', 'TV', None),
                 (3, "Sam's Club", '0002', '2026-11-28T01:00:00-06:00', 'TV', None),
             ],
         }, {'fetchall': []}])

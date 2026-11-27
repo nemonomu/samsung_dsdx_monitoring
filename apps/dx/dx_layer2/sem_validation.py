@@ -28,7 +28,7 @@ from apps.common.sem_retail import (
     get_sem_required_columns,
     get_sem_table_columns,
     normalize_sem_retailer,
-    active_sem_retailers, sem_start_date, sem_batch_order,
+    active_sem_retailers, sem_start_date, sem_account_key_sql, sem_batch_order,
 )
 
 
@@ -215,7 +215,8 @@ def _source_day(column, source):
 def new_tv_account_sql(account_column):
     accounts = ', '.join("'" + name.lower().replace("'", "''") + "'"
                          for name in SEM_TV_OBSERVATION_RETAILERS)
-    return f'LOWER(BTRIM({account_column})) IN ({accounts})'
+    account = sem_account_key_sql('sem_tv', account_column)
+    return f'{account} IN ({accounts})'
 
 
 def review_batch_filter(product_line, alias=''):
@@ -240,7 +241,7 @@ def _latest_rows(cursor, target_date, source, retailer=None):
             SELECT batch_id, account_name
             FROM {source['table_name']}
             WHERE {day} = %s
-              AND LOWER(BTRIM(account_name)) = LOWER(%s)
+              AND {sem_account_key_sql(source['source_key'], 'account_name')} = LOWER(%s)
               {batch_filter}
             ORDER BY {sem_batch_order(source['source_key'], retailer)}
             LIMIT 1
@@ -249,7 +250,8 @@ def _latest_rows(cursor, target_date, source, retailer=None):
         FROM {source['table_name']} source
         CROSS JOIN latest_batch
         WHERE {row_day} = %s
-          AND LOWER(BTRIM(source.account_name)) = LOWER(BTRIM(latest_batch.account_name))
+          AND {sem_account_key_sql(source['source_key'], 'source.account_name')} =
+              {sem_account_key_sql(source['source_key'], 'latest_batch.account_name')}
           AND source.batch_id IS NOT DISTINCT FROM latest_batch.batch_id
         ORDER BY source.id
     """, (mapping['source_date'], retailer,
@@ -298,7 +300,7 @@ def _history_rows(cursor, source, start_date, end_date, items,
             FROM {source['table_name']}
             WHERE {day} >= %s
               AND {day} <= %s
-              AND LOWER(BTRIM(account_name)) = LOWER(%s)
+              AND {sem_account_key_sql(source['source_key'], 'account_name')} = LOWER(%s)
               {country_scope}
               {batch_filter}
             ORDER BY source_date, {sem_batch_order(source['source_key'], retailer)}
@@ -308,7 +310,8 @@ def _history_rows(cursor, source, start_date, end_date, items,
         JOIN latest_batches latest
           ON {date_expression} = latest.source_date
          AND source.batch_id IS NOT DISTINCT FROM latest.batch_id
-         AND LOWER(BTRIM(source.account_name)) = LOWER(BTRIM(latest.account_name))
+         AND {sem_account_key_sql(source['source_key'], 'source.account_name')} =
+             {sem_account_key_sql(source['source_key'], 'latest.account_name')}
          {country_join}
         WHERE ({' OR '.join(conditions)})
         ORDER BY source.item, {date_expression}, source.id
@@ -386,7 +389,7 @@ def _new_tv_format_profile(retailer):
     url_label = (f'{place}의 HTTPS 상세 주소. 끝 ID는 item과 앞자리 0까지 일치'
                  if walmart else f'{place}의 HTTPS 상세 주소. 끝 경로는 숫자 상품 코드')
     return {
-        'account_name': (lambda value: str(value).strip().casefold() == retailer.casefold(),
+        'account_name': (lambda value: _new_tv_retailer('sem_tv', value) == retailer,
                          'SEM 수집 리테일러명과 일치', retailer),
         'item': (lambda value: bool(_NEW_TV_ID.fullmatch(str(value).strip())),
                  '0보다 큰 숫자 문자열 (앞자리 0 보존)', canonical_id),
@@ -551,21 +554,23 @@ def fetch_review_record(cursor, target_date, product_line, record_id, column):
     mapping = _mapping(target_date, source)
     retailers = _validation_retailers(product_line, mapping['source_date'])
     placeholders = ', '.join(['%s'] * len(retailers)) or 'NULL'
+    account = sem_account_key_sql(product_line, 'account_name')
     cursor.execute(f"""
         WITH latest_batch AS (
-            SELECT DISTINCT ON (LOWER(BTRIM(account_name))) batch_id, account_name
+            SELECT DISTINCT ON ({account}) batch_id, account_name
             FROM {source['table_name']}
             WHERE {_source_day('crawl_datetime', source)} = %s
-              AND LOWER(BTRIM(account_name)) IN ({placeholders})
+              AND {account} IN ({placeholders})
               {review_batch_filter(product_line)}
-            ORDER BY LOWER(BTRIM(account_name)), {sem_batch_order(product_line)}
+            ORDER BY {account}, {sem_batch_order(product_line)}
         )
         SELECT source.{column}, source.account_name, source.item
         FROM {source['table_name']} source
         CROSS JOIN latest_batch
         WHERE source.id = %s
           AND {_source_day('source.crawl_datetime', source)} = %s
-          AND LOWER(BTRIM(source.account_name)) = LOWER(BTRIM(latest_batch.account_name))
+          AND {sem_account_key_sql(source['source_key'], 'source.account_name')} =
+              {sem_account_key_sql(source['source_key'], 'latest_batch.account_name')}
           AND source.batch_id IS NOT DISTINCT FROM latest_batch.batch_id
     """, (
         mapping['source_date'], *(r.lower() for r in retailers), record_id,

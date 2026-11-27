@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 
 from apps.common.sem_retail import (
-    SEM_TV_OBSERVATION_RETAILERS, get_sem_source, sem_batch_order, sem_start_date,
+    SEM_TV_OBSERVATION_RETAILERS, get_sem_source, sem_account_key_sql, sem_batch_order, sem_start_date,
 )
 from apps.common.dryer_onboarding import config as dryer_config, OPERATIONAL_FROM
 from apps.common.source_dates import source_date_sql
@@ -62,13 +62,14 @@ def get_latest_batch_counts(cursor, product_line, retailer, target_date):
 
 def get_tv_observation_counts(cursor, target_date):
     table = get_sem_source('sem_tv')['table_name']
+    account = sem_account_key_sql('sem_tv', 'account_name')
     cursor.execute(f'''
         WITH scoped AS (
-            SELECT id, LOWER(BTRIM(account_name)) AS retailer_key,
+            SELECT id, {account} AS retailer_key,
                    batch_id, main_rank, bsr_rank
             FROM {table}
             WHERE {source_date_sql('crawl_datetime')} = %s
-              AND LOWER(BTRIM(account_name)) = ANY(%s)
+              AND {account} = ANY(%s)
               AND NULLIF(BTRIM(batch_id), '') IS NOT NULL
         ), latest AS (
             SELECT DISTINCT ON (retailer_key) retailer_key, batch_id

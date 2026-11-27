@@ -346,7 +346,7 @@ def _valid_jiomart_crossfield_rule(cursor, product_line, rule_id, correction_typ
 
 def _select_sem_record(
         cursor, source, select_columns, row_id, inspection_date):
-    from apps.common.sem_retail import sem_batch_order
+    from apps.common.sem_retail import sem_account_key_sql, sem_batch_order
     mapping = resolve_monitoring_date(
         inspection_date, SEM_COUNTRY, source['source_key']
     )
@@ -368,13 +368,14 @@ def _select_sem_record(
         WHERE source.id = %s
           AND {source_day} = %s
           AND ({country_scope})
-          AND LOWER(BTRIM(source.account_name)) IN ({placeholders})
+          AND {sem_account_key_sql(product_line, 'source.account_name')} IN ({placeholders})
           {review_batch_filter(product_line, 'source')}
           AND source.batch_id IS NOT DISTINCT FROM (
               SELECT anchor.batch_id
               FROM {table_name} anchor
               WHERE {anchor_day} = %s
-                AND LOWER(BTRIM(anchor.account_name)) = LOWER(BTRIM(source.account_name))
+                AND {sem_account_key_sql(product_line, 'anchor.account_name')} =
+                    {sem_account_key_sql(product_line, 'source.account_name')}
                 {review_batch_filter(product_line, 'anchor')}
               ORDER BY {sem_batch_order(source['source_key'], alias='anchor')}
               LIMIT 1
@@ -669,7 +670,7 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
             3, correction_type, table_name, row_id, column_name,
             str(old_value) if old_value is not None else None,
             str(new_value) if new_value is not None else None,
-            crawl_date, username, now, 'corrected', memo, retailer, item_value or None, rule_id
+            crawl_date, username, now, 'corrected', memo, sem_tv_retailer or retailer, item_value or None, rule_id
         ))
 
         conn.commit()
@@ -882,7 +883,7 @@ def save_review(cursor, conn, table_name, record_id, column_name,
             str(old_value) if old_value is not None else None,
             None,
             crawl_date, username, now, status, memo or None,
-            reason or None, retailer or None, item_value, rule_id
+            reason or None, sem_tv_retailer or retailer or None, item_value, rule_id
         ))
 
         conn.commit()

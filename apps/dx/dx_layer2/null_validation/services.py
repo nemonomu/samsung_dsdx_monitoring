@@ -3529,6 +3529,8 @@ def save_null_review(cursor, conn, table_name, record_id, column_name, status, m
             conn.rollback()
         return {'error': '이미 정상처리된 항목입니다', 'status_code': 400}
 
+    if sem_product_line:
+        retailer = sem_validation._validation_retailer(sem_product_line, retailer)
     now = datetime.now()
 
     # monitoring_corrections에 이력 저장 (실제 데이터는 수정하지 않음)

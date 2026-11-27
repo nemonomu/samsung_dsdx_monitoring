@@ -112,6 +112,26 @@ class SemRetailConfigurationTests(unittest.TestCase):
         self.assertEqual(70, comparison_rules(second, 'SEM')['bsr']['baseline'])
         self.assertFalse(second['alerts'])
 
+    def test_samsclub_source_account_matches_dashboard_name(self):
+        import sqlite3
+
+        from apps.common.sem_retail import normalize_sem_retailer, sem_account_key_sql
+
+        retailer = "Sam's Club"
+        self.assertEqual(retailer, normalize_sem_retailer('sem_tv', ' SAMSCLUB '))
+        with sqlite3.connect(':memory:') as database:
+            database.create_function('BTRIM', 1, lambda value: value.strip() if value else value)
+            accounts = ("Sam's Club", 'samsclub', ' SAMSCLUB ', 'Walmart', 'Liverpool', 'Other', None)
+            database.execute('CREATE TABLE receipts (account_name TEXT)')
+            database.executemany('INSERT INTO receipts VALUES (?)', [(name,) for name in accounts])
+            for product_line, expected in (('sem_tv', accounts[:3]), ('sem_ref', accounts[:1])):
+                account = sem_account_key_sql(product_line, 'account_name')
+                rows = database.execute(
+                    f'SELECT account_name FROM receipts WHERE {account} = LOWER(?)',
+                    (retailer,),
+                ).fetchall()
+                self.assertEqual(list(expected), [row[0] for row in rows])
+
     def test_new_sem_tv_layer2_history_keeps_invalid_country_in_scope(self):
         from apps.dx.dx_layer2.sem_validation import _history_rows
 

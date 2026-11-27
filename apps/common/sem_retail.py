@@ -10,7 +10,9 @@ SEM_RETAILER = 'Liverpool'
 SEM_HOMEDEPOT_RETAILER = 'HomeDepot'
 SEM_COPPEL_RETAILER = 'Coppel'
 SEM_TV_OBSERVATION_START = date(2026, 11, 27)
-SEM_TV_OBSERVATION_RETAILERS = ('Walmart', "Sam's Club")
+_SAMS_CLUB = "Sam's Club"
+_SAMS_CLUB_SOURCE_ALIAS = 'samsclub'
+SEM_TV_OBSERVATION_RETAILERS = ('Walmart', _SAMS_CLUB)
 SEM_DRYER_FIRST_SOURCE_DATE = date(2026, 10, 18)
 SEM_COPPEL_DRYER_FIRST_SOURCE_DATE = date(2026, 10, 25)
 SEM_COPPEL_EXCLUDED_COLUMNS = (
@@ -162,8 +164,19 @@ def is_coppel_dryer(product_line, retailer):
 def sem_tv_observation_retailer(product_line, retailer):
     if product_line == 'sem_tv':
         name = str(retailer or '').strip().casefold()
+        if name == _SAMS_CLUB_SOURCE_ALIAS:
+            return _SAMS_CLUB
         return next((r for r in SEM_TV_OBSERVATION_RETAILERS if r.casefold() == name), None)
     return None
+
+
+def sem_account_key_sql(product_line, column):
+    """Match source accounts to monitoring keys without changing stored labels."""
+    key = f'LOWER(BTRIM({column}))'
+    if product_line != 'sem_tv':
+        return key
+    sams_key = _SAMS_CLUB.lower().replace("'", "''")
+    return f"CASE WHEN {key} = '{_SAMS_CLUB_SOURCE_ALIAS}' THEN '{sams_key}' ELSE {key} END"
 
 
 def sem_start_date(product_line, retailer):
@@ -233,6 +246,7 @@ def get_sem_product_line_for_table(table_name):
 def normalize_sem_retailer(product_line, retailer=None):
     product_line = normalize_sem_product_line(product_line)
     candidates = SEM_LAYER1_RETAILERS[product_line]
+    retailer = sem_tv_observation_retailer(product_line, retailer) or retailer
     key = str(retailer or candidates[0]).strip().casefold()
     for candidate in candidates:
         if candidate.casefold() == key:

@@ -6,7 +6,7 @@ import re
 from apps.common.sea_retail import get_sea_retail_source
 from apps.common.sem_retail import (
     SEM_TV_OBSERVATION_RETAILERS, SEM_TV_OBSERVATION_START, get_sem_source,
-    sem_tv_observation_retailer,
+    sem_account_key_sql, sem_tv_observation_retailer,
 )
 
 
@@ -153,6 +153,13 @@ def _load_latest_rows(
         selected = [column for column in selected if column in get_validation_columns(product_line)]
     else:
         base_columns.insert(2, 'page_type')
+    account = 'LOWER(TRIM(account_name))'
+    source_account = 'LOWER(TRIM(source.account_name))'
+    anchor_account = 'LOWER(TRIM(anchor.account_name))'
+    if sem_tv:
+        account = sem_account_key_sql('sem_tv', 'account_name')
+        source_account = sem_account_key_sql('sem_tv', 'source.account_name')
+        anchor_account = sem_account_key_sql('sem_tv', 'anchor.account_name')
     main_filter = "" if sem_tv else "AND UPPER(TRIM(COALESCE(page_type, ''))) = 'MAIN'"
     page_filter = "" if sem_tv else "AND UPPER(TRIM(COALESCE(source.page_type, ''))) IN ('MAIN', 'BSR')"
     selected = [column for column in selected if column not in base_columns]
@@ -172,7 +179,7 @@ def _load_latest_rows(
             FROM {table_name}
             WHERE LEFT(TRIM(CAST({date_column} AS TEXT)), 10)
                       BETWEEN %s AND %s
-              AND LOWER(TRIM(account_name)) = LOWER(TRIM(%s))
+              AND {account} = LOWER(TRIM(%s))
               {main_filter}
               AND NULLIF(TRIM(batch_id), '') IS NOT NULL
             GROUP BY LEFT(TRIM(CAST({date_column} AS TEXT)), 10),
@@ -180,7 +187,7 @@ def _load_latest_rows(
         ), ranked_batches AS (
             SELECT source_date, account_name, batch_id,
                    ROW_NUMBER() OVER (
-                       PARTITION BY source_date, LOWER(TRIM(account_name))
+                       PARTITION BY source_date, {account}
                        ORDER BY max_id DESC
                    ) AS batch_rank
             FROM main_batches
@@ -190,13 +197,12 @@ def _load_latest_rows(
         JOIN ranked_batches anchor
           ON anchor.source_date =
              LEFT(TRIM(CAST(source.{date_column} AS TEXT)), 10)
-         AND LOWER(TRIM(anchor.account_name)) =
-             LOWER(TRIM(source.account_name))
+         AND {anchor_account} = {source_account}
          AND anchor.batch_id = source.batch_id
          AND anchor.batch_rank = 1
         WHERE LEFT(TRIM(CAST(source.{date_column} AS TEXT)), 10)
                   BETWEEN %s AND %s
-          AND LOWER(TRIM(source.account_name)) = LOWER(TRIM(%s))
+          AND {source_account} = LOWER(TRIM(%s))
           {page_filter}
         ORDER BY source.item, source.{date_column}, source.id
     """, (
@@ -205,7 +211,7 @@ def _load_latest_rows(
     ))
     rows = _rows_as_dicts(cursor)
     for row in rows:
-        row['account_name'] = _retailer_name(row.get('account_name'))
+        row['account_name'] = retailer if sem_tv else _retailer_name(row.get('account_name'))
     return rows
 
 
