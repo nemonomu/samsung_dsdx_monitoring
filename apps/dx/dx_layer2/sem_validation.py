@@ -38,7 +38,11 @@ _NEW_TV_REQUIRED = ('country', 'account_name', 'item', 'sku', 'retailer_sku_name
 _NEW_TV_ID = re.compile(r'[0-9]*[1-9][0-9]*')
 _NEW_TV_WEEK = re.compile(r'W(?:0[1-9]|[1-4][0-9]|5[0-3])')
 _NEW_TV_AMOUNT = r'(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,3})\.[0-9]{2}'
-_NEW_TV_NUMERIC_PRICE = r'[0-9]+(?:\.[0-9]{1,2})?'
+_SAMS_CLUB_PRICE = re.compile(
+    r'(?:(?P<prefix>MXN|USD)\s+)?\$?\s*'
+    r'(?P<amount>(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,2})?)'
+    r'(?:\s*(?P<suffix>MXN|USD|pesos?))?', re.I,
+)
 _NEW_TV_SIZE = r'[0-9]+(?:\.[0-9]+)?'
 _NEW_TV_RATING = re.compile(r'(?:[0-4](?:\.[0-9]+)?|5(?:\.0+)?)')
 
@@ -354,6 +358,14 @@ def homedepot_savings_rate(value, source_day):
     return int(match[1]) if match else None
 
 
+def sams_club_price_match(value):
+    match = _SAMS_CLUB_PRICE.fullmatch(str(value).strip())
+    if (match and not (match['prefix'] and match['suffix'])
+            and any(digit in '123456789' for digit in match['amount'])):
+        return match
+    return None
+
+
 @cache
 def _new_tv_format_profile(retailer):
     """The same verified stored formats drive both validation and the rule popup."""
@@ -374,7 +386,6 @@ def _new_tv_format_profile(retailer):
                 and bool(_NEW_TV_ID.fullmatch(tail)))
 
     amount = re.compile(rf'\${_NEW_TV_AMOUNT}')
-    price = amount if walmart else re.compile(_NEW_TV_NUMERIC_PRICE)
     unit = 'inch' if walmart else ' inches'
     size = re.compile(rf'({_NEW_TV_SIZE}){unit}', re.I)
     def positive_amount(pattern, value):
@@ -384,8 +395,10 @@ def _new_tv_format_profile(retailer):
         match = size.fullmatch(str(value).strip())
         return bool(match) and any(c in '123456789' for c in match[1])
     canonical_id = '00750940184163' if walmart else '981052373'
-    price_example = '$9,990.00' if walmart else '14319.95'
-    price_label = 'MXN 단일 금액 ($ 및 소수점 두 자리)' if walmart else 'MXN 숫자 저장값 (통화 기호 없이 정수 또는 소수점 한두 자리)'
+    price_check = (lambda value: positive_amount(amount, value)) if walmart else sams_club_price_match
+    price_example = '$9,990.00' if walmart else '14319.95 / $14,319.95 MXN / USD 199.95'
+    price_label = ('MXN 단일 금액 ($ 및 소수점 두 자리)' if walmart else
+                   '양수 단일 금액 (소수점 최대 두 자리, $, MXN, pesos 또는 USD 표기 허용)')
     url_label = (f'{place}의 HTTPS 상세 주소. 끝 ID는 item과 앞자리 0까지 일치'
                  if walmart else f'{place}의 HTTPS 상세 주소. 끝 경로는 숫자 상품 코드')
     return {
@@ -397,9 +410,8 @@ def _new_tv_format_profile(retailer):
                           'W01~W53 주차', 'W48'),
         'product_url': (product_url, url_label, f'https://{host}/ip/{canonical_id}'),
         'screen_size': (positive_size, '양수 TV 화면 크기와 저장 단위', '65inch' if walmart else '85 inches'),
-        'final_sku_price': (lambda value: positive_amount(price, value), price_label, price_example),
-        'original_sku_price': (lambda value: positive_amount(price, value),
-                               '값이 있으면 ' + price_label, price_example),
+        'final_sku_price': (price_check, price_label, price_example),
+        'original_sku_price': (price_check, '값이 있으면 ' + price_label, price_example),
         'savings': (lambda value: positive_amount(amount, value),
                     '값이 있으면 MXN 할인 금액 ($ 및 소수점 두 자리)', '$520.00'),
         'star_rating': (lambda value: bool(_NEW_TV_RATING.fullmatch(str(value).strip())),

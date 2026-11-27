@@ -182,8 +182,17 @@ class SemRetailConfigurationTests(unittest.TestCase):
         self.assertEqual([], evaluate_format(sams, 'sem_tv', "Sam's Club"))
         self.assertEqual([], evaluate_format(
             {**sams, 'final_sku_price': '9714.4', 'original_sku_price': '10532.8'}, 'sem_tv', "Sam's Club"))
-        self.assertIn('final_sku_price', evaluate_format(
-            {**sams, 'final_sku_price': '9714.444'}, 'sem_tv', "Sam's Club"))
+        price_fields = ['final_sku_price', 'original_sku_price']
+        for value in ('$14,319.95', '$14,319.95 MXN', '14319.95 pesos', 'USD 199.95', '199.95 USD'):
+            with self.subTest(valid_price=value):
+                row = dict.fromkeys(price_fields, value)
+                self.assertEqual([], evaluate_format(row, 'sem_tv', 'SamsClub'))
+        for value in ('9714.444', '$14,31.95 MXN', '0 pesos', '-10 USD', 'USD 199.95 MXN', '$10 / $20'):
+            with self.subTest(invalid_price=value):
+                row = dict.fromkeys(price_fields, value)
+                self.assertEqual(price_fields, evaluate_format(row, 'sem_tv', "Sam's Club"))
+        self.assertEqual(price_fields, evaluate_format(
+            dict.fromkeys(price_fields, '$14,319.95 MXN'), 'sem_tv', 'Walmart'))
         for field, value in {
             'item': '000', 'product_url': 'https://www.walmart.com.mx/ip/84046404515',
             'final_sku_price': '9990.00', 'screen_size': '0inch',

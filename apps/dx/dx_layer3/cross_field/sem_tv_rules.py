@@ -2,6 +2,8 @@
 
 from decimal import Decimal
 
+from apps.dx.dx_layer2.sem_validation import sams_club_price_match
+
 
 RULES = (
     ('mx_tv_savings_amount_match', '할인금액 일치', 'savings', 'original_sku_price',
@@ -35,6 +37,11 @@ def evaluate(row, retailer, checks):
     """Return verdicts only for rules whose input data supports comparison."""
     def amount(field):
         value = row.get(field)
+        if retailer == "Sam's Club" and field in ('final_sku_price', 'original_sku_price'):
+            match = sams_club_price_match(value)
+            if match and (match['prefix'] or match['suffix'] or '').upper() != 'USD':
+                return Decimal(match['amount'].replace(',', ''))
+            return None
         if not _blank(value) and checks[field](value):
             return Decimal(str(value).strip().replace('$', '').replace(',', ''))
         return None

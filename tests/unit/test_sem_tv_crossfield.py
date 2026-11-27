@@ -32,6 +32,15 @@ class SemTvCrossfieldTests(unittest.TestCase):
             {**self.sams, 'original_sku_price': '9715', 'final_sku_price': '9714.4', 'savings': '$0.60'},
             "Sam's Club", 'sem_tv'))
 
+    def test_sams_club_currency_labels_preserve_peso_comparisons(self):
+        retailer = "Sam's Club"
+        checks = services._format_checks('sem_tv', retailer)
+        row = {**self.sams, 'original_sku_price': '$10,331.27 MXN', 'final_sku_price': '8383.49 pesos'}
+        self.assertEqual('ok', services.sem_tv_rules.evaluate(row, retailer, checks)['mx_tv_savings_amount_match'])
+        verdicts = services.sem_tv_rules.evaluate({**row, 'final_sku_price': 'USD 199.95'}, retailer, checks)
+        self.assertNotIn('mx_tv_savings_amount_match', verdicts)
+        self.assertNotIn('mx_tv_price_order', verdicts)
+
     def test_price_dependencies_and_seller_specific_review_rules(self):
         def evaluate(row, seller='Walmart'):
             return services.sem_tv_rules.evaluate(row, seller, services._format_checks('sem_tv', seller))
