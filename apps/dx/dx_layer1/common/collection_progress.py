@@ -180,7 +180,7 @@ def receipt_counts(row):
             row.get('bsr_count', items.get('BSR Rank', 0)))
 
 
-def live_decision(country, retailer, day, now, count, evidence, receipt, *, awaiting_start=False):
+def live_decision(day, now, count, evidence, receipt, *, awaiting_start=False):
     """Return a status override and whether volume verification may proceed."""
     if receipt == 'running':
         return 'COLLECTING', False
@@ -190,8 +190,8 @@ def live_decision(country, retailer, day, now, count, evidence, receipt, *, awai
         if evidence is not None and evidence['count'] == 0:
             return 'CRITICAL', True
         return 'VERIFYING', False
-    if count and retailer_key(retailer) in ATOMIC.get(country, ()):
-        return None, True
+    if count:
+        return None, False  # Retain the screen's existing count-based verdict.
     cutoff = collection_deadline(day, evidence['past']) if evidence else None
     if not count and (awaiting_start or (cutoff and now < cutoff)):
         return 'PENDING', False
@@ -218,13 +218,13 @@ def observed_progress(country, product, retailer, day, now, counts, receipt, *, 
     return None
 
 
-def live_column_complete(country, product, retailer, day, count, now, *, defer=True):
+def live_column_complete(country, product, retailer, day, count, now, *, previous_complete=False, defer=True):
     """Use the current raw rows to verify a terminal producer record for column checks."""
     now = as_kst(now)
     record = progress_records(country, product, day, [retailer], now, defer=defer).get(retailer)
     if record and receipt_state(country, product, retailer, day, now, (None,) * 5, record=record) == 'running':
         return False
-    if count and retailer_key(retailer) in ATOMIC.get(country, ()):
+    if count and previous_complete:
         return True
     if not record or record.get('state') != 'committed' or record.get('outcome') not in ('loaded', 'empty'):
         return False
@@ -330,13 +330,14 @@ def apply_progress(cursor, country, result, inspection_date, now, *, defer=False
                                              or any(cutoff and now < cutoff for cutoff in expected))
                 awaiting_start = (cohort_wait or (row.get('status') == 'PENDING'
                                                   and not row.get('collection_progress')))
-                status, complete = live_decision(country, retailer, day, now, count[0], entry,
+                status, complete = live_decision(day, now, count[0], entry,
                                                  receipt, awaiting_start=awaiting_start)
                 if status is None:
-                    if row.get('status') in PROVISIONAL:
-                        row['status'] = 'OK'
                     row.pop('collection_progress', None)
-                    row['collection_phase'] = 'complete'
+                    if complete:
+                        if row.get('status') in PROVISIONAL:
+                            row['status'] = 'OK'
+                        row['collection_phase'] = 'complete'
                 else:
                     phase = 'complete' if complete else 'pending' if status == 'PENDING' else 'collecting'
                     row.update(status=status, collection_phase=phase, collection_progress=status)
@@ -389,8 +390,10 @@ def apply_dday_progress(country, rows, day, now):
             entry = evidence.get(retailer_key(retailer))
             cohort_wait = (entry and str(entry['launch']) == str(day)
                            and ('running' in receipts or any(t and now < t for t in cutoffs)))
-            status, complete = live_decision(country, retailer, day, now, row['count'], entry, receipt,
+            status, complete = live_decision(day, now, row['count'], entry, receipt,
                                              awaiting_start=cohort_wait or row.get('status') == 'scheduled')
+            if status is None and not complete:
+                continue
             row.pop('status_reason', None)
             row.pop('scheduled_end_at', None)
             if status is None:

@@ -61,9 +61,10 @@ def get_collection_status(target_date, now=None, *, read=None):
                 count, last_at, batch, main_count, bsr_count = counts
                 row.update(count=int(count or 0), main_count=int(main_count or 0),
                            bsr_count=int(bsr_count or 0), last_collected_at=last_at, batch_id=batch)
-                receipt = (None if read and target_date == current.date() else
+                defer_progress = read is not None and target_date == current.date()
+                receipt = (None if defer_progress else
                            receipt_state('SEA', product, retailer, target_date, current, counts))
-                if not receipt and not getattr(settings, 'DX_DDAY_RECEIPTS_DIR', None):
+                if not receipt and (defer_progress or not getattr(settings, 'DX_DDAY_RECEIPTS_DIR', None)):
                     if 0 <= row['main_count'] < row['bsr_count']:
                         row.update(status='rank_mismatch',
                                    status_reason=f"MAIN {row['main_count']}건 / BSR {row['bsr_count']}건 / MAIN이 BSR보다 적음")

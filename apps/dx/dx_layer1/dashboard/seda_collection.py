@@ -58,9 +58,10 @@ def get_collection_status(target_date, now, *, read=None):
             count, stamp, batch, main, bsr = counts
             row.update(count=int(count or 0), main_count=int(main or 0), bsr_count=int(bsr or 0),
                        last_collected_at=stamp, batch_id=batch)
-            receipt = (None if read and day == current.date() else
+            defer_progress = read is not None and day == current.date()
+            receipt = (None if defer_progress else
                        receipt_state('SEDA', row['product'], row['retailer'], day, current, counts))
-            if not receipt and not getattr(settings, 'DX_DDAY_RECEIPTS_DIR', None):
+            if not receipt and (defer_progress or not getattr(settings, 'DX_DDAY_RECEIPTS_DIR', None)):
                 row['status'] = ('received' if row['count'] else 'uncollected' if phase == 'complete'
                                  else 'scheduled' if phase == 'pending' else 'waiting')
                 row['collection_phase'] = phase

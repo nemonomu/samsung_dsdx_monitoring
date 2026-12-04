@@ -98,5 +98,5 @@ class DdayRefreshTests(TestCase):
             rows = sea.get_dday_collection_status(target_date, now)['retailers']
 
         self.assertEqual([(row['retailer'], row['status'], row['count']) for row in rows],
-                         [('Bestbuy', 'error', None), ('Walmart', 'unconfirmed', 280)])
+                         [('Bestbuy', 'error', None), ('Walmart', 'received', 280)])
         self.assertRegex(logs.output[0], r'SEA Bestbuy TV on 2026-11-27 after \d+\.\d+s: QueryCanceled')

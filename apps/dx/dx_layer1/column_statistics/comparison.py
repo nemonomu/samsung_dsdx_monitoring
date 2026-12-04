@@ -167,6 +167,7 @@ def attach_comparisons(data, target, now=None):
         current = next(day for day in data['daily'] if day['date'] == target_key)
         completed[target_key] = live_column_complete(
             *scope, target, current.get('raw_total', current['total']), now,
+            previous_complete=completed[target_key],
         )
     return {**data, 'comparison_date': str(target), 'baseline_days': BASELINE_DAYS,
             'minimum_history_days': minimum_days(data),
