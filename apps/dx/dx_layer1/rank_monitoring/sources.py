@@ -1,7 +1,7 @@
 """Rank monitoring uses the registered Layer 1 countries and original source dates."""
 from apps.common.subsidiaries import COUNTRY_CODES, RETAIL_SOURCES
 from apps.common.sem_retail import SEM_LAYER1_RETAILERS, sem_tv_observation_retailer
-from apps.common.seib_retail import is_eci_appliance
+from apps.common.seib_retail import SEIB_MONITORING_SOURCES, is_carrefour_tv, is_eci_appliance
 from apps.dx.dx_layer1.column_statistics.services import _sources
 from apps.dx.dx_layer4.collection_status.email_registry import _retailer
 from apps.dx.dx_layer1.siel_retail import jiomart
@@ -12,7 +12,7 @@ PRODUCTS = ('TV', 'REF', 'LDY', 'LDY_DRYER')
 
 
 def supports_bsr(country, product, retailer):
-    return ((country == 'SEIB' and is_eci_appliance(product, retailer))
+    return ((country == 'SEIB' and (is_carrefour_tv(product, retailer) or is_eci_appliance(product, retailer)))
             or jiomart.matches(country, product, retailer)
             or new_tv_retailer(country, product, retailer)
             or (country == 'SEM' and product == 'TV' and bool(sem_tv_observation_retailer('sem_tv', retailer))))
@@ -40,6 +40,8 @@ def catalog(country):
         if product not in by_product:
             continue
         retailers = list(by_product[product].retailers)
+        if country == 'SEIB':
+            retailers = list(SEIB_MONITORING_SOURCES['seib_' + product.lower()]['retailers'])
         entry = {'product': product, 'retailers': retailers}
         bsr_retailers = [name for name in retailers if supports_bsr(country, product, name)]
         if bsr_retailers:

@@ -245,6 +245,51 @@ class FormatReviewTests(TestCase):
         self.apply(action='revoke')
         self.assertEqual([],self.inventory()['registrations'])
 
+    def test_carrefour_value_review_lifecycle_and_history(self):
+        from apps.dx.dx_layer4.corrections import format_reviews as audit
+
+        day = date(2026, 12, 4)
+        table = 'seib_tv_retail'
+        field, value = 'screen_size', '65 pulg.'
+        key = service.group_key(field, value)
+        self.raw = {
+            'date': str(day), 'source_date': str(day), 'table': table,
+            'retailer': 'Carrefour', 'actual_table': 'dx_seib.dx_seib_tv_retail_com',
+            'validation_fields': [field], 'target_ids': [81], 'results': [{
+                'id': 81, 'item': 'A12345', 'retailer_sku_name': 'TV 65',
+                'product_url': 'https://www.carrefour.es/tv/A12345/p',
+                'crawl_datetime': '2026-12-04T01:00:00+01:00', field: value,
+                'error_fields': [field],
+            }],
+        }
+
+        def inventory():
+            return service.inventory(None, day, table, 'Carrefour')
+
+        def apply(action):
+            data = inventory()
+            preview = service.preview(data, [key], action, f'Test {action}')
+            return service.commit(inventory(), preview['token'], 'reviewer')
+
+        normal_event = apply('normal')
+        self.assertEqual('registered', inventory()['groups'][0]['tab'])
+        other_seller = service.apply_detail({**self.raw, 'retailer': 'MediaMarkt'}, repo.scopes())
+        self.assertEqual({field: 1}, other_seller['field_counts'])
+
+        revoke_event = apply('revoke')
+        self.assertEqual('issues', inventory()['groups'][0]['tab'])
+        error_event = apply('error')
+        self.assertEqual({'error': 1}, inventory()['groups'][0]['states'])
+        self.assertEqual([error_event, revoke_event, normal_event],
+                         [event['id'] for event in inventory()['history']])
+        history_rows = {row['review_event_id']: row for row in audit.list_rows(day)}
+        self.assertEqual('reverted', history_rows[normal_event]['status'])
+        error_row = history_rows[error_event]
+        self.assertEqual(('SEIB', 'TV', 'Carrefour', 81, 'error'),
+                         tuple(error_row[name] for name in ('country', 'product', 'retailer', 'record_id', 'status')))
+        self.assertEqual([error_event, normal_event],
+                         [row['review_event_id'] for row in audit.record_history(error_row)])
+
     def test_older_undo_cannot_clobber_later_policy(self):
         self.apply()
         event=FormatReviewEvent.objects.get()
@@ -443,6 +488,11 @@ class FormatReviewTests(TestCase):
                 stack.enter_context(patch.object(module,reviews,return_value={}))
                 if table.startswith('sea_'):
                     stack.enter_context(patch.object(services,'validate_field',return_value=None))
+                    stack.enter_context(patch.object(services, 'get_editable_columns', return_value=[]))
+                if table == 'tse_tv_retail':
+                    stack.enter_context(patch.object(services, 'get_tse_retailer_columns', return_value={
+                        'Homepro': {'retailer': 'homepro', 'editable_columns': []},
+                    }))
                 if table == 'seg_ldy_dryer_retail' and retailer == 'Mediamarkt':
                     inventory_day = date(2026, 10, 25)
                 elif table == 'sem_tv_retail' and retailer != 'Liverpool':

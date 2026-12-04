@@ -8,6 +8,7 @@ from pathlib import Path
 from django.db import connections, DatabaseError, transaction
 from apps.common.subsidiaries import COUNTRY_NAMES
 from apps.common.sem_retail import get_sem_table_columns
+from apps.common.seib_retail import CARREFOUR, SEIB_MONITORING_SOURCES
 
 COUNTRIES = {country: COUNTRY_NAMES[country] for country in
              ('SEA', 'SEG', 'SEIB', 'SEM', 'TSE', 'SEDA', 'SIEL')}
@@ -24,6 +25,7 @@ SEM_TV_MANUAL_SITES = {
     'Walmart': 'https://www.walmart.com.mx/',
     "Sam's Club": 'https://www.sams.com.mx/',
 }
+CARREFOUR_TV_CATEGORY = 'https://www.carrefour.es/tv-y-sonido/televisores-tv/cat4154555/c'
 
 
 def retailer_token(value):
@@ -86,7 +88,9 @@ def prepare_data(data, catalog=None):
     by_key = {(ds['retailer'], ds['category']): ds for ds in rows}
     sem_tv = (dict(product_line='sem_tv', retailer=retailer, column_name=column)
               for retailer in SEM_TV_MANUAL_SITES for column in SEM_TV_MANUAL_FIELDS)
-    for item in chain(catalog, sem_tv):
+    carrefour_tv = (dict(product_line='seib_tv', retailer=CARREFOUR, column_name=column)
+                    for column in SEIB_MONITORING_SOURCES['seib_tv']['columns'] if column != 'id')
+    for item in chain(catalog, sem_tv, carrefour_tv):
         identity = source_identity(item['product_line'], item['retailer'])
         if identity is None:
             continue
@@ -102,8 +106,17 @@ def prepare_data(data, catalog=None):
             if (country, category) == ('SEM', 'tv') and display in SEM_TV_MANUAL_SITES:
                 profiles[key].update(homepage=SEM_TV_MANUAL_SITES[display], currency='MXN')
         profile = profiles[key]
+        if (country, category, token) == ('SEIB', 'tv', 'carrefour'):
+            if not profile.get('homepage'):
+                profile['homepage'] = 'https://www.carrefour.es/'
+            if not profile.get('currency'):
+                profile['currency'] = 'EUR'
+            if not profile.get('mainBase'):
+                profile['mainBase'] = CARREFOUR_TV_CATEGORY
         profile.setdefault('queries', {}).setdefault(category, '')
         profile.setdefault('bsr', {}).setdefault(category, '')
+        if (country, category, token) == ('SEIB', 'tv', 'carrefour') and not profile['bsr'][category]:
+            profile['bsr'][category] = CARREFOUR_TV_CATEGORY + '?sort=best_sellers_nonFood%20desc'
         # The original Spain guide uses `dryer`; don't create a duplicate category.
         if category == 'ldy_dryer' and (key, 'dryer') in by_key:
             category = 'dryer'

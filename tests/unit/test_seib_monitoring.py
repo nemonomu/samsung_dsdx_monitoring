@@ -1,6 +1,6 @@
 """Spain onboarding: D-day deadlines, original dates, batches and NULL scope."""
 import unittest
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from unittest.mock import Mock, patch
 
 from django.test import override_settings
@@ -18,11 +18,80 @@ from apps.dx.dx_layer1.rank_monitoring.comparison import compare as compare_rank
 from apps.dx.dx_layer1.management.commands.setup_seib import register
 from apps.dx.dx_layer2 import seib_null_validation as nulls
 from apps.dx.dx_layer2 import seib_duplicate_validation as duplicates
+from apps.dx.dx_layer2 import seib_format_validation as formats
 from apps.dx.dx_layer2.anomaly_validation.services import get_anomaly_detail
 
 
 class SeibMonitoringTests(unittest.TestCase):
     day = date(2026, 10, 19)
+
+    def test_carrefour_null_fields_and_receipt_are_retailer_specific(self):
+        day = policy.CARREFOUR_START
+        source = policy.SEIB_MONITORING_SOURCES['seib_tv']
+        self.assertNotIn(policy.CARREFOUR, policy.active_retailers(source, day - timedelta(days=1)))
+        fields = policy.get_seib_null_columns('seib_tv', policy.CARREFOUR)
+        self.assertIn('sku', fields)
+        self.assertIn('screen_size', fields)
+        self.assertTrue({'count_of_reviews', 'count_of_star_ratings', 'star_rating', 'savings'}.isdisjoint(fields))
+        self.assertIn('star_rating', policy.get_seib_null_columns('seib_tv', 'MediaMarkt'))
+
+        cursor = Mock()
+        cursor.fetchone.return_value = (None, policy.CARREFOUR, 'item1', 'new')
+        self.assertIsNone(nulls.select_record(cursor, day, 'seib_tv', 42, 'star_rating'))
+        self.assertEqual((None, policy.CARREFOUR, 'item1'), nulls.select_record(cursor, day, 'seib_tv', 42, 'sku'))
+
+        now = datetime(2026, 11, 23, 5, tzinfo=policy.KST)
+        cursor.fetchone.side_effect = [(30, 30, 10, 'm'), (0, 0, 0, None)] + [(30, 30, 10, 'm')] * 6
+        result = get_layer1_stats(cursor, day, now)
+        tv = result['check']['categories'][0]
+        self.assertEqual(('OK', 30), (tv['status'], tv['actual']))
+        self.assertEqual('PENDING', tv['retailers'][1]['status'])
+
+    def test_carrefour_observation_uses_five_calendar_days_even_without_receipt(self):
+        start = date(2026, 12, 4)
+        prior = {'product': 'TV', 'retailer': 'Carrefour', 'slot': 'daily',
+                 'date': '2026-11-29', 'main': 300, 'bsr': 100, 'total': 300,
+                 'complete': True, 'baseline_eligible': True}
+        data = {'country': 'SEIB', 'product': 'TV', 'retailer': 'Carrefour', 'columns': ['sku'],
+                'daily': [{'date': str(start + timedelta(days=offset)), 'total': 0, 'counts': {'sku': 0}}
+                          for offset in range(-1, 6)]}
+        for offset, expected in [(-1, 0), (0, 1), (2, 3), (4, 5), (5, 0)]:
+            day = start + timedelta(days=offset)
+            row = {**prior, 'source_date': str(day), 'main': 0, 'total': 0, 'complete': False}
+            result = calc.compare_rows([row], [{**prior, 'source_date': prior['date']}], 'SEIB')[0]
+            self.assertEqual(expected, policy.carrefour_observation_day(day))
+            self.assertEqual(bool(expected), result['observation_state'] == 'observing')
+            if expected:
+                self.assertEqual(expected, result['observation_days'])
+                self.assertEqual([], result['alerts'])
+            comparison = compare_columns(data, day, {})[0]
+            self.assertEqual(bool(expected), comparison['status'] == 'observing')
+
+    def test_carrefour_format_rules_follow_the_collector_output(self):
+        example = {'item': 'VC4A-33666189', 'calendar_week': 'W01', 'star_rating': '4.375',
+                   'savings': '12.5%', 'final_sku_price': '2.070,00 €', 'screen_size': '64.5 inches',
+                   'product_url': 'https://www.carrefour.es/televisor/VC4A-33666189/p'}
+        self.assertEqual([], formats.evaluate_format(example, 'seib_tv', 'Carrefour'))
+        self.assertEqual([], formats.evaluate_format({'savings': '20,00 €'}, 'seib_tv', 'Carrefour'))
+        self.assertEqual([], formats.evaluate_format({'count_of_reviews': None, 'savings': ''}, 'seib_tv', 'Carrefour'))
+        invalid = {**example, 'star_rating': '5.1', 'product_url': 'https://www.carrefour.es.example/p'}
+        self.assertEqual({'star_rating', 'product_url'}, set(formats.evaluate_format(invalid, 'seib_tv', 'Carrefour')))
+        self.assertIn('item', formats.evaluate_format(example, 'seib_tv', 'MediaMarkt'))
+        self.assertEqual([], formats.get_format_rule_details('seib_ref', 'Carrefour'))
+
+    def test_carrefour_format_history_keeps_exact_current_approvals_and_itemless_targets(self):
+        day = date(2026, 12, 4)
+        mapping = resolve_monitoring_date(day, 'SEIB', 'seib_tv')
+        current = [{'id': 11, 'item': 'one', 'savings': '101%', 'final_sku_price': '20 USD'},
+                   {'id': 12, 'item': '', 'savings': '102%'}]
+        with (patch.object(nulls, 'latest_rows', return_value=(current, mapping)),
+              patch.object(nulls, '_history_rows', return_value=[current[0]]),
+              patch.object(formats, '_normal_reviews', return_value={'11_final_sku_price': {}})):
+            result = formats.format_detail(Mock(), day, 'seib_tv_retail', 'Carrefour', days=3)
+        self.assertEqual({'savings': 2}, result['field_counts'])
+        self.assertEqual([(11, ['savings']), (12, ['savings'])],
+                         [(row['id'], row['error_fields']) for row in result['results']])
+        self.assertEqual('Carrefour', result['query_retailer'])
 
     def test_layer2_eci_test_checks_are_visible_readonly_and_do_not_affect_totals(self):
         day = date(2026, 11, 20)
@@ -107,7 +176,7 @@ class SeibMonitoringTests(unittest.TestCase):
                 dryer = next(r for r in result['check']['categories'][-1]['retailers'] if r['retailer'] == 'ECI')
                 self.assertEqual(('KST 08:00~09:00', 'pending'), (dryer['collection_window'], dryer['collection_phase']))
                 missing = (0, 0, 0, None)
-                cursor.fetchone.side_effect = [media, media, missing, media, missing, media, media]
+                cursor.fetchone.side_effect = [media, missing, media, missing, media, missing, media, media]
                 result = get_layer1_stats(cursor, day, now)
                 self.assertEqual(['SEIB REF (ECI)', 'SEIB LDY (ECI)'], [r['source'] for r in result['failed_items']])
 

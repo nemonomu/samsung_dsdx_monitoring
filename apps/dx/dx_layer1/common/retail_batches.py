@@ -172,6 +172,7 @@ def fetch_batch_details(cursor, check_type, product_line, source_date, retailer)
     key = _retailer_key(retailer, check_type)
     if not key or len(key) > 200:
         raise ValueError('Invalid retailer')
+    carrefour = False
     if check_type == 'siel_retail' and key == 'jiomart':
         day = date.fromisoformat(str(source_date))
         ctes, args = jiomart.scope_sql(source['table_name'], day, day, include_preview=jiomart.preview(day))
@@ -194,8 +195,12 @@ def fetch_batch_details(cursor, check_type, product_line, source_date, retailer)
         return {'retailer': retailer, 'source_date': str(day), 'time_basis': 'KST', 'batches': batches,
                 'aggregation_basis': 'crawl_datetime이 가장 늦은 배치'}
     if check_type == 'seib_retail':
-        from apps.common.seib_retail import ECI_APPLIANCE_PREVIEW_FROM, is_eci_appliance
-        if is_eci_appliance(product_line, retailer) and str(source_date) < str(ECI_APPLIANCE_PREVIEW_FROM):
+        from apps.common.seib_retail import CARREFOUR, CARREFOUR_START, ECI_APPLIANCE_PREVIEW_FROM, is_eci_appliance
+        carrefour = key == CARREFOUR.casefold()
+        if carrefour and source['product_key'] != 'tv':
+            raise ValueError('Unsupported Carrefour product')
+        if ((carrefour and str(source_date) < str(CARREFOUR_START))
+                or (is_eci_appliance(product_line, retailer) and str(source_date) < str(ECI_APPLIANCE_PREVIEW_FROM))):
             return {'retailer': retailer, 'source_date': str(source_date), 'batches': [],
                     'time_basis': '원본 기록 시각', 'aggregation_basis': '운영 시작 전'}
     if check_type == 'seuk_retail':
@@ -243,6 +248,8 @@ def fetch_batch_details(cursor, check_type, product_line, source_date, retailer)
     normalized_batch = "NULLIF(BTRIM(CAST(batch_id AS TEXT)), '')"
     if sem_tv:
         anchor += f' AND {normalized_batch} IS NOT NULL'
+    if carrefour:
+        condition += f' AND {normalized_batch} IS NOT NULL'
     latest_order = 'id DESC'
     if check_type == 'sem_retail':
         from apps.common.sem_retail import sem_batch_order
@@ -285,10 +292,11 @@ def fetch_batch_details(cursor, check_type, product_line, source_date, retailer)
             # Reproduce the displayed batch's monitoring date in its copy SQL.
             copy_date_scope = f'{source_date_sql(column)} = %s'
         copy_account_scope = 'account_name = %s'
-        if sem_tv:
+        if sem_tv or carrefour:
             copy_date_scope = f'{source_date_sql(column)} = %s'
             copy_account_scope = f'{account} = LOWER(%s)'
-            batch_filter = f'{normalized_batch} IS NULL' if row['batch_id'] is None else f'{normalized_batch} = %s'
+            if sem_tv:
+                batch_filter = f'{normalized_batch} IS NULL' if row['batch_id'] is None else f'{normalized_batch} = %s'
         query = f"""SELECT *
 FROM {source['table_name']}
 WHERE {copy_date_scope}

@@ -131,6 +131,7 @@ function _cfEditableColumns(retailer) {
     const columns = (window.crossfieldRetailerEditableColumns || {})[retailer];
     const editable = columns
         ? new Set(columns) : new Set(window.crossfieldEditableCols || []);
+    if (window.crossfieldRecordIdQuery) return editable;
     const helper = window.RetailReviewColumns;
     const triggers = String(window.crossfieldSelectFields || '').split('|')
         .concat(window.crossfieldRuleFields || [])
@@ -272,7 +273,7 @@ function showRetailerDetail(retailer) {
     const displayQuery = isCanonicalProductLine || productLineDisplay === 'TV'
         ? canonicalDisplayQuery || seaTvDisplayQuery : '';
     const displayQueryBox = displayQuery
-        ? _cfBuildDisplayQueryBox(displayQuery, retailerSafe, displayDays, isSeukTv && !items.length)
+        ? _cfBuildDisplayQueryBox(displayQuery, retailerSafe, displayDays, window.crossfieldRecordIdQuery || (isSeukTv && !items.length))
         : '';
     var itemQueryHtml = '';
     if (inline) {
@@ -856,6 +857,7 @@ async function reloadCfDays() {
         window.crossfieldCopySqlColumns = data.copy_sql_columns || null;
         window.crossfieldDisplayQuery = data.query || '';
         window.crossfieldDisplayQueries = data.queries || {};
+        window.crossfieldRecordIdQuery = data.record_id_query === true;
         window.crossfieldSourceDate = data.source_date || date;
         window.crossfieldOffsetDays = Number(data.offset_days || 0);
         window.crossfieldDays = data.days || days;
@@ -992,7 +994,7 @@ async function reloadCfDays() {
                         ? queryEl.parentElement.querySelector('.query-box-title')
                         : null;
                     if (queryTitle) {
-                        const label = productLine === 'seuk_tv' && !items.length ? 'ID' : 'Item';
+                        const label = window.crossfieldRecordIdQuery || (productLine === 'seuk_tv' && !items.length) ? 'ID' : 'Item';
                         queryTitle.textContent = days + '일치 ' + label + ' 조회 SQL';
                     }
                 }

@@ -3,12 +3,12 @@ async function loadCollectionOverview() {
     const message = overview.querySelector('.dx-overview-message');
     const markets = overview.querySelector('.dx-overview-markets');
     const inspectionDate = overview.querySelector('time').dateTime;
-    const countryNames = {SEA: '미국', SEDA: '브라질', SEM: '멕시코'};
+    const countryNames = {SEA: '미국', SEDA: '브라질', SEM: '멕시코', SEIB: '스페인'};
     const productIcons = {TV: 'tv', REF: 'refrigerator', LDY: 'washer', LDY_DRYER: 'dryer'};
     const productNames = {TV: 'TV', REF: '냉장고', LDY: '세탁기', LDY_DRYER: '건조기'};
     const issueLabels = {
         error: '조회 실패', uncollected: '미수집', abnormal: 'BSR 이상',
-        rank_mismatch: '순위 이상', partial: '일부 수집'
+        rank_mismatch: '순위 이상', partial: '일부 수집', observed: '관찰 중'
     };
     const routineStates = new Set(['scheduled', 'waiting', 'collecting', 'received']);
 
@@ -24,6 +24,7 @@ async function loadCollectionOverview() {
         const results = await Promise.allSettled([
             loadCountries(overview.dataset.statusUrl),
             loadCountries(overview.dataset.semTvStatusUrl, {signal: AbortSignal.timeout(8000)}),
+            loadCountries(overview.dataset.carrefourTvStatusUrl, {signal: AbortSignal.timeout(8000)}),
         ]);
         const countries = results.flatMap(result => result.status === 'fulfilled' ? result.value : []);
         const failures = results.filter(result => result.status === 'rejected').length;
@@ -54,8 +55,9 @@ async function loadCollectionOverview() {
 
             for (const {status, retailer, product, status_reason} of issues) {
                 const row = document.createElement('li');
-                const seller = document.createElement('strong');
+                const seller = document.createElement(status === 'observed' ? 'a' : 'strong');
                 seller.textContent = retailer || '리테일러 정보 없음';
+                if (status === 'observed') seller.href = overview.dataset.carrefourDetailUrl;
 
                 const category = document.createElement('span');
                 category.className = 'dx-overview-category';

@@ -28,15 +28,17 @@ LEASE_TIME = timedelta(minutes=20)
 def load_check(country, inspection_date):
     from datetime import datetime, timezone as tz
     from apps.common.db import dx_connection
+    from apps.dx.dx_layer1.common.collection_progress import apply_progress
     service = importlib.import_module(SERVICE_MODULES[country])
     now = datetime.now(tz(timedelta(hours=9)))
     # SEA's legacy schedule compares naive KST datetimes. Other country
     # services already accept the timezone-aware KST value.
-    if country == 'SEA':
-        now = now.replace(tzinfo=None)
+    service_now = now.replace(tzinfo=None) if country == 'SEA' else now
     with dx_connection() as (_connection, cursor):
         cursor.execute("SET LOCAL statement_timeout = '30000ms'")
-        result = service.get_layer1_stats(cursor, inspection_date, now)
+        result = service.get_layer1_stats(cursor, inspection_date, service_now)
+        if isinstance(result, dict) and isinstance(result.get('check'), dict):
+            apply_progress(cursor, country, result, inspection_date, now)
     if not isinstance(result, dict) or not isinstance(result.get('check'), dict):
         raise ValueError('Invalid collection result')
     check = result['check']

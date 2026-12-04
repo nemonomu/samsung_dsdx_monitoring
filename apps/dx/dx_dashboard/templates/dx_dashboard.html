@@ -4,7 +4,7 @@
 {% block title %}DX - 데이터 품질 모니터링{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'dx_dashboard/css/dx_dashboard.css' %}?v=5">
+<link rel="stylesheet" href="{% static 'dx_dashboard/css/dx_dashboard.css' %}?v=6">
 {% endblock %}
 
 {% block content %}
@@ -15,10 +15,12 @@
 <section class="dx-overview" aria-labelledby="dx-overview-title"
          data-status-url="{% url 'dx_layer1:api_collection_status' %}?date={{ dashboard_date }}"
          data-sem-tv-status-url="{% url 'dx_dashboard:sem_tv_status' %}?date={{ dashboard_date }}"
+         data-carrefour-tv-status-url="{% url 'dx_dashboard:carrefour_tv_status' %}?date={{ dashboard_date }}"
+         data-carrefour-detail-url="{% url 'dx_layer4:collection_status' %}?date={{ dashboard_date }}&amp;focus=항목별%20NULL%20현황&amp;category=seib_tv"
          data-product-icon-url="{% static 'dx_dashboard/img/' %}">
     <div class="dx-overview-header">
         <div>
-            <h2 id="dx-overview-title">확인이 필요한 크롤러</h2>
+            <h2 id="dx-overview-title">확인이 필요한 크롤러 및 관찰 현황</h2>
             <p>조회 기준일 <time datetime="{{ dashboard_date }}">{{ dashboard_date }}</time> KST</p>
         </div>
         <a class="dx-overview-detail" href="/dx/layer1/?date={{ dashboard_date }}#dday-collection-section">
@@ -31,7 +33,7 @@
     <p class="dx-overview-message" role="status">수집 현황을 불러오는 중입니다.</p>
     <div class="dx-overview-markets"></div>
     <div class="dx-overview-footer">
-        <p>당일 조회 범위 · SEA, SEDA의 Casas Bahia, SEM의 Walmart·Sam’s Club TV</p>
+        <p>당일 조회 범위 · SEA, SEDA의 Casas Bahia, SEM의 Walmart·Sam’s Club TV, SEIB의 Carrefour TV 관찰</p>
         <a href="{% url 'dx_layer1:collection_statistics' %}?date={{ dashboard_date }}">국가별 수집 통계</a>
     </div>
 </section>
@@ -41,6 +43,6 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'dx_dashboard/js/collection-overview.js' %}?v=20261127-sem-tv"></script>
+<script src="{% static 'dx_dashboard/js/collection-overview.js' %}?v=20261204-carrefour-tv"></script>
 {% endblock %}
 

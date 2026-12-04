@@ -6,18 +6,49 @@ from pathlib import Path
 from django.conf import settings
 
 
-def receipt_state(country, product, retailer, day, now, counts):
+def read_receipt(country, product, retailer, day, now=None):
     directory = getattr(settings, 'DX_DDAY_RECEIPTS_DIR', None)
     if not directory:
         return None
-    name = f'{country}-{product}-{retailer.casefold().replace(" ", "")}.json'
+    name = f'{country}-{product}-{retailer.casefold().replace(" ", "")}'
+    folder = Path(directory) / str(day)
+    expected = [country, product, retailer.casefold().replace(' ', ''), str(day)]
+
+    def load(path):
+        try:
+            receipt = json.loads(path.read_text(encoding='utf-8'))
+            actual = [receipt['country'], receipt['product'],
+                      receipt['retailer'].casefold().replace(' ', ''), receipt['source_date']]
+            return receipt if actual == expected else None
+        except (OSError, AttributeError, KeyError, TypeError, ValueError):
+            return None
+
+    attempts = []
+    for path in (folder / f'{name}.attempts').glob('*.json'):
+        entry = load(path)
+        if not entry:
+            continue
+        try:
+            started = datetime.fromisoformat(entry['started_at'])
+            if not started.tzinfo or (now and started > now):
+                continue
+            if entry.get('state') == 'running' and now:
+                expires = datetime.fromisoformat(entry['expires_at'])
+                if expires.tzinfo and now < expires:
+                    return entry
+            attempts.append((started, entry))
+        except (KeyError, TypeError, ValueError):
+            continue
+    if attempts:
+        return max(attempts, key=lambda attempt: attempt[0])[1]
+    return load(folder / f'{name}.json')
+
+
+def receipt_state(country, product, retailer, day, now, counts, *, record=None):
+    receipt = record if record is not None else read_receipt(country, product, retailer, day, now)
+    if receipt is None:
+        return None
     try:
-        receipt = json.loads((Path(directory) / str(day) / name).read_text(encoding='utf-8'))
-        if not isinstance(receipt, dict):
-            return None
-        if [receipt.get(key) for key in ('country', 'product', 'retailer', 'source_date')] != [
-                country, product, retailer, str(day)]:
-            return None
         batch = receipt['batch_id']
         if not isinstance(batch, str) or not batch.strip():
             return None

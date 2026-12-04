@@ -9,7 +9,7 @@ TEST_DAY = date(2026, 11, 20)
 TEST_BATCH = 'j20261120_0534'
 TEST_TIMESTAMP = '2026-11-20 05:34:11.610053+00'
 DATE_BASIS = 'siel_business_day'
-WINDOW = 'KST 09:00~11:00'
+WINDOW = ''
 KST = timezone(timedelta(hours=9))
 METADATA_COLUMNS = (
     'item', 'sku', 'retailer_sku_name', 'product_url', 'final_sku_price',

@@ -8,6 +8,15 @@ from apps.common.dryer_onboarding import config as dryer_config
 SEIB_COUNTRY = 'SEIB'
 FIRST_SOURCE_DATE = date(2026, 10, 18)
 RETAILER = 'MediaMarkt'
+CARREFOUR = 'Carrefour'
+# First recorded product timestamp in the saved Carrefour runs.
+CARREFOUR_START = date(2026, 11, 23)
+CARREFOUR_OBSERVATION_START = date(2026, 12, 4)
+CARREFOUR_OBSERVATION_END = date(2026, 12, 8)
+CARREFOUR_NULL_COLUMNS = (
+    'country', 'account_name', 'item', 'sku', 'retailer_sku_name', 'product_url',
+    'final_sku_price', 'screen_size',
+)
 ECI_APPLIANCE_START = date(2026, 11, 22)
 ECI_APPLIANCE_PREVIEW_FROM = date(2026, 11, 20)
 ECI_APPLIANCE_PRODUCTS = ('seib_ref', 'seib_ldy')
@@ -42,6 +51,24 @@ SEIB_SOURCE_CONFIG['seib_ldy_dryer']['retailers'] = (RETAILER, 'ECI')
 for key in ECI_APPLIANCE_PRODUCTS:
     SEIB_SOURCE_CONFIG[key]['retailers'] = (RETAILER, 'ECI')
 
+# Collection, NULL and duplicate checks use their own retailer scope.
+SEIB_MONITORING_SOURCES = {
+    **SEIB_SOURCE_CONFIG,
+    'seib_tv': {**SEIB_SOURCE_CONFIG['seib_tv'], 'retailers': (RETAILER, CARREFOUR)},
+}
+
+
+def is_carrefour_tv(product, retailer):
+    return (str(product).strip().lower().removeprefix('seib_') == 'tv'
+            and seib_retailer_key(retailer) == CARREFOUR.casefold())
+
+
+def carrefour_observation_day(day):
+    observed = source_date_value(day)
+    if str(CARREFOUR_OBSERVATION_START) <= observed <= str(CARREFOUR_OBSERVATION_END):
+        return (date.fromisoformat(observed) - CARREFOUR_OBSERVATION_START).days + 1
+    return 0
+
 
 def normalize_retailer(source, retailer):
     key = seib_retailer_key(retailer)
@@ -53,6 +80,8 @@ def normalize_retailer(source, retailer):
 
 def retailer_start_date(source, retailer):
     name = normalize_retailer(source, retailer)
+    if is_carrefour_tv(source['source_key'], name):
+        return CARREFOUR_START
     if is_eci_appliance(source['source_key'], name):
         return ECI_APPLIANCE_START
     onboarding = dryer_config('SEIB', source['source_key'], name)
@@ -81,9 +110,11 @@ def get_seib_source(value):
 
 
 def get_seib_null_columns(value, retailer=None):
+    source = SEIB_MONITORING_SOURCES[get_seib_source(value)['source_key']]
     if retailer is not None:
-        normalize_retailer(get_seib_source(value), retailer)
-    return get_seib_source(value)['required_columns']
+        if normalize_retailer(source, retailer) == CARREFOUR:
+            return CARREFOUR_NULL_COLUMNS
+    return source['required_columns']
 
 
 def get_seib_null_select_columns(value):
@@ -138,7 +169,8 @@ def latest_scope(source, start, end, retailer=RETAILER, *, include_preview=False
         account = 'LOWER(BTRIM(anchor.account_name))'
         clauses, params = [], [str(start), str(end)]
         for name in source['retailers']:
-            clauses.append(f'({account} = %s AND {day} >= %s)')
+            valid_batch = " AND NULLIF(BTRIM(anchor.batch_id), '') IS NOT NULL" if name == CARREFOUR else ''
+            clauses.append(f'({account} = %s AND {day} >= %s{valid_batch})')
             params.extend((name.lower(), str(retailer_start_date(source, name))))
         cte = f"""WITH latest AS (
             SELECT DISTINCT ON ({day}, {account}) {day} AS source_date,
@@ -159,11 +191,13 @@ def latest_scope(source, start, end, retailer=RETAILER, *, include_preview=False
         first = ECI_APPLIANCE_PREVIEW_FROM
     day = source_date_sql('anchor.crawl_datetime')
     source_day = source_date_sql('source.crawl_datetime')
+    valid_batch = "AND NULLIF(BTRIM(anchor.batch_id), '') IS NOT NULL" if retailer == CARREFOUR else ''
     cte = f"""WITH latest AS (
         SELECT DISTINCT ON ({day}) {day} AS source_date, anchor.batch_id
         FROM {source['table_name']} anchor
         WHERE {day} BETWEEN %s AND %s
           AND LOWER(BTRIM(anchor.account_name)) = %s
+          {valid_batch}
         ORDER BY {day}, anchor.id DESC
     )"""
     scope = f"""FROM {source['table_name']} source

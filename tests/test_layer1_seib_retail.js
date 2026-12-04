@@ -48,4 +48,16 @@ assert(!html.includes('BSR 수량 부족'));
 const query=context.L1.retailQuery.buildQuery('SEIB','LDY_DRYER','MediaMarkt','m1','2026-10-18');
 assert(query.includes('dx_seib.dx_seib_ldy_dryer_retail_com'));
 assert(query.includes("LEFT(BTRIM(CAST(crawl_datetime AS TEXT)), 10) = '2026-10-18'"));
+const carrefourDay = '2026-12-08';
+const observation = check(carrefourDay, 74);
+observation.categories[0].retailers.push({
+    retailer: 'Carrefour', actual: 0, main_count: 0, bsr_count: 0,
+    status: 'PENDING', collection_phase: 'pending', fixed_observation_day: 5,
+});
+decorate({checks: [observation]}, {policy_version: 4, inspection_date: carrefourDay, snapshots: []}, carrefourDay);
+assert.equal(observation.categories[0].retailers[1].observation_days, 5);
+assert.equal(observation.categories[0].retailers[1].status, 'PENDING');
+const carrefourSql=context.L1.retailQuery.buildQuery('SEIB','TV','Carrefour','',carrefourDay);
+assert(carrefourSql.includes("LOWER(BTRIM(account_name)) = LOWER('Carrefour')"));
+assert(carrefourSql.includes("NULLIF(BTRIM(batch_id), '') IS NOT NULL ORDER BY id DESC LIMIT 1"));
 console.log('SEIB: Spain flag, four missing products, observation, batches and same-day SQL passed.');

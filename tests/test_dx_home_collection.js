@@ -22,7 +22,8 @@ async function render(failures, stallSem = false) {
     const overview = node();
     const markets = node();
     const message = node();
-    overview.dataset = { statusUrl: '/existing', semTvStatusUrl: '/sem', productIconUrl: '/icons/' };
+    overview.dataset = { statusUrl: '/existing', semTvStatusUrl: '/sem',
+        carrefourTvStatusUrl: '/carrefour', carrefourDetailUrl: '/carrefour-detail', productIconUrl: '/icons/' };
     overview.querySelector = selector => ({
         '.dx-overview-message': message,
         '.dx-overview-markets': markets,
@@ -35,6 +36,9 @@ async function render(failures, stallSem = false) {
         '/sem': [{country: 'SEM', source_date: '2026-11-27', retailers: [
             {retailer: 'Walmart', product: 'TV', status: 'received'},
             {retailer: "Sam's Club", product: 'TV', status: 'uncollected'}
+        ]}],
+        '/carrefour': [{country: 'SEIB', source_date: '2026-11-27', retailers: [
+            {retailer: 'Carrefour', product: 'TV', status: 'observed', status_reason: '실제 수집 5건'}
         ]}]
     };
     await vm.runInNewContext(script, {
@@ -60,24 +64,27 @@ async function render(failures, stallSem = false) {
     });
     const sellers = markets.children.flatMap(section =>
         section.children[1].children.map(row => row.children[0].textContent));
-    return {sellers, message};
+    const carrefourLink = markets.children.flatMap(section => section.children[1].children)
+        .find(row => row.children[0].textContent === 'Carrefour')?.children[0].href;
+    return {sellers, message, carrefourLink};
 }
 
 async function main() {
     const both = await render([]);
-    assert.deepEqual(both.sellers, ['Bestbuy', "Sam's Club"]);
+    assert.deepEqual(both.sellers, ['Bestbuy', "Sam's Club", 'Carrefour']);
+    assert.equal(both.carrefourLink, '/carrefour-detail');
     assert.equal(both.message.hidden, true);
     for (const [failed, seller] of [['/existing', "Sam's Club"], ['/sem', 'Bestbuy']]) {
         const partial = await render([failed]);
-        assert.deepEqual(partial.sellers, [seller]);
+        assert.deepEqual(partial.sellers, [seller, 'Carrefour']);
         assert.equal(partial.message.hidden, false);
         assert.match(partial.message.textContent, /일부 수집 현황/);
     }
-    const unavailable = await render(['/existing', '/sem']);
+    const unavailable = await render(['/existing', '/sem', '/carrefour']);
     assert.deepEqual(unavailable.sellers, []);
     assert.match(unavailable.message.textContent, /수집 현황을 조회하지 못했습니다/);
     const stalled = await render([], true);
-    assert.deepEqual(stalled.sellers, ['Bestbuy']);
+    assert.deepEqual(stalled.sellers, ['Bestbuy', 'Carrefour']);
     assert.match(stalled.message.textContent, /일부 수집 현황/);
 }
 

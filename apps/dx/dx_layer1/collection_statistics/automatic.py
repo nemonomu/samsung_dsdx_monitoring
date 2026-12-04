@@ -5,7 +5,7 @@ from apps.common.dryer_onboarding import SOURCES as DRYER_SOURCES, is_preview
 from apps.dx.dx_layer1.models import CollectionDailySnapshot as Daily
 from .calculations import COUNTRIES, OFFSETS, SOURCE_START_DATES
 from .collector import refresh_country
-from apps.common.seib_retail import FIRST_SOURCE_DATE as SEIB_START_DATE, ECI_APPLIANCE_START
+from apps.common.seib_retail import CARREFOUR, CARREFOUR_START, FIRST_SOURCE_DATE as SEIB_START_DATE, ECI_APPLIANCE_START
 from apps.common.sem_retail import (
     SEM_DRYER_FIRST_SOURCE_DATE, SEM_COPPEL_DRYER_FIRST_SOURCE_DATE,
     SEM_TV_OBSERVATION_RETAILERS, SEM_TV_OBSERVATION_START,
@@ -55,6 +55,8 @@ def history_range(country, last_due):
         and (country != 'SEIB' or day < ECI_APPLIANCE_START
              or {'REF', 'LDY'} <= {r['product'] for r in rows if r['retailer'] == 'ECI'
                                    and r.get('active_from') == str(ECI_APPLIANCE_START)})
+        and (country != 'SEIB' or day < CARREFOUR_START
+             or any(r['product'] == 'TV' and r['retailer'] == CARREFOUR for r in rows))
         and (country != 'SIEL' or day < jiomart.START
              or {r['product'] for r in rows if r['retailer'] == jiomart.RETAILER
                  and r.get('active_from') == str(jiomart.START)

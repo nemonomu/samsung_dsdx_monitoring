@@ -1,4 +1,4 @@
-"""Layer 2 format checks for Spain MediaMarkt's four retail products."""
+"""Layer 2 format checks for SEIB retail."""
 
 import re
 from collections import defaultdict
@@ -6,8 +6,8 @@ from datetime import date, datetime, timedelta
 
 from apps.common.inspection_dates import resolve_monitoring_date
 from apps.common.seib_retail import (
-    FIRST_SOURCE_DATE, RETAILER, SEIB_SOURCE_CONFIG, product_line_for,
-    seib_retailer_key,
+    CARREFOUR, FIRST_SOURCE_DATE, RETAILER, SEIB_MONITORING_SOURCES, SEIB_SOURCE_CONFIG,
+    is_carrefour_tv, product_line_for, retailer_start_date, seib_retailer_key,
 )
 from apps.common.source_dates import source_date_value
 from apps.dx.dx_layer2 import seib_null_validation
@@ -34,6 +34,13 @@ _LOADING_TYPES = frozenset({'Front Load', 'Top Load'})
 _TIMESTAMP = re.compile(
     r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$',
 )
+_CARREFOUR_ITEM = re.compile(r'[A-Za-z0-9_-]+')
+_CARREFOUR_URL = re.compile(
+    r'https://(?:www\.)?carrefour\.es/(?:[^/?#\s]+/)*[A-Za-z0-9_-]+/p/?(?:[?#]\S*)?', re.I,
+)
+_CARREFOUR_WEEK = re.compile(r'W(?:0[1-9]|[1-4][0-9]|5[0-3])')
+_CARREFOUR_RATING = re.compile(r'(?:[0-4](?:\.[0-9]{1,6})?|5(?:\.0{1,6})?)')
+_CARREFOUR_PERCENT = re.compile(r'(?:(?:0|[1-9][0-9]?)(?:\.[0-9]+)?|100(?:\.0+)?)%')
 
 
 def _valid_datetime(value):
@@ -77,40 +84,60 @@ _EXTRA_RULES = {
         'loading_type': (lambda value: str(value).strip() in _LOADING_TYPES, 'Front Load / Top Load'),
     },
 }
+_CARREFOUR_RULES = {
+    'account_name': (lambda value: seib_retailer_key(value) == 'carrefour', 'Carrefour'),
+    'item': (lambda value: bool(_CARREFOUR_ITEM.fullmatch(str(value).strip())), 'VC4A-33666189'),
+    'product_url': (lambda value: bool(_CARREFOUR_URL.fullmatch(str(value).strip())), 'https://www.carrefour.es/televisor/VC4A-33666189/p'),
+    'calendar_week': (lambda value: bool(_CARREFOUR_WEEK.fullmatch(str(value).strip())), 'W01 / W48'),
+    'star_rating': (lambda value: bool(_CARREFOUR_RATING.fullmatch(str(value).strip())), '0~5 (예시 4.375)'),
+    'savings': (lambda value: bool(_CARREFOUR_PERCENT.fullmatch(str(value).strip())
+                                   or _EURO.fullmatch(str(value).strip())), '12.5% / 20,00 €'),
+}
 
 
-def format_rules(product_line):
+def format_rules(product_line, retailer=RETAILER):
     source = SEIB_SOURCE_CONFIG[product_line]
-    return {**_COMMON_RULES, **_EXTRA_RULES[source['product_key']]}
+    rules = {**_COMMON_RULES, **_EXTRA_RULES[source['product_key']]}
+    if is_carrefour_tv(product_line, retailer):
+        rules.update(_CARREFOUR_RULES)
+    return rules
 
 
-def get_format_columns(product_line):
-    return tuple(format_rules(product_line))
+def get_format_columns(product_line, retailer=RETAILER):
+    return tuple(format_rules(product_line, retailer))
 
 
-def get_format_editable_columns(product_line):
-    return tuple(field for field in get_format_columns(product_line)
-                 if field not in {'crawl_datetime', 'main_rank', 'bsr_rank'})
+def get_format_editable_columns(product_line, retailer=RETAILER):
+    excluded = {'crawl_datetime', 'main_rank', 'bsr_rank'}
+    if is_carrefour_tv(product_line, retailer):
+        excluded.update(('account_name', 'item'))
+    return tuple(field for field in get_format_columns(product_line, retailer) if field not in excluded)
+
+
+def _retailer(product_line, value):
+    if is_carrefour_tv(product_line, value):
+        return CARREFOUR
+    return RETAILER if seib_retailer_key(value) == seib_retailer_key(RETAILER) else None
 
 
 def get_format_rule_details(product_line, retailer=RETAILER):
     key = product_line_for(product_line)
-    if key is None or seib_retailer_key(retailer) != seib_retailer_key(RETAILER):
+    if key is None or not _retailer(key, retailer):
         return []
     return [{'field': field, 'description': f'{field} 값 형식', 'pattern': pattern}
-            for field, (_validator, pattern) in format_rules(key).items()]
+            for field, (_validator, pattern) in format_rules(key, retailer).items()]
 
 
-def evaluate_format(row, product_line):
-    return [field for field, (validator, _pattern) in format_rules(product_line).items()
+def evaluate_format(row, product_line, retailer=RETAILER):
+    return [field for field, (validator, _pattern) in format_rules(product_line, retailer).items()
             if row.get(field) is not None and str(row[field]).strip()
             and not validator(row[field])]
 
 
-def _serialize(row, product_line):
+def _serialize(row, product_line, retailer):
     result = dict(row)
     result['_source_date'] = source_date_value(row.get('crawl_datetime'))
-    result['error_fields'] = evaluate_format(row, product_line)
+    result['error_fields'] = evaluate_format(row, product_line, retailer)
     result['error_field'] = ', '.join(result['error_fields'])
     return result
 
@@ -133,21 +160,30 @@ def append_format_stats(cursor, target_date, validation, category=None):
     if date.fromisoformat(str(target_date)[:10]) < FIRST_SOURCE_DATE:
         return 0
     total = 0
-    for key, source in SEIB_SOURCE_CONFIG.items():
+    for key, source in SEIB_MONITORING_SOURCES.items():
         if category and category != source['section_code']:
             continue
-        rows, mapping = seib_null_validation.latest_rows(cursor, target_date, source, RETAILER)
-        normal = _normal_reviews(cursor, mapping['inspection_date'], source)
-        issues = sum(f'{row["id"]}_{field}' not in normal
-                     for row in rows for field in evaluate_format(row, key))
+        mapping = resolve_monitoring_date(target_date, 'SEIB', key)
+        normal = None
+        retailers = []
+        for name in filter(None, (_retailer(key, candidate) for candidate in source['retailers'])):
+            if mapping['source_date'] < str(retailer_start_date(source, name)):
+                continue
+            rows, _ = seib_null_validation.latest_rows(cursor, target_date, source, name)
+            if normal is None:
+                normal = _normal_reviews(cursor, mapping['inspection_date'], source)
+            count = sum(f'{row["id"]}_{field}' not in normal
+                        for row in rows for field in evaluate_format(row, key, name))
+            retailers.append({'retailer': name, 'total': len(rows), 'issue_count': count,
+                              'status': 'PENDING' if not rows else 'CRITICAL' if count else 'OK',
+                              **({'validation_label': '미수집'} if name == CARREFOUR and not rows else {})})
+        checked = sum(row['total'] for row in retailers)
+        issues = sum(row['issue_count'] for row in retailers)
         validation['tables'].append({
             'table': source['section_code'], 'table_name': source['display_name'],
-            'total_checked': len(rows), 'total_issues': issues,
-            'status': 'PENDING' if not rows else 'CRITICAL' if issues else 'OK',
-            'retailers': [{
-                'retailer': RETAILER, 'total': len(rows), 'issue_count': issues,
-                'status': 'PENDING' if not rows else 'CRITICAL' if issues else 'OK',
-            }],
+            'total_checked': checked, 'total_issues': issues,
+            'status': 'PENDING' if not checked else 'CRITICAL' if issues else 'OK',
+            'retailers': retailers,
             **mapping,
         })
         total += issues
@@ -156,12 +192,13 @@ def append_format_stats(cursor, target_date, validation, category=None):
 
 def format_detail(cursor, target_date, table, retailer=RETAILER, days=1, include_normal=False):
     key = product_line_for(table)
-    if key is None or seib_retailer_key(retailer) != seib_retailer_key(RETAILER):
+    retailer = _retailer(key, retailer) if key else None
+    if not retailer:
         return {'results': [], 'column_names': [], 'actual_table': ''}
-    source = SEIB_SOURCE_CONFIG[key]
-    rows, mapping = seib_null_validation.latest_rows(cursor, target_date, source, RETAILER)
+    source = SEIB_MONITORING_SOURCES[key]
+    rows, mapping = seib_null_validation.latest_rows(cursor, target_date, source, retailer)
     normal = _normal_reviews(cursor, mapping['inspection_date'], source)
-    current = [_serialize(row, key) for row in rows]
+    current = [_serialize(row, key, retailer) for row in rows]
     counts = defaultdict(int)
     for row in current:
         row['error_fields'] = [field for field in row['error_fields']
@@ -177,20 +214,25 @@ def format_detail(cursor, target_date, table, retailer=RETAILER, days=1, include
         if items:
             source_day = date.fromisoformat(mapping['source_date'])
             history = seib_null_validation._history_rows(
-                cursor, source, RETAILER, source_day - timedelta(days=history_days - 1),
+                cursor, source, retailer, source_day - timedelta(days=history_days - 1),
                 source_day, items,
             )
-            results = [_serialize(row, key) for row in history] or targets
+            if history:
+                current_by_id = {row['id']: row for row in current}
+                results = [current_by_id.get(row['id']) or _serialize(row, key, retailer) for row in history]
+                shown_ids = {row['id'] for row in results}
+                results.extend(row for row in targets if row['id'] not in shown_ids)
     columns = list(dict.fromkeys((
         'id', 'crawl_datetime', 'item', 'sku', 'retailer_sku_name',
-        *get_format_columns(key), 'product_url',
+        *get_format_columns(key, retailer), 'product_url',
     )))
     return {
         'date': mapping['inspection_date'], 'table': source['section_code'],
-        'retailer': RETAILER, 'actual_table': source['table_name'],
+        'retailer': retailer, 'actual_table': source['table_name'],
+        'query_retailer': retailer,
         'column_names': columns, 'select_cols': list(source['columns']),
-        'editable_cols': list(get_format_editable_columns(key)),
-        'validation_fields': list(get_format_columns(key)),
+        'editable_cols': list(get_format_editable_columns(key, retailer)),
+        'validation_fields': list(get_format_columns(key, retailer)),
         'target_ids': [row['id'] for row in targets],
         'batch_id': rows[0].get('batch_id') if rows else None,
         'normal_reviews': normal, 'results': results,

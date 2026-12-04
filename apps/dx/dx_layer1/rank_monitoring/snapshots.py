@@ -22,7 +22,7 @@ from django.utils import timezone
 
 from apps.common.monitoring_cache import monitoring_cache_generation
 from apps.common.sem_retail import sem_start_date, sem_tv_observation_retailer
-from apps.common.seib_retail import ECI_APPLIANCE_START, is_eci_appliance, is_eci_appliance_preview
+from apps.common.seib_retail import CARREFOUR_START, ECI_APPLIANCE_START, is_carrefour_tv, is_eci_appliance, is_eci_appliance_preview
 from apps.dx.dx_layer1.seuk_retail.sources import TV_START, new_tv_retailer
 from apps.dx.dx_layer1.siel_retail import jiomart
 from .sources import select_source
@@ -88,6 +88,8 @@ def build(scope, generation):
     active_from = (ECI_APPLIANCE_START if scope['country'] == 'SEIB'
                    and is_eci_appliance(scope['product'], scope['retailer']) else None)
     preview = bool(active_from and is_eci_appliance_preview(scope['product'], scope['retailer'], day))
+    if scope['country'] == 'SEIB' and is_carrefour_tv(scope['product'], scope['retailer']):
+        active_from = CARREFOUR_START
     is_jiomart = jiomart.matches(scope['country'], scope['product'], scope['retailer'])
     if is_jiomart:
         active_from, preview = jiomart.START, jiomart.preview(day)

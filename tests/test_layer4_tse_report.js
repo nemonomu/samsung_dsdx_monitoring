@@ -40,6 +40,14 @@ const reportData = {
     collection_issues: [],
     missing_keywords: [],
     excluded_items: [],
+    carrefour_tv: {
+        source_date: '2026-12-04',
+        observation_day: 1,
+        retailers: [{name: 'Carrefour', collected: 10, checks: [
+            {label: '크로스필드', pending: 2, normal: 1, corrected: 1},
+            {label: '필드 누락', pending: null, normal: 0, corrected: 0}
+        ]}]
+    },
     sem_tv_observation: {
         source_date: '2026-11-27',
         rule_count: 8,
@@ -157,6 +165,9 @@ reportData.grouped_details.null_check['dx_seuk.dx_seuk_tv_retail_com'] = [
 reportData.grouped_details.cross_field['dx_seuk.dx_seuk_tv_retail_com'] = [
     {retailer: 'Argos', status: 'corrected', column_name: 'savings', item: 'UK2'}
 ];
+reportData.grouped_details.cross_field['dx_seib.dx_seib_tv_retail_com'] = [
+    {retailer: 'carrefour', status: 'corrected', column_name: 'final_sku_price', item: 'ES1'}
+];
 
 const sandbox = {
     console,
@@ -235,6 +246,11 @@ setImmediate(() => {
     const crossSummary = renderedRows.find(row => row.includes('크로스필드 검증'));
     assert(crossSummary.includes('SEG OTTO REF 확인 1건'));
     assert(crossSummary.includes('SEUK Argos TV 수정 1건'));
+    assert(crossSummary.includes('SEIB Carrefour TV 수정 1건'));
+    assert(html.includes('<td>필드 누락</td><td>—</td><td>0</td><td>0</td>'));
+    const carrefour = reportDetail.children.find(section =>
+        section.children.some(child => child.textContent === '■ SEIB Carrefour TV 검수 현황'));
+    assert(carrefour.children.some(child => child.textContent.includes('신규 판매처 관찰 1/5일')));
     assert(renderedRows.find(row => row.includes('형식 검증')).includes('SEG AMAZON TV 수정 1건'));
     assert(renderedRows.find(row => row.includes('중복 검증')).includes('SEG MEDIAMARKT REF 수정 1건'));
     const detailRows = renderedRows.filter(row => !row.includes('확인 8건') && !row.includes('확인 1건'));
@@ -304,6 +320,60 @@ async function testReportLoadFailureAndDateChange() {
 }
 
 testReportLoadFailureAndDateChange().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+});
+
+async function testCarrefourSubmission() {
+    const view = element();
+    const selectedDate = '2026-12-04';
+    let markup = '';
+    Object.defineProperty(view, 'innerHTML', {
+        get: () => markup,
+        set(value) { markup = value; if (value === '') view.replaceChildren(); }
+    });
+    const calls = [];
+    const controls = new Map();
+    const submit = {
+        ...sandbox,
+        L4: {...sandbox.L4, _sectionHandler: {}},
+        document: {
+            createElement: element,
+            getElementById(id) {
+                if (id === 'report-detail') return view;
+                if (!controls.has(id)) controls.set(id, element());
+                return controls.get(id);
+            }
+        },
+        getSelectedDate: () => selectedDate,
+        location: {origin: 'https://example.test'},
+        navigator: {clipboard: {writeText: async () => {}}},
+        fetch: async (url, options) => {
+            if (options.method !== 'POST') {
+                return {ok: true, json: async () => ({...reportData, date: selectedDate})};
+            }
+            calls.push({url, body: JSON.parse(options.body)});
+            return {ok: true, json: async () => ({success: true, document_id: 'test-doc', token: 'test-share'})};
+        }
+    };
+    submit.window = submit;
+    vm.runInNewContext(source, submit);
+    await submit.L4._sectionHandler.report();
+    // Simulate the browser's serialization of the report tree before submission.
+    const serialize = el => '<div class="' + el.className + '">' +
+        (el.textContent || el.innerHTML) + el.children.map(serialize).join('') + '</div>';
+    view.innerHTML = view.children.map(serialize).join('');
+    await submit.window.saveReportToDocument();
+    assert.equal(calls[0].url, '/api/dx/documents/create/');
+    assert.equal(calls[0].body.crawl_date, selectedDate);
+    assert(calls[0].body.content.includes('SEIB Carrefour TV 검수 현황'));
+    assert(calls[0].body.content.includes('신규 판매처 관찰 1/5일'));
+    assert.equal(calls[1].url, '/api/dx/documents/share-token/');
+    assert.equal(controls.get('reportShareUrl').value, 'https://example.test/dx-share/test-share/');
+    console.log('Layer 4 Carrefour fixture submitted and shared through the existing report client');
+}
+
+testCarrefourSubmission().catch(error => {
     console.error(error);
     process.exitCode = 1;
 });

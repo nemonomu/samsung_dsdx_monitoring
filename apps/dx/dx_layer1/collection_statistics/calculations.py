@@ -7,8 +7,10 @@ from apps.common.dryer_onboarding import (config as dryer_config, OPERATIONAL_FR
     is_preview, initial_bsr_policy as dryer_initial_bsr_policy, operating_history)
 from apps.dx.dx_layer1.common.retail_verification import verification_state
 from apps.dx.dx_layer1.retail import costco, bestbuy_dryer, homedepot_dryer, lowes_dryer
-from apps.common.seib_retail import (FIRST_SOURCE_DATE as SEIB_START_DATE, ECI_APPLIANCE_START,
-                                    is_eci_appliance)
+from apps.common.seib_retail import (CARREFOUR_OBSERVATION_START, CARREFOUR_START,
+                                    FIRST_SOURCE_DATE as SEIB_START_DATE,
+                                    ECI_APPLIANCE_START, carrefour_observation_day,
+                                    is_carrefour_tv, is_eci_appliance)
 from apps.common.seuk_retail import FIRST_SOURCE_DATE as SEUK_START_DATE
 from apps.common.sem_retail import sem_start_date, sem_tv_observation_retailer
 from apps.dx.dx_layer1.seg_retail.sources import EXPERT_START_DATE, MEDIAMARKT_DRYER_START_DATE
@@ -90,6 +92,8 @@ def normalize_check(check, country, inspection_date):
                     rows[-1]['source_date_basis'] = 'db_original'
                 if retailer.get('observation_start'):
                     rows[-1].update(active_from=retailer['observation_start'], source_date_basis='db_original')
+                if country == 'SEIB' and is_carrefour_tv(product, name):
+                    rows[-1].update(active_from=str(CARREFOUR_START), source_date=str(source_day))
                 if new_tv_retailer(country, product, name):
                     rows[-1]['active_from'] = str(TV_START)
                 if eci_appliance:
@@ -406,6 +410,12 @@ def current_volume_decision(row, country):
     """Reapply MAIN and BSR policies to stored baselines without database writes."""
     if row.get('preview_mode'):
         return {**row, 'alerts': [], 'baselines': {}, 'comparison_state': 'preview', 'bsr_comparison_state': 'preview'}
+    if country == 'SEIB' and is_carrefour_tv(row.get('product'), row.get('retailer')):
+        elapsed = carrefour_observation_day(row.get('source_date') or row.get('date'))
+        if elapsed:
+            return {**row, 'observation_state': 'observing', 'observation_days': elapsed,
+                    'observation_prior_days': elapsed - 1, 'alerts': [], 'baselines': {},
+                    'comparison_state': 'observing', 'bsr_comparison_state': 'observing'}
     if 'verification_state' not in row and row.get('state') == 'pending':
         received = any((row.get(metric) or 0) > 0 for metric in (*METRICS, 'collected_count'))
         row = {**row, 'verification_state': 'waiting' if received else 'collecting'}
@@ -447,6 +457,8 @@ def compare_rows(rows, history, country=None, *, observed_dates=None, prior_obse
     if country == 'SEIB':
         history = [r for r in history if not is_eci_appliance(r['product'], r['retailer'])
                    or str(r.get('source_date', '')) >= str(ECI_APPLIANCE_START)]
+        history = [r for r in history if not is_carrefour_tv(r['product'], r['retailer'])
+                   or str(r.get('source_date', '')) >= str(CARREFOUR_OBSERVATION_START)]
     history = [r for r in history if operating_history(r, country, r.get('source_date', ''))]
     if initial_bsr_samples is None:
         initial_bsr_samples = {}
@@ -476,6 +488,15 @@ def compare_rows(rows, history, country=None, *, observed_dates=None, prior_obse
         prior_days = min(MINIMUM_DAYS, max(len(observed_dates.get(observation_key(row), ())),
                         (prior_observation_counts or {}).get(observation_key(row), 0)))
         observing = prior_days < MINIMUM_DAYS
+        if country == 'SEIB' and is_carrefour_tv(row['product'], row['retailer']):
+            elapsed = carrefour_observation_day(row.get('source_date'))
+            if elapsed:
+                result.append({**current_volume_decision(row, country),
+                               'bsr_policy_version': BSR_POLICY_VERSION,
+                               'main_policy_version': MAIN_POLICY_VERSION,
+                               'observation_policy_version': OBSERVATION_POLICY_VERSION})
+                continue
+            observing = False
         row = {**row, 'observation_state': 'observing' if observing else 'ready',
                'observation_days': min(MINIMUM_DAYS, prior_days + (observation_key(row) in collected_today)),
                'observation_prior_days': prior_days,

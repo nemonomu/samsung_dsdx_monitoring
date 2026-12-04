@@ -206,10 +206,12 @@ class Layer4ReportAutoNullTests(unittest.TestCase):
         sem_summary = {'source_date': day, 'rule_count': 8, 'retailers': [
             {'retailer': 'Walmart', 'received': 352}, {'retailer': "Sam's Club", 'received': 0},
         ]}
+        carrefour_error = {'error': 'Carrefour TV 검수 현황을 조회하지 못했습니다.'}
         with patch.object(self.service, 'dx_connection', connection), \
                 patch.object(self.service, '_load_auto_null_reviews',
                              return_value=[review]) as loader, \
-                patch.object(self.service, '_sem_tv_observation_summary', return_value=sem_summary):
+                patch.object(self.service, '_sem_tv_observation_summary', return_value=sem_summary), \
+                patch.object(self.service, '_carrefour_tv_summary', return_value=carrefour_error):
             result = self.service.get_report_data(day)
 
         loader.assert_called_once_with(cursor, day)
@@ -218,6 +220,7 @@ class Layer4ReportAutoNullTests(unittest.TestCase):
         self.assertEqual('대상 키워드', result['missing_keywords'][0]['product_name'])
         self.assertEqual('excluded-20', result['excluded_items'][0]['item'])
         self.assertEqual(sem_summary, result['sem_tv_observation'])
+        self.assertEqual(carrefour_error, result['carrefour_tv'])
         self.assertEqual({
             'cross_field': {'corrected': 1}, 'duplicate_check': {'corrected': 1},
             'format_check': {'normal': 1}, 'null_check': {'normal': 1},

@@ -13,6 +13,7 @@ from apps.common.dx_schedules import load_collection_schedules, is_target_date a
 from apps.common.monitoring_cache import monitoring_cached_value
 from apps.common.monitoring_exclusions import DISABLED_CHECK_TYPES
 from apps.dx.dx_layer1.common.retail_batches import add_batch_counts, RETAIL_CHECK_TYPES
+from apps.dx.dx_layer1.common.collection_progress import apply_progress
 from apps.dx.dx_layer1.common.retail_verification import apply_verification_status
 from apps.dx.dx_layer1.dashboard.country_revisions import CountryRevisions
 
@@ -414,9 +415,15 @@ def _read_dashboard_stats(target_date, check_type_filter=None, *, services=None,
                 if check_type_filter and check_type_filter != check_type:
                     continue
                 check_revisions = revisions if check_type in RETAIL_CHECK_TYPES else None
+                retail_country = None
+                if check_type in RETAIL_CHECK_TYPES:
+                    retail_country = 'SEA' if check_type == 'retail' else check_type.split('_', 1)[0].upper()
                 if check_revisions:
                     saved = check_revisions.get(check_type)
                     if saved is not None:
+                        cached = {'check': saved}
+                        apply_progress(cursor, retail_country, cached, target_date, tse_now, defer=True)
+                        apply_verification_status(saved)
                         saved['display_group'] = 'daily' if check_type in daily_types else 'periodic'
                         saved['is_target_date'] = check_type in target_date_types
                         results['checks'].append(saved)
@@ -495,6 +502,8 @@ def _read_dashboard_stats(target_date, check_type_filter=None, *, services=None,
                     comp_batch_id = svc_result['comp_batch_id']
 
                 check_data = svc_result['check']
+                if retail_country:
+                    apply_progress(cursor, retail_country, svc_result, target_date, tse_now, defer=True)
                 apply_verification_status(check_data)
                 try:
                     add_batch_counts(cursor, check_data, target_date)

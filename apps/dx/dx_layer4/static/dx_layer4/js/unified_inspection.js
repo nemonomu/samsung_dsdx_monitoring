@@ -201,10 +201,13 @@
             }
             body.innerHTML = data.retailers.map(function(retailer) {
                 var name = escapeHtml(retailer.name);
-                if (country === 'SEM') {
+                if (country === 'SEM' || country === 'SEIB') {
                     var journal = '/dx/layer4/corrections/?date=' + encodeURIComponent(data.inspection_date) +
-                        '&country=SEM&product=TV&retailer=' + encodeURIComponent(retailer.name);
+                        '&country=' + country + '&product=TV&retailer=' + encodeURIComponent(retailer.name);
                     name = '<a href="' + escapeHtml(journal) + '" title="판매처 검수기록">' + name + '</a>';
+                }
+                if (data.observation_day) {
+                    name += '<br><small>신규 판매처 관찰 ' + escapeHtml(data.observation_day) + '/5일</small>';
                 }
                 return retailer.checks.map(function(check) {
                     var href = tvReviewUrl(country, check.type, data.inspection_date);
@@ -260,6 +263,7 @@
             resetTsePanel('검수일을 선택해 주세요.');
             showTvMessage('SEUK', '검수일을 선택해 주세요.', false);
             showTvMessage('SEM', '검수일을 선택해 주세요.', false);
+            showTvMessage('SEIB', '검수일을 선택해 주세요.', false);
             return;
         }
 
@@ -267,6 +271,7 @@
         resetTsePanel('날짜 매핑을 기다리는 중입니다.');
         showTvMessage('SEUK', 'SEUK TV 검수 현황을 불러오는 중입니다.', false);
         showTvMessage('SEM', 'SEM TV 검수 현황을 불러오는 중입니다.', false);
+        showTvMessage('SEIB', 'SEIB Carrefour TV 검수 현황을 불러오는 중입니다.', false);
 
         try {
             var response = await fetch(
@@ -295,16 +300,18 @@
             if (!tseMapping) {
                 document.getElementById('ui-tse-status').textContent = '조회 오류';
                 showTseMessage('날짜 매핑에서 TSE를 찾지 못했습니다.', true);
-                return;
             }
             var seukMapping = data.countries.find(function(item) {
                 return item.country === 'SEUK';
             });
             await Promise.all([
-                loadTseSnapshot(tseMapping, currentVersion),
+                tseMapping && loadTseSnapshot(tseMapping, currentVersion),
                 loadTvSnapshot('SEUK', seukMapping, currentVersion),
                 loadTvSnapshot('SEM', data.countries.find(function(item) {
                     return item.country === 'SEM';
+                }), currentVersion),
+                loadTvSnapshot('SEIB', data.countries.find(function(item) {
+                    return item.country === 'SEIB';
                 }), currentVersion)
             ]);
         } catch (error) {
@@ -314,6 +321,7 @@
             resetTsePanel('유효한 날짜 매핑을 먼저 확인해 주세요.');
             showTvMessage('SEUK', '유효한 날짜 매핑을 먼저 확인해 주세요.', false);
             showTvMessage('SEM', '유효한 날짜 매핑을 먼저 확인해 주세요.', false);
+            showTvMessage('SEIB', '유효한 날짜 매핑을 먼저 확인해 주세요.', false);
         }
     }
 

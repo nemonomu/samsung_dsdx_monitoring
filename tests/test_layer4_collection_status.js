@@ -966,6 +966,18 @@ async function run() {
     assert(!dailyHtml.includes('YouTube 국가 실행 (HHP)'));
     assert(dailyHtml.includes('예상건수'));
 
+    const seib = loadPage('?focus=' + encodeURIComponent('일일 수집 현황'), {checks: [{
+        check_type: 'seib_retail', name: 'SEIB Retail', actual: 87,
+        categories: [{product_line: 'seib_tv', table_name: 'dx_seib.dx_seib_tv_retail_com',
+            retailers: [{retailer: 'MediaMarkt', actual: 60}, {retailer: 'Carrefour', actual: 27}]}]
+    }]});
+    seib.L4._sectionHandler.collection_status();
+    await flushPromises();
+    const seibHtml = seib.elements['cs-daily-container'].innerHTML;
+    assert.match(seibHtml, /SEIB Retail.*class="num">60<\/td><\/tr>/);
+    assert.match(seibHtml, /SEIB TV Carrefour 수집 데이터.*class="num">27<\/td><\/tr>/);
+    assert.match(seibHtml, /합 계.*class="num">87<\/td><\/tr>/);
+
     const tseLayer1Data = {
         checks: [{
             check_type: 'tse_retail',

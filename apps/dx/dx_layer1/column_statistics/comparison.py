@@ -3,8 +3,9 @@ from datetime import date, datetime, timedelta, timezone
 from importlib import import_module
 from statistics import median
 from apps.common.dryer_onboarding import config as dryer_config, OPERATIONAL_FROM
-from apps.common.seib_retail import (ECI_APPLIANCE_START, ECI_OBSERVATION_DAYS,
-                                    is_eci_appliance, is_eci_appliance_preview)
+from apps.common.seib_retail import (CARREFOUR_OBSERVATION_START, ECI_APPLIANCE_START,
+                                    ECI_OBSERVATION_DAYS, carrefour_observation_day,
+                                    is_carrefour_tv, is_eci_appliance, is_eci_appliance_preview)
 from apps.dx.dx_layer1.retail import costco, bestbuy_dryer, homedepot_dryer, lowes_dryer
 from apps.dx.dx_layer1.siel_retail import jiomart
 from apps.dx.dx_layer1.seuk_retail import sources as seuk
@@ -38,6 +39,8 @@ def collection_complete(country, product, retailer, source_day, now=None):
             return False
         return seuk.collection_phase(source_day, now) == 'complete'
     if country == 'SEIB':
+        if is_carrefour_tv(product, retailer):
+            return False
         from apps.common.seib_retail import collection_phase
         from apps.common.seib_retail import get_seib_source
         return collection_phase(source_day, now, source=get_seib_source('seib_' + product.lower()), retailer=retailer) == 'complete'
@@ -86,10 +89,13 @@ def compare_columns(data, target, completed):
     current = next(day for day in data['daily'] if day['date'] == str(target))
     eci_appliance = data.get('country') == 'SEIB' and is_eci_appliance(data.get('product'), data.get('retailer'))
     is_jiomart = jiomart.matches(data.get('country'), data.get('product'), data.get('retailer'))
+    carrefour = data.get('country') == 'SEIB' and is_carrefour_tv(data.get('product'), data.get('retailer'))
     excluded = (seuk.COLUMN_ALERT_EXCLUSIONS.get(str(data.get('retailer')).strip().casefold())
                 if seuk.new_tv_retailer(data.get('country'), data.get('product'), data.get('retailer')) else None)
     if eci_appliance:
         history = [day for day in history if day['date'] >= str(ECI_APPLIANCE_START)]
+    if carrefour:
+        history = [day for day in history if day['date'] >= str(CARREFOUR_OBSERVATION_START)]
     rows = []
     for column in data['columns']:
         count = current['counts'][column]
@@ -106,6 +112,8 @@ def compare_columns(data, target, completed):
             status = 'preview'
         elif data.get('active_from') and str(target) < data['active_from']:
             status = 'not_scheduled'
+        elif carrefour and carrefour_observation_day(target):
+            status = 'observing'
         elif not completed.get(str(target), False):
             status = 'pending'
         elif current.get('raw_total', current['total']) == 0:
@@ -133,8 +141,11 @@ def compare_columns(data, target, completed):
 def minimum_days(data):
     if jiomart.matches(data.get('country'), data.get('product'), data.get('retailer')):
         return 5
-    if data.get('country') == 'SEIB' and is_eci_appliance(data.get('product'), data.get('retailer')):
-        return ECI_OBSERVATION_DAYS
+    if data.get('country') == 'SEIB':
+        if is_carrefour_tv(data.get('product'), data.get('retailer')):
+            return 5
+        if is_eci_appliance(data.get('product'), data.get('retailer')):
+            return ECI_OBSERVATION_DAYS
     return costco.MINIMUM_DAYS if data.get('country') == 'SEA' and data.get('retailer') == 'Costco' else MINIMUM_DAYS
 
 
@@ -148,6 +159,15 @@ def attach_comparisons(data, target, now=None):
     if completed.get(target_key) and data.get('updated_at'):
         read_at = datetime.fromisoformat(data['updated_at'])
         completed[target_key] = collection_complete(*scope, target, read_at)
+    from apps.dx.dx_layer1.common.collection_progress import live_column_complete, live_day
+
+    if scope[0] == 'SEIB' and is_carrefour_tv(*scope[1:]):
+        completed = {day['date']: day['total'] > 0 for day in data['daily']}
+    elif target == live_day(scope[0], now):
+        current = next(day for day in data['daily'] if day['date'] == target_key)
+        completed[target_key] = live_column_complete(
+            *scope, target, current.get('raw_total', current['total']), now,
+        )
     return {**data, 'comparison_date': str(target), 'baseline_days': BASELINE_DAYS,
             'minimum_history_days': minimum_days(data),
             'comparisons': compare_columns(data, target, completed),

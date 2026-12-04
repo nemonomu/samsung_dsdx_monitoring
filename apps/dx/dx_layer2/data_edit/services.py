@@ -620,9 +620,11 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
                          if correction_type_value == 'format_check'
                          else seuk_null_validation.get_seuk_null_columns(product_line, retailer))
     elif seib_product_line:
-        editable_cols = (seib_format_validation.get_format_editable_columns(product_line)
+        editable_cols = (seib_format_validation.get_format_editable_columns(product_line, retailer)
                          if correction_type_value == 'format_check'
                          else seib_null_validation.get_seib_null_columns(product_line, retailer))
+        if seib_null_validation.seib_retailer_key(retailer) == seib_null_validation.CARREFOUR.casefold():
+            editable_cols = tuple(col for col in editable_cols if col not in {'account_name', 'item'})
     elif seda_product_line:
         editable_cols = seda_columns(product_line, retailer)
     elif sem_context:

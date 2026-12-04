@@ -1,5 +1,6 @@
 """SEIB duplicate inspection on the original collection day and latest batch."""
-from apps.common.seib_retail import (SEIB_SOURCE_CONFIG, enabled, product_line_for, active_retailers,
+from apps.common.seib_retail import (CARREFOUR, SEIB_MONITORING_SOURCES as SEIB_SOURCE_CONFIG,
+                                    enabled, product_line_for, active_retailers,
                                     normalize_retailer, is_eci_appliance, is_eci_appliance_preview)
 from .seib_null_validation import latest_rows
 from .sem_validation import _duplicate_groups
@@ -22,12 +23,15 @@ def append_duplicate_stats(cursor, target_date, validation, category=None):
             result = {
                 'retailer': retailer, 'total': len(rows),
                 'duplicate_groups': len(groups), 'duplicate_keys': ['item'],
-                'status': ('PENDING' if not rows and is_eci_appliance(source['source_key'], retailer)
+                'status': ('PENDING' if not rows and (
+                           retailer == CARREFOUR or is_eci_appliance(source['source_key'], retailer))
                            else 'CRITICAL' if groups else 'OK'), **mapping,
             }
             if preview:
                 result.update(preview_mode=True, status='PENDING',
                               validation_label=f'테스트 조회 · {len(rows):,}건 검사 · 중복 {len(groups)}그룹')
+            elif retailer == CARREFOUR and not rows:
+                result['validation_label'] = '미수집'
             retailers.append(result)
         operating = [row for row in retailers if not row.get('preview_mode')]
         issues = sum(row['duplicate_groups'] for row in operating)

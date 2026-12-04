@@ -2,7 +2,7 @@
 Layer3 셀 수정 / 정상 처리 서비스 — 순수 비즈니스 로직
 """
 
-from datetime import datetime
+from datetime import date, datetime
 import re
 from apps.common.monitoring_exclusions import DISABLED_SOURCE_TABLES
 from apps.common.retail_columns import get_editable_columns
@@ -10,8 +10,9 @@ from apps.common.retail_price import PRICE_EDITABLE_COLUMNS
 from apps.common.inspection_dates import resolve_monitoring_date
 from apps.common.retail_validation import get_tv_validation_condition
 from apps.common.seib_retail import (
+    SEIB_MONITORING_SOURCES, is_carrefour_tv,
     FIRST_SOURCE_DATE as SEIB_FIRST_SOURCE_DATE,
-    SEIB_SOURCE_CONFIG, RETAILER as SEIB_RETAILER, latest_scope as seib_scope,
+    RETAILER as SEIB_RETAILER, latest_scope as seib_scope,
 )
 from apps.common.seuk_retail import seuk_retailer_key
 from apps.common.sem_retail import sem_tv_observation_retailer
@@ -82,7 +83,7 @@ VALID_TABLES_UPDATE.update(TSE_TABLE_TO_PRODUCT_LINE)
 VALID_TABLES_UPDATE.update(SIEL_TABLE_TO_PRODUCT_LINE)
 VALID_TABLES_UPDATE.update(SEG_TABLE_TO_PRODUCT_LINE)
 VALID_TABLES_UPDATE.update(SEM_TABLE_TO_PRODUCT_LINE)
-SEIB_TABLES = {source['table_name']: source for source in SEIB_SOURCE_CONFIG.values()}
+SEIB_TABLES = {source['table_name']: source for source in SEIB_MONITORING_SOURCES.values()}
 VALID_TABLES_UPDATE.update(SEIB_TABLES)
 SEUK_TABLES = {source['table_name']: source for source in seuk_services.SEUK_SOURCE_CONFIG.values()}
 VALID_TABLES_UPDATE.update(SEUK_TABLES)
@@ -124,6 +125,18 @@ def _is_sem_table(table_name):
 
 def _get_seib_edit_context(table_name):
     return SEIB_TABLES.get(table_name)
+
+
+def _is_seib_tv_field_missing(table_name, correction_type):
+    return (correction_type == 'field_missing'
+            and table_name == SEIB_MONITORING_SOURCES['seib_tv']['table_name'])
+
+
+def _valid_carrefour_field_loss(cursor, crawl_date, retailer, item, column_name, rule_id, record_id):
+    from apps.dx.dx_layer3.field_missing.sea_services import is_carrefour_field_loss
+    return rule_id is None and is_carrefour_tv('seib_tv', retailer) and is_carrefour_field_loss(
+        cursor, date.fromisoformat(str(crawl_date)), retailer, item, column_name, record_id,
+    )
 
 
 def _get_sea_edit_context(table_name):
@@ -424,13 +437,17 @@ def _select_seg_record(
     """, (row_id, source_date, SEG_COUNTRY, source_date))
 
 
-def _validate_edit_target(table_name, column_name, *, allow_related_price=False):
+def _validate_edit_target(table_name, column_name, *, allow_related_price=False, correction_type=None):
     """Validate dynamic SQL identifiers at the service boundary as well."""
     if table_name not in VALID_TABLES_UPDATE:
         return {'error': '허용되지 않는 테이블', 'status': 400}
     if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', str(column_name or '')):
         return {'error': '잘못된 컬럼명', 'status': 400}
-    if table_name in SEIB_TABLES and column_name not in SEIB_CROSSFIELD_COLUMNS:
+    if _is_seib_tv_field_missing(table_name, correction_type):
+        from apps.dx.dx_layer3.field_missing.sea_services import CARREFOUR_FIELD_MISSING_COLUMNS
+        if column_name not in CARREFOUR_FIELD_MISSING_COLUMNS:
+            return {'error': f'{column_name} 컬럼은 수정할 수 없습니다', 'status': 403}
+    elif table_name in SEIB_TABLES and column_name not in SEIB_CROSSFIELD_COLUMNS:
         return {'error': f'{column_name} 컬럼은 수정할 수 없습니다', 'status': 403}
     if table_name in SEUK_TABLES and column_name not in seuk_services.EDITABLE_COLUMNS:
         return {'error': f'{column_name} 컬럼은 수정할 수 없습니다', 'status': 403}
@@ -493,7 +510,7 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
     """셀 값 수정"""
     allow_related_price = correction_type == 'cross_field'
     invalid_target = _validate_edit_target(
-        table_name, column_name, allow_related_price=allow_related_price
+        table_name, column_name, allow_related_price=allow_related_price, correction_type=correction_type,
     )
     if invalid_target:
         return invalid_target
@@ -586,6 +603,22 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
     batch_id = row[1]
     retailer = row[2]
     item_value = str(row[3]) if row[3] else ''
+    seib_tv_missing = _is_seib_tv_field_missing(table_name, correction_type)
+    carrefour_tv = seib_context and is_carrefour_tv(product_line, retailer)
+    if seib_tv_missing and not _valid_carrefour_field_loss(
+        cursor, crawl_date, retailer, item_value, column_name, rule_id, row_id,
+    ):
+        return {'error': '해당 리테일러의 누락필드 검증 대상이 아닙니다', 'status': 400}
+    if seib_context and product_line == 'seib_tv' and correction_type == 'cross_field':
+        from apps.dx.dx_layer3.cross_field.seib_services import load_active_rules
+        if carrefour_tv or rule_id is not None:
+            rules = load_active_rules(cursor, seib_context)
+            matching = next((rule for rule in rules if str(rule['rule_id']) == str(rule_id)
+                             and retailer.strip().casefold() == rule['retailers'][0].casefold()), None)
+            if not matching:
+                return {'error': '해당 리테일러의 검증 규칙이 아닙니다', 'status': 400}
+            if carrefour_tv and column_name not in matching['select_fields'].split('|'):
+                return {'error': '해당 규칙의 크로스필드 대상 컬럼이 아닙니다', 'status': 403}
     sem_tv_retailer = sem_tv_observation_retailer(product_line, retailer) if sem_context else None
     if (sem_tv_retailer and correction_type == 'field_missing'
             and (rule_id is not None or column_name not in field_missing_columns(product_line, retailer))):
@@ -599,7 +632,9 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
         editable_cols = seuk_services.editable_columns(retailer)
     elif seib_context:
         from apps.dx.dx_layer3.cross_field.seib_services import editable_columns
-        editable_cols = editable_columns(retailer) if correction_type == 'cross_field' else ()
+        editable_cols = (column_name,) if seib_tv_missing else (
+            editable_columns(retailer) if correction_type == 'cross_field' else ()
+        )
     elif table_name in SEDA_TABLES:
         editable_cols = get_seda_crossfield_editable_columns(product_line, retailer)
     elif sem_context:
@@ -683,7 +718,7 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
 def save_review(cursor, conn, table_name, record_id, column_name,
                 status, memo, reason, crawl_date, correction_type, username, rule_id=None):
     """크로스필드/누락필드 정상 처리"""
-    invalid_target = _validate_edit_target(table_name, column_name)
+    invalid_target = _validate_edit_target(table_name, column_name, correction_type=correction_type)
     if invalid_target:
         return invalid_target
     if table_name in SEUK_TABLES:
@@ -692,7 +727,8 @@ def save_review(cursor, conn, table_name, record_id, column_name,
         rules = seuk_services.load_active_rules(cursor, SEUK_TABLES[table_name])
         if not any(str(rule['rule_id']) == str(rule_id) for rule in rules):
             return {'error': '해당 제품군의 활성 검증 규칙이 아닙니다', 'status': 400}
-    if table_name in SEIB_TABLES and len(SEIB_TABLES[table_name]['retailers']) > 1:
+    seib_tv_missing = _is_seib_tv_field_missing(table_name, correction_type)
+    if table_name in SEIB_TABLES and len(SEIB_TABLES[table_name]['retailers']) > 1 and not seib_tv_missing:
         from apps.dx.dx_layer3.cross_field.seib_services import load_active_rules
         rules = load_active_rules(cursor, SEIB_TABLES[table_name])
         if not any(str(rule['rule_id']) == str(rule_id) for rule in rules):
@@ -774,11 +810,16 @@ def save_review(cursor, conn, table_name, record_id, column_name,
     old_value = row[0]
     retailer = row[1]
     item_value = str(row[2]) if row[2] else None
+    carrefour_tv = seib_context and is_carrefour_tv(product_line, retailer)
+    if seib_tv_missing and not _valid_carrefour_field_loss(
+        cursor, crawl_date, retailer, item_value, column_name, rule_id, record_id,
+    ):
+        return {'error': '해당 리테일러의 누락필드 검증 대상이 아닙니다', 'status': 400}
     sem_tv_retailer = sem_tv_observation_retailer(product_line, retailer) if sem_context else None
     if (sem_tv_retailer and correction_type == 'field_missing'
             and (rule_id is not None or column_name not in field_missing_columns(product_line, retailer))):
         return {'error': '해당 리테일러의 누락필드 검증 대상이 아닙니다', 'status': 400}
-    if seuk_context or (seib_context and len(seib_context['retailers']) > 1):
+    if seuk_context or (seib_context and len(seib_context['retailers']) > 1 and not seib_tv_missing):
         matching = next((r for r in rules if str(r['rule_id']) == str(rule_id)), None)
         if not matching or str(retailer).strip().casefold() not in {r.casefold() for r in matching['retailers']}:
             return {'error': '해당 리테일러의 검증 규칙이 아닙니다', 'status': 400}
@@ -786,7 +827,8 @@ def save_review(cursor, conn, table_name, record_id, column_name,
             return {'error': '해당 리테일러의 크로스필드 대상 컬럼이 아닙니다', 'status': 403}
         if seib_context:
             from apps.dx.dx_layer3.cross_field.seib_services import editable_columns
-            if column_name not in editable_columns(retailer):
+            allowed_columns = matching['select_fields'].split('|') if carrefour_tv else editable_columns(retailer)
+            if column_name not in allowed_columns:
                 return {'error': '해당 리테일러의 크로스필드 대상 컬럼이 아닙니다', 'status': 403}
     if (table_name == 'public.ldy_dryer_retail' or costco_layer2.is_costco(retailer)) and correction_type == 'cross_field' and column_name not in (*costco_layer2.METRICS, *costco_layer2.PRICES):
         return {'error': '이 크로스필드는 평가·가격 컬럼만 검수할 수 있습니다', 'status': 403}
@@ -794,7 +836,7 @@ def save_review(cursor, conn, table_name, record_id, column_name,
     if table_name in SEDA_TABLES and column_name not in get_seda_crossfield_editable_columns(product_line, retailer):
         return {'error': f'{column_name} 컬럼은 수정할 수 없습니다', 'status': 403}
 
-    if seib_context and (correction_type != 'cross_field' or column_name not in SEIB_CROSSFIELD_COLUMNS):
+    if seib_context and not seib_tv_missing and (correction_type != 'cross_field' or column_name not in SEIB_CROSSFIELD_COLUMNS):
         return {'error': f'{column_name} 컬럼은 정상 확인할 수 없습니다', 'status': 403}
 
     if _is_tse_table(table_name):
@@ -857,11 +899,14 @@ def save_review(cursor, conn, table_name, record_id, column_name,
     # The same cell can be reviewed separately for different rules.
     review_scope = ''
     review_params = [table_name, record_id, column_name, correction_type, str(crawl_date)]
-    if ((seuk_context and new_tv_retailer('SEUK', seuk_context['category'], retailer))
+    if ((carrefour_tv and correction_type == 'cross_field')
+            or (seuk_context and new_tv_retailer('SEUK', seuk_context['category'], retailer))
             or (siel_context and display_siel_retailer(retailer) == jiomart.RETAILER)
             or (sem_tv_retailer and correction_type == 'cross_field')):
         review_scope = 'AND layer = 3 AND rule_id = %s'
         review_params.append(rule_id)
+    elif seib_tv_missing:
+        review_scope = 'AND layer = 3 AND rule_id IS NULL'
     cursor.execute(f"""
         SELECT id FROM monitoring_corrections
         WHERE table_name = %s AND record_id = %s AND column_name = %s

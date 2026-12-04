@@ -50,17 +50,17 @@ class UnifiedInspectionApiTests(unittest.TestCase):
     def setUpClass(cls):
         cls.api = load_api()
 
-    def test_api_adds_same_day_seuk_tv_to_the_existing_date_mapping(self):
+    def test_api_adds_same_day_seuk_and_seib_tv_to_the_existing_date_mapping(self):
         response = self.api.date_mapping(FakeRequest('2026-08-20'))
 
         self.assertEqual(200, response.status_code)
         self.assertTrue(response.data['success'])
         self.assertTrue(response.data['read_only'])
         self.assertEqual('2026-08-20', response.data['inspection_date'])
-        self.assertEqual(7, len(response.data['countries']))
-        self.assertEqual(19, response.data['source_count'])
+        self.assertEqual(8, len(response.data['countries']))
+        self.assertEqual(20, response.data['source_count'])
         self.assertEqual(
-            19,
+            20,
             sum(
                 len(country['sources'])
                 for country in response.data['countries']
@@ -74,12 +74,57 @@ class UnifiedInspectionApiTests(unittest.TestCase):
         self.assertEqual('D-1', countries['SEA']['rule'])
         self.assertEqual('2026-08-19', countries['SEDA']['source_date'])
         self.assertEqual('D-1', countries['SEDA']['rule'])
-        for country in ('SEG', 'SIEL', 'SEM', 'TSE', 'SEUK'):
+        for country in ('SEG', 'SIEL', 'SEM', 'TSE', 'SEUK', 'SEIB'):
             self.assertEqual(
                 '2026-08-20', countries[country]['source_date']
             )
             self.assertEqual('D', countries[country]['rule'])
         self.assertEqual([{'source_key': 'seuk_tv', 'product': 'TV'}], countries['SEUK']['sources'])
+        self.assertEqual([{'source_key': 'seib_tv', 'product': 'TV'}], countries['SEIB']['sources'])
+
+    def test_carrefour_snapshot_distinguishes_no_collection_and_checked_zero(self):
+        from apps.common.inspection_dates import resolve_monitoring_date
+        from apps.dx.dx_layer4.unified_inspection import seib
+
+        cursor = Mock()
+        resolve = lambda day: resolve_monitoring_date(day, 'SEIB', 'seib_tv')
+        self.assertEqual([], seib.review_snapshot(cursor, resolve('2026-11-22'))['retailers'])
+        cursor.execute.assert_not_called()
+
+        def null_stats(_cursor, _day, result, _section, review_filter):
+            self.assertTrue(review_filter('seib_tv', 'Carrefour'))
+            self.assertFalse(review_filter('seib_tv', 'MediaMarkt'))
+            result['tables'].append({'retailers': [null]})
+
+        null = {'retailer': 'Carrefour', 'total': 0, 'total_null_count': 0, 'reviewed_null_count': 3}
+        with (
+            patch.object(seib, 'append_null_stats', side_effect=null_stats),
+            patch.object(seib, 'get_format_stats', return_value=({'tables': [{
+                'table': 'seib_tv_retail', 'retailers': [{
+                    'retailer': 'Carrefour', 'total': 10, 'issue_count': 3,
+                    'format_review_counts': {'error': 1, 'registered_normal': 2, 'legacy_normal': 1},
+                }],
+            }]}, 3)),
+            patch.object(seib, 'duplicate_detail', return_value={'results': {'total_groups': 0}}) as duplicate,
+            patch.object(seib, 'get_seib_cross_field_summary', return_value={'retailers': [
+                {'retailer': 'Carrefour', 'total_checked': 9, 'total_errors': 2}]}),
+            patch.object(seib, 'field_missing_detection', return_value={'summary': {
+                'status': 'PENDING', 'total_missing_cases': 0}}),
+            patch.object(seib, 'saved_review_counts', return_value={('carrefour', 'cross_field', 'corrected'): 1}),
+        ):
+            missing = seib.review_snapshot(cursor, resolve('2026-12-04'))
+            self.assertEqual(1, missing['observation_day'])
+            self.assertEqual([None] * 5, [row['pending'] for row in missing['retailers'][0]['checks']])
+            duplicate.assert_not_called()
+            null['total'] = 10
+            checked = seib.review_snapshot(cursor, resolve('2026-12-08'))
+            self.assertEqual(5, checked['observation_day'])
+            checks = checked['retailers'][0]['checks']
+            self.assertEqual([0, 2, 0, 2, None], [row['pending'] for row in checks])
+            self.assertEqual(3, checks[0]['normal'])
+            self.assertEqual(3, checks[1]['normal'])
+            self.assertEqual(1, checks[3]['corrected'])
+            self.assertEqual(0, seib.review_snapshot(cursor, resolve('2026-12-09'))['observation_day'])
 
     def test_missing_or_invalid_date_returns_400_without_defaulting(self):
         for value in (None, '', '2026-02-30'):

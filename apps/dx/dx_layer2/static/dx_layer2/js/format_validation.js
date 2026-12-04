@@ -62,6 +62,7 @@ function showFormatFieldDetail(fieldName, pushStack = true) {
     const isSegRetail = /^seg_(tv|ref|ldy|ldy_dryer)_retail$/.test(tableParam);
     const isSemRetail = /^sem_(tv|ref|ldy|ldy_dryer)_retail$/.test(tableParam);
     const isSeibRetail = /^(seib|seuk)_(tv|ref|ldy|ldy_dryer)_retail$/.test(tableParam);
+    const isCarrefourTv = tableParam === 'seib_tv_retail' && data.query_retailer === 'Carrefour';
     const isRetail = tableParam === 'tv_retail' || tableParam === 'hhp_retail'
         || isSeaRetail || isSielRetail || isSegRetail || isSedaRetail
         || isSemRetail || isSeibRetail || isTseRetail;
@@ -83,7 +84,7 @@ function showFormatFieldDetail(fieldName, pushStack = true) {
         });
         if (errorItems.size > 0) {
             filteredRecords = records.filter(function(record) {
-                return errorItems.has(record.item) || ((isSedaRetail || isJiomart || tableParam.startsWith('seuk_')) && !record.item
+                return errorItems.has(record.item) || ((isSedaRetail || isJiomart || isCarrefourTv || tableParam.startsWith('seuk_')) && !record.item
                     && String(record[sourceDateColumn] || '').substring(0, 10) === targetDateStr
                     && (record.error_fields || []).includes(fieldName));
             });

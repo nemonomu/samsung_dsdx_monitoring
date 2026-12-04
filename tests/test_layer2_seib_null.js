@@ -44,4 +44,28 @@ for(const product of products){
     assert(sql.includes("'sku''1'"));
     assert(!sql.includes('AT TIME ZONE'));
 }
+const carrefour = {
+    actual_table: 'dx_seib.dx_seib_tv_retail_com',
+    date_column: 'crawl_datetime',
+    source_date: '2026-11-24',
+    query_retailer: 'Carrefour',
+};
+context.esc = String;
+const card = context.renderDXTableDetail({type: 'null'}, {
+    table: 'seib_tv_retail', table_name: 'SEIB TV',
+    fields: ['sku', 'star_rating', 'count_of_star_ratings', 'count_of_reviews'],
+    retailers: [{retailer: 'Carrefour', total: 2, fields_detail: {sku: 1},
+        raw_fields_detail: {sku: 1}, total_null_count: 1, supports_null_auto_review: true}],
+});
+assert(card.includes('sku: 확인 필요 1건'));
+assert(!card.includes('star_rating'));
+assert(!card.includes('count_of_reviews'));
+for (const reviewCopy of [false, true]) {
+    const sql = context._buildNullRetailDisplayQuery('sku', carrefour,
+        [{id: 42, item: 'same-item-in-older-batch'}, {id: 43, item: 'other'}],
+        '2026-11-24', 3, 'Carrefour', false, reviewCopy);
+    assert(sql.includes("LOWER(BTRIM(account_name)) = 'carrefour'"));
+    assert(sql.includes('id IN (42, 43)'));
+    assert(!sql.includes('same-item-in-older-batch'));
+}
 console.log('SEIB NULL: four-product grouping, same-day edits, bounded history and raw-date SQL passed.');

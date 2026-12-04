@@ -88,8 +88,7 @@ with patch.dict(os.environ, {'DJANGO_ALLOW_ASYNC_UNSAFE':'true'}), patch.object(
     page.locator('[data-column-review]').first.click()
     dialog = page.locator('.column-review-dialog')
     expect(dialog.locator('textarea')).to_be_visible()
-    dialog.get_by_role('button',name='정상 확인',exact=True).click()
-    expect(dialog.locator('[data-error]')).to_contain_text('한 장 이상')
+    expect(dialog.locator('.column-review-paste')).to_contain_text('근거 이미지 (선택)')
     encoded = base64.b64encode(fixture.image_file().read()).decode()
 
     def paste():
@@ -140,6 +139,11 @@ with patch.dict(os.environ, {'DJANGO_ALLOW_ASYNC_UNSAFE':'true'}), patch.object(
     assert not ColumnNormalReview.objects.get().active
     assert ColumnReviewImage.objects.count()==1
     assert len(ColumnNormalReview.objects.get().history)==2
+    dialog.get_by_role('button',name='정상 확인',exact=True).click()
+    expect(dialog.locator('[data-error]')).to_have_text('저장했습니다.')
+    review = ColumnNormalReview.objects.get()
+    assert review.active and review.history[-1]['images']==[]
+    assert ColumnReviewImage.objects.count()==1
     assert not errors, errors
     browser.close()
-print('PASS: paste, preview/remove, failed save retry, actual API persistence, reload, evidence history, cancel and mobile layout.')
+print('PASS: image-optional confirmation, paste, preview/remove, retry, persistence, history, cancellation and mobile layout.')

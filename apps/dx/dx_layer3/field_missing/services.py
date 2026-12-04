@@ -43,8 +43,9 @@ def resolve_field_missing_date_contract(inspection_date, product_line):
         return resolve_monitoring_date(inspection_date, 'SEA', 'sea_tv')
     if sea_services.is_batch_product_line(product_line):
         source_key = sea_services.get_source_key(product_line)
+        country = 'SEIB' if sea_services.is_seib_tv(product_line) else 'SEM' if sea_services.is_sem_tv(product_line) else 'SEA'
         return resolve_monitoring_date(
-            inspection_date, 'SEM' if sea_services.is_sem_tv(product_line) else 'SEA', source_key
+            inspection_date, country, source_key
         )
     value = inspection_date.isoformat()
     return {

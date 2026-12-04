@@ -15,6 +15,7 @@ from django.views.decorators.http import require_GET
 
 from apps.common.db import dx_connection
 from apps.dx.dx_layer1.common.retail_batches import add_batch_counts
+from apps.dx.dx_layer1.common.collection_progress import apply_progress
 from apps.dx.dx_layer1.models import CollectionDailySnapshot as Daily
 from .api import selected_date
 from .calculations import (
@@ -32,15 +33,15 @@ def load_current_check(country, inspection_date):
             else f'{country.lower()}_retail.{country.lower()}_retail_services')
     service = importlib.import_module('apps.dx.dx_layer1.' + name)
     now = datetime.now(tz(timedelta(hours=9)))
-    if country == 'SEA':
-        now = now.replace(tzinfo=None)
+    service_now = now.replace(tzinfo=None) if country == 'SEA' else now
     with dx_connection() as (_, cursor):
         cursor.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
         cursor.execute("SET LOCAL statement_timeout = '8000ms'")
-        result = service.get_layer1_stats(cursor, inspection_date, now)
+        result = service.get_layer1_stats(cursor, inspection_date, service_now)
         check = result.get('check') if isinstance(result, dict) else None
         if not check or check.get('error') or check.get('status') == 'ERROR' or not check.get('categories'):
             raise ValueError('Collection counts unavailable')
+        apply_progress(cursor, country, result, inspection_date, now, defer=True)
         add_batch_counts(cursor, check, inspection_date)
     return check
 

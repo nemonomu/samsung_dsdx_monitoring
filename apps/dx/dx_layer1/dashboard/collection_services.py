@@ -10,6 +10,7 @@ from apps.common.sea_collection import (
     KST, collection_schedule, homedepot_source_enabled,
     AFTERNOON_RETAILERS, afternoon_collection_phase,
 )
+from apps.dx.dx_layer1.common.collection_progress import apply_dday_progress, as_kst
 from apps.dx.dx_layer1.retail import costco, homedepot_dryer
 from .collection_receipts import receipt_state
 from .collection_repositories import SOURCES, fetch_collection
@@ -19,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 
 def get_collection_status(target_date, now=None, *, read=None):
-    current = now or datetime.now(KST)
+    current = as_kst(now or datetime.now(KST))
     current = current.replace(tzinfo=KST) if current.tzinfo is None else current.astimezone(KST)
     rows = []
     for source in SOURCES:
@@ -60,7 +61,8 @@ def get_collection_status(target_date, now=None, *, read=None):
                 count, last_at, batch, main_count, bsr_count = counts
                 row.update(count=int(count or 0), main_count=int(main_count or 0),
                            bsr_count=int(bsr_count or 0), last_collected_at=last_at, batch_id=batch)
-                receipt = receipt_state('SEA', product, retailer, target_date, current, counts)
+                receipt = (None if read and target_date == current.date() else
+                           receipt_state('SEA', product, retailer, target_date, current, counts))
                 if not receipt and not getattr(settings, 'DX_DDAY_RECEIPTS_DIR', None):
                     if 0 <= row['main_count'] < row['bsr_count']:
                         row.update(status='rank_mismatch',
@@ -133,6 +135,8 @@ def get_dday_collection_status(target_date, now=None, *, reuse_normal=False):
 
         seda = seda_collection.get_collection_status(target_date, current, read=read)
         sea = get_collection_status(target_date, current, read=read)
+        for country, result in (('SEA', sea), ('SEDA', seda)):
+            apply_dday_progress(country, result['retailers'], target_date, as_kst(current))
         countries = [dict(country='SEA', source_date=str(target_date), retailers=sea['retailers']), seda]
         result = {**sea, 'countries': countries}
         if revisions:

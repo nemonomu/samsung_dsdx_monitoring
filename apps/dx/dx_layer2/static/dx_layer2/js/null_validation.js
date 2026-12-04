@@ -259,6 +259,11 @@ function _buildNullRetailDisplayQuery(fieldName, data, records, date, days, reta
 
     const accountName = _retailSqlAccountName(data, records, retailer,
         /^dx_seda\./.test(tableName));
+    if (tableName === 'dx_seib.dx_seib_tv_retail_com' && data.query_retailer === 'Carrefour') {
+        const recordIds = [...new Set(records.map(row => String(row.id)).filter(id => /^[1-9]\d*$/.test(id)))];
+        if (!recordIds.length) return '';
+        return `SELECT *\nFROM ${tableName}\nWHERE LOWER(BTRIM(account_name)) = 'carrefour'\n  AND id IN (${recordIds.join(', ')})\nORDER BY item, crawl_datetime, id;`;
+    }
     const isCostcoDryer = tableName === 'public.ldy_dryer_retail' && accountName.toLowerCase() === 'costco';
     const isSeib = /^dx_seib\./.test(tableName);
     const isSeuk = /^dx_seuk\./.test(tableName);

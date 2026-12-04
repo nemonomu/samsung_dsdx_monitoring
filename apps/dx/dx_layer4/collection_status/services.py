@@ -9,8 +9,13 @@ from email.header import Header
 from email.utils import formataddr
 from datetime import datetime
 from apps.common.db import dx_connection, dx_table
+from apps.common.inspection_dates import resolve_monitoring_date
 from apps.common.retail_columns import load_retail_columns, get_tse_retailer_columns
 from apps.common.retail_validation import get_tv_validation_condition
+from apps.common.seib_retail import (
+    CARREFOUR, CARREFOUR_START, SEIB_COUNTRY, SEIB_MONITORING_SOURCES,
+    get_seib_null_columns, seib_retailer_key,
+)
 from apps.common.tse_retail import (
     TSE_SOURCE_CONFIG,
     get_tse_required_columns,
@@ -20,6 +25,7 @@ from apps.common.tse_retail import (
     tse_retailer_include_unassigned,
 )
 from config.config import EMAIL_CONFIG
+from apps.dx.dx_layer2 import seib_null_validation as seib_null
 
 _EMAIL_LOG_TABLE = dx_table('monitoring_email_logs')
 
@@ -36,7 +42,8 @@ _DATE_COL_MAP = {
     **{product_line: 'crawl_datetime' for product_line in TSE_SOURCE_CONFIG},
 }
 
-VALID_COLLECTION_CATEGORIES = frozenset((*_TABLE_MAP, 'sem_tv'))
+VALID_COLLECTION_CATEGORIES = frozenset((*_TABLE_MAP, 'sem_tv', 'seib_tv'))
+_SEIB_TV_SOURCE = SEIB_MONITORING_SOURCES['seib_tv']
 
 _BATCH_DATE_EXPR = "substring(COALESCE(batch_id, '') from '([0-9]{8})')"
 
@@ -162,10 +169,35 @@ def _get_sem_tv_collection_status(target_date):
             'retailers': retailers, **mapping}
 
 
+def _get_carrefour_tv_rows(target_date):
+    mapping = resolve_monitoring_date(target_date, SEIB_COUNTRY, 'seib_tv')
+    if mapping['source_date'] < str(CARREFOUR_START):
+        return [], mapping
+    with dx_connection() as (_, cursor):
+        return seib_null.latest_rows(cursor, target_date, _SEIB_TV_SOURCE, CARREFOUR)
+
+
+def _get_carrefour_tv_collection_status(target_date):
+    rows, mapping = _get_carrefour_tv_rows(target_date)
+    retailers = [{
+        'retailer': CARREFOUR,
+        'total_count': len(rows),
+        'columns': [
+            {'column': column, 'total_count': len(rows),
+             'null_count': sum(seib_null.missing(row.get(column)) for row in rows)}
+            for column in get_seib_null_columns('seib_tv', CARREFOUR)
+        ],
+    }] if rows else []
+    return {'success': True, 'category': 'seib_tv', 'label': 'SEIB TV Carrefour',
+            'retailers': retailers, **mapping}
+
+
 def get_collection_status(target_date, category):
     """리테일러별 수집 건수 + 컬럼별 NULL 수 조회"""
     if category == 'sem_tv':
         return _get_sem_tv_collection_status(target_date)
+    if category == 'seib_tv':
+        return _get_carrefour_tv_collection_status(target_date)
     if category in TSE_SOURCE_CONFIG:
         return _get_tse_collection_status(target_date, category)
 
@@ -282,6 +314,18 @@ def get_null_detail(target_date, category, retailer, column):
     """특정 리테일러/컬럼의 NULL 행 상세 조회"""
     if category == 'sem_tv':
         return _get_sem_tv_null_detail(target_date, retailer, column)
+    if category == 'seib_tv':
+        if (seib_retailer_key(retailer) != CARREFOUR.casefold()
+                or column not in get_seib_null_columns('seib_tv', CARREFOUR)):
+            raise ValueError('허용되지 않은 리테일러 또는 컬럼입니다.')
+        columns = list(dict.fromkeys(('id', 'crawl_datetime', 'account_name', 'item', column, 'product_url')))
+        rows, mapping = _get_carrefour_tv_rows(target_date)
+        return {
+            'success': True, 'columns': columns,
+            'rows': [{name: row.get(name) for name in columns}
+                     for row in rows if seib_null.missing(row.get(column))],
+            'actual_table': _SEIB_TV_SOURCE['table_name'], 'read_only': True, **mapping,
+        }
     if category in TSE_SOURCE_CONFIG:
         return _get_tse_null_detail(target_date, category, retailer, column)
 

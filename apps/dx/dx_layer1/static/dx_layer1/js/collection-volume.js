@@ -107,9 +107,12 @@
                             && (snapshot.rows || []).find(s => s.product === product && s.retailer === row.retailer && s.slot === (slot.name || 'daily'));
                         const complete = windowComplete(check, slot, row);
                         const startingObservation = datesMatch && row.observation_start === selectedDate;
-                        row.observation_state = saved?.observation_state || (startingObservation ? 'observing' : 'unknown');
+                        const fixedObservation = datesMatch && Number(row.fixed_observation_day || 0);
+                        row.observation_state = fixedObservation ? 'observing'
+                            : saved?.observation_state || (startingObservation ? 'observing' : 'unknown');
                         row.observation_days = row.observation_state === 'observing'
-                            ? Math.min(5, Number(saved?.observation_prior_days || 0) + (collectedToday(check, slots, row.retailer, country) ? 1 : 0)) : null;
+                            ? (fixedObservation || Math.min(5, Number(saved?.observation_prior_days || 0)
+                                + (collectedToday(check, slots, row.retailer, country) ? 1 : 0))) : null;
                         row.volume_alerts = [];
                         row.bsr_comparison_state = saved && saved.bsr_comparison_state;
                         row.bsr_baseline_rule = saved && saved.rules && saved.rules.bsr;
@@ -121,6 +124,17 @@
                             row.observation_state = 'preview';
                             row.volume_comparison_state = 'preview';
                             row.verification_state = 'pending';
+                            return;
+                        }
+                        if (fixedObservation) {
+                            row.status = received(row, country) ? 'OK' : 'PENDING';
+                            row.volume_comparison_state = 'observing';
+                            row.verification_state = received(row, country) ? 'ready' : 'pending';
+                            return;
+                        }
+                        if (row.collection_progress) {
+                            row.status = row.collection_progress;
+                            row.verification_state = complete ? 'ready' : row.status === 'COLLECTING' ? 'collecting' : 'pending';
                             return;
                         }
                         if (!complete) {

@@ -50,7 +50,7 @@ def layer3_field_missing_by_field_request(request):
 
 def _layer3_field_missing_product(product):
     countries = {'tv': 'SEA', 'ref': 'SEA', 'sea_ref': 'SEA',
-                 'ldy': 'SEA', 'sea_ldy': 'SEA', 'sem_tv': 'SEM'}
+                 'ldy': 'SEA', 'sea_ldy': 'SEA', 'sem_tv': 'SEM', 'seib_tv': 'SEIB'}
     return country_layer_scope(countries.get(product), 3)
 
 

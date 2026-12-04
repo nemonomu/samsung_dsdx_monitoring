@@ -25,7 +25,7 @@
         'SEM Liverpool TV', 'SEM Walmart TV', "SEM Sam's Club TV",
         'SEM Liverpool REF',
         'SEM Liverpool LDY',
-        'SEUK Currys TV', 'SEUK Amazon TV', 'SEUK Argos TV'
+        'SEUK Currys TV', 'SEUK Amazon TV', 'SEUK Argos TV', 'SEIB Carrefour TV'
     ];
 
     var SEA_TABLE_CATEGORY = {
@@ -82,6 +82,8 @@
         'dx_seuk.dx_seuk_tv_retail_com': 'TV'
     };
 
+    var SEIB_TV_TABLES = {'dx_seib_tv_retail_com': 'TV', 'dx_seib.dx_seib_tv_retail_com': 'TV'};
+
     function isExcludedTseRetailer(tableName, retailer) {
         if (!TSE_TABLE_CATEGORY[tableName]) return false;
         var key = String(retailer || '').trim().toLowerCase();
@@ -129,6 +131,10 @@
     }
 
     function reportRetailerName(tableName, retailer, fallbackCategory) {
+        if (SEIB_TV_TABLES[tableName]) {
+            return String(retailer || '').trim().toLowerCase() === 'carrefour'
+                ? 'SEIB Carrefour TV' : marketRetailerName('SEIB', retailer, 'TV');
+        }
         var seukCategory = SEUK_TABLE_CATEGORY[tableName];
         if (seukCategory) {
             var seukName = String(retailer || '').trim();
@@ -406,7 +412,7 @@
         Object.keys(tableGroups).forEach(function(tn) {
             var category = SEA_TABLE_CATEGORY[tn] || SEDA_TABLE_CATEGORY[tn]
                 || SIEL_TABLE_CATEGORY[tn]
-                || SEM_TABLE_CATEGORY[tn]
+                || SEM_TABLE_CATEGORY[tn] || SEIB_TV_TABLES[tn]
                 || TSE_TABLE_CATEGORY[tn] || tn;
             tableGroups[tn].forEach(function(d) {
                 var retailerName = reportRetailerName(tn, d.retailer, category);
@@ -526,7 +532,7 @@
         Object.keys(tableGroups).forEach(function(tn) {
             var category = SEA_TABLE_CATEGORY[tn] || SEDA_TABLE_CATEGORY[tn]
                 || SIEL_TABLE_CATEGORY[tn]
-                || SEM_TABLE_CATEGORY[tn]
+                || SEM_TABLE_CATEGORY[tn] || SEIB_TV_TABLES[tn]
                 || TSE_TABLE_CATEGORY[tn] || tn;
             tableGroups[tn].forEach(function(d) {
                 var retailerName = reportRetailerName(tn, d.retailer, category);
@@ -579,7 +585,7 @@
         Object.keys(tableGroups).forEach(function(tn) {
             var category = SEA_TABLE_CATEGORY[tn] || SEDA_TABLE_CATEGORY[tn]
                 || SIEL_TABLE_CATEGORY[tn]
-                || SEM_TABLE_CATEGORY[tn]
+                || SEM_TABLE_CATEGORY[tn] || SEIB_TV_TABLES[tn]
                 || TSE_TABLE_CATEGORY[tn] || tn;
             tableGroups[tn].forEach(function(d) {
                 var ruleKey = d.detail_code || d.rule_name || '규칙 ' + (d.rule_id || 0);
@@ -707,6 +713,35 @@
     // ============================================================
     // 보고서 메인 렌더링
     // ============================================================
+    function renderCarrefourTv(parentEl, snapshot, date) {
+        var section = createDiv('report-section');
+        section.appendChild(createDiv('report-section-title', '■ SEIB Carrefour TV 검수 현황'));
+        if (snapshot.error) {
+            section.appendChild(createDiv('report-item', snapshot.error));
+        } else {
+            var retailer = snapshot.retailers[0];
+            var observation = snapshot.observation_day ? ' · 신규 판매처 관찰 ' + snapshot.observation_day + '/5일' : '';
+            section.appendChild(createDiv('rpt-sub-title',
+                '데이터일 ' + snapshot.source_date + ' · ' +
+                (retailer.collected ? '수집 ' + retailer.collected + '건' : '미수집') + observation));
+            createReportTable(section, [
+                { key: 'label', label: '검증' },
+                { key: 'pending', label: '미검수' },
+                { key: 'normal', label: '정상 확인' },
+                { key: 'corrected', label: '수정' }
+            ], retailer.checks, function(check) {
+                return '<tr><td>' + L4.escapeHtml(check.label) + '</td><td>' +
+                    (check.pending == null ? '—' : Number(check.pending)) + '</td><td>' +
+                    Number(check.normal) + '</td><td>' + Number(check.corrected) + '</td></tr>';
+            });
+            var link = document.createElement('a');
+            link.href = '/dx/layer4/unified-inspection/?date=' + encodeURIComponent(date) + '#ui-seib-title';
+            link.textContent = 'Carrefour TV 상세 검수 보기';
+            section.appendChild(link);
+        }
+        parentEl.appendChild(section);
+    }
+
     function renderReport(data) {
         var detailEl = document.getElementById('report-detail');
 
@@ -714,6 +749,7 @@
         var collectionStatus = data.collection_status || [];
         var collectionIssues = data.collection_issues || [];
         var semTvObservation = data.sem_tv_observation;
+        var carrefourTv = data.carrefour_tv;
         var groupedDetails = filterMonitoringDetails(data.grouped_details || {});
         var typeSummary = summarizeMonitoringDetails(groupedDetails);
 
@@ -728,7 +764,7 @@
         var hasIssues = collectionIssues.length > 0;
         var hasCorrections = totalCorrected > 0 || totalNormal > 0 || totalErrors > 0;
 
-        if (!hasCollection && !hasIssues && !hasCorrections && !semTvObservation) {
+        if (!hasCollection && !hasIssues && !hasCorrections && !semTvObservation && !carrefourTv) {
             detailEl.innerHTML = '<div class="l4-empty-state"><p>해당 날짜에 검수 기록이 없습니다.</p></div>';
             return;
         }
@@ -776,7 +812,7 @@
                             || SIEL_TABLE_CATEGORY[tn]
                             || SEM_TABLE_CATEGORY[tn]
                             || SEG_TABLE_CATEGORY[tn]
-                            || SEUK_TABLE_CATEGORY[tn]
+                            || SEUK_TABLE_CATEGORY[tn] || SEIB_TV_TABLES[tn]
                         );
                         var sName = isRetailTable
                             ? reportRetailerName(tn, d.retailer, tn)
@@ -924,6 +960,7 @@
         });
 
         if (semTvObservation) renderSemTvObservation(detailEl, semTvObservation, date);
+        if (carrefourTv) renderCarrefourTv(detailEl, carrefourTv, date);
 
         // ━━━ 비제품 제외 ━━━
         var excludedItems2 = data.excluded_items || [];

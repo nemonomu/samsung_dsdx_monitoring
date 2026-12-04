@@ -31,6 +31,16 @@ function fixture(country='SIEL', product='TV', base='OK') {
 }
 function apply(f) {volume.decorate(f.data, f.payload, day, f.summaries); return f.row.status;}
 
+for (const status of ['PENDING', 'COLLECTING', 'VERIFYING']) {
+    const f = fixture('SEA', 'TV', 'CRITICAL');
+    Object.assign(f.row, {retailer:'Amazon', main_count:0, bsr_count:0, actual:0, raw_count:0,
+        collection_phase:status === 'PENDING' ? 'pending' : 'collecting', collection_progress:status});
+    assert.equal(apply(f), status);
+    assert.equal(f.row.volume_alerts.length, 0);
+    assert(!context.L1.retailStatus.rowBadge(f.row).includes('미수집'));
+    assert.equal(f.data.summary.failed, 0);
+}
+
 // The current MAIN/BSR relationship does not require historical baselines.
 for (const country of Object.keys(types)) for (const product of ['TV','REF','LDY','LDY_DRYER']) {
     const f = fixture(country, product);

@@ -154,6 +154,7 @@
     var VALID_NULL_CATEGORIES = {
         'tv': true,
         'sem_tv': true,
+        'seib_tv': true,
         'tse_tv': true,
         'tse_ref': true,
         'tse_ldy': true
@@ -339,6 +340,16 @@
                 return;
             } else if (check.is_target_date === false) {
                 return;
+            } else if (checkType === 'seib_retail') {
+                var tv = (check.categories || []).find(function(cat) { return cat.product_line === 'seib_tv'; });
+                var carrefour = tv && (tv.retailers || []).find(function(row) { return row.retailer === 'Carrefour'; });
+                var carrefourCount = Number(carrefour && carrefour.actual || 0);
+                rows.push({ no: no++, category: 'SEIB', name: check.name,
+                    table_name: '', expected: '-', actual: Number(check.actual || 0) - carrefourCount });
+                if (carrefourCount > 0) {
+                    rows.push({ no: no++, category: 'SEIB', name: 'SEIB TV Carrefour 수집 데이터',
+                        table_name: tv.table_name || '', expected: '-', actual: carrefourCount });
+                }
             } else if (checkType === 'tse_retail' || checkType === 'sem_retail') {
                 if (options.excludeTseRetail) return;
                 (check.categories || []).forEach(function(cat) {

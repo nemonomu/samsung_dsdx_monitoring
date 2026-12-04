@@ -10,8 +10,9 @@ from apps.common.crossfield_history import build_detail_history
 from apps.common.inspection_dates import resolve_monitoring_date
 from apps.common.null_review_evidence import exclude_page_absent_records
 from apps.common.seib_retail import (
-    ECI_APPLIANCE_PREVIEW_FROM, ECI_APPLIANCE_START, is_eci_appliance, is_eci_appliance_preview,
-    FIRST_SOURCE_DATE, RETAILER, SEIB_SOURCE_CONFIG, get_seib_source,
+    CARREFOUR, SEIB_MONITORING_SOURCES,
+    ECI_APPLIANCE_PREVIEW_FROM, is_eci_appliance, is_eci_appliance_preview,
+    RETAILER, get_seib_source,
     latest_scope, normalize_retailer, retailer_start_date,
 )
 from apps.common.source_dates import source_date_sql, source_date_value
@@ -145,6 +146,12 @@ def _rows(cursor):
 
 
 def rule_definitions(retailer):
+    if str(retailer).strip().casefold() == CARREFOUR.casefold():
+        return {
+            'final_original_price': ('판매가와 원가 순서', 'final_sku_price', 'original_sku_price',
+                                     '판매가가 원가보다 큽니다.', 'final_sku_price|original_sku_price'),
+            'final_missing': RULES['final_missing'],
+        }
     if str(retailer).strip().casefold() != 'eci':
         return RULES
     fields = 'final_sku_price|original_sku_price'
@@ -158,6 +165,8 @@ def rule_definitions(retailer):
 
 
 def editable_columns(retailer):
+    if str(retailer).strip().casefold() == CARREFOUR.casefold():
+        return ('final_sku_price', 'original_sku_price', 'savings')
     return tuple(c for c in EDITABLE_COLUMNS if c != 'savings') if str(retailer).strip().casefold() == 'eci' else EDITABLE_COLUMNS
 
 
@@ -169,6 +178,26 @@ def evaluate_eci_row(row, rule_key=None):
     # ECI does not collect savings; it must not affect either predicates or findings.
     candidate = {**row, 'savings': None}
     return evaluate_seib_row(candidate, rule_key) & set(rule_definitions('ECI'))
+
+
+def get_seib_crossfield_source(value):
+    return SEIB_MONITORING_SOURCES[get_seib_source(value)['source_key']]
+
+
+def _carrefour_eligible(row, key):
+    if key == 'final_missing':
+        return _present(row.get('original_sku_price')) or _present(row.get('savings'))
+    return all(_money(row.get(field)) is not None for field in ('final_sku_price', 'original_sku_price'))
+
+
+def evaluate_carrefour_row(row):
+    errors = set()
+    if _carrefour_eligible(row, 'final_missing') and not _present(row.get('final_sku_price')):
+        errors.add('final_missing')
+    if (_carrefour_eligible(row, 'final_original_price')
+            and _money(row['final_sku_price']) > _money(row['original_sku_price'])):
+        errors.add('final_original_price')
+    return errors
 
 
 def load_active_rules(cursor, source):
@@ -218,6 +247,16 @@ def display_query(source, source_date, days=3, items=None, retailer=RETAILER, *,
     retailer = normalize_retailer(source, retailer)
     end = date.fromisoformat(str(source_date))
     start = end - timedelta(days=min(30, max(1, int(days))) - 1)
+    if retailer == CARREFOUR:
+        cte, scope, params = latest_scope(source, start, end, retailer)
+        requested = ('id', 'item', 'crawl_datetime', 'retailer_sku_name', *fields.split('|'), 'product_url')
+        columns = ', '.join('source.' + field for field in dict.fromkeys(requested)
+                            if field in table_columns(source, retailer))
+        if items is not None:
+            ids = ', '.join(str(int(value)) for value in sorted(set(record_ids)))
+            scope += f' AND source.id IN ({ids})' if ids else ' AND FALSE'
+        sql = f"{cte} SELECT {columns} {scope} ORDER BY source.item, source.crawl_datetime, source.id;"
+        return sql % tuple(_literal(param) for param in params)
     first = (ECI_APPLIANCE_PREVIEW_FROM if is_eci_appliance_preview(source['source_key'], retailer, end)
              else retailer_start_date(source, retailer))
     day = source_date_sql('crawl_datetime')
@@ -238,7 +277,7 @@ def display_query(source, source_date, days=3, items=None, retailer=RETAILER, *,
 
 
 def _result(cursor, inspection_date, product_line, from_date=None, rule_id=None):
-    source = get_seib_source(product_line)
+    source = get_seib_crossfield_source(product_line)
     mapping = resolve_monitoring_date(inspection_date, 'SEIB', source['source_key'])
     rules = load_active_rules(cursor, source)
     for rule in rules:
@@ -246,8 +285,9 @@ def _result(cursor, inspection_date, product_line, from_date=None, rule_id=None)
         if is_eci_appliance_preview(source['source_key'], retailer, mapping['source_date']):
             rule['preview_mode'] = True
     rules = [rule for rule in rules if rule.get('preview_mode')
-             or not is_eci_appliance(source['source_key'], rule['retailers'][0])
-             or mapping['source_date'] >= str(ECI_APPLIANCE_START)]
+             or (rule['retailers'][0] != CARREFOUR
+                 and not is_eci_appliance(source['source_key'], rule['retailers'][0]))
+             or mapping['source_date'] >= str(retailer_start_date(source, rule['retailers'][0]))]
     if rule_id is not None and phase2_enabled():
         rules = [rule for rule in rules if str(rule['rule_id']) == str(rule_id)]
     result = {
@@ -288,7 +328,15 @@ def _result(cursor, inspection_date, product_line, from_date=None, rule_id=None)
     for row in rows:
         row['account_name'] = normalize_retailer(source, row['account_name'])
     selected_key = rules[0]['rule_key'] if phase2_enabled() and rule_id is not None and rules else None
-    evaluated = {str(row['id']): (evaluate_eci_row(row, selected_key) if row['account_name'] == 'ECI' else evaluate_seib_row(row, selected_key)) for row in rows}
+    evaluated = {}
+    for row in rows:
+        retailer = row['account_name']
+        if retailer == CARREFOUR:
+            evaluated[str(row['id'])] = evaluate_carrefour_row(row)
+        elif retailer == 'ECI':
+            evaluated[str(row['id'])] = evaluate_eci_row(row, selected_key)
+        else:
+            evaluated[str(row['id'])] = evaluate_seib_row(row, selected_key)
     for rule in rules:
         findings = []
         for row in rows:
@@ -304,6 +352,11 @@ def _result(cursor, inspection_date, product_line, from_date=None, rule_id=None)
                     'validation_tag': rule['error_message'],
                 })
         rule['findings'] = findings
+        if rule['retailers'] == [CARREFOUR]:
+            received = [row for row in rows if row['account_name'] == CARREFOUR
+                        and source_date_value(row.get('crawl_datetime')) == mapping['source_date']]
+            rule['total_checked'] = sum(_carrefour_eligible(row, rule['rule_key']) for row in received)
+            rule['retailer_checks'] = {CARREFOUR: {'received': len(received), 'checked': rule['total_checked']}}
     result.update(rows=rows, corrections=corrections, page_exclusions=exclusions)
     return result
 
@@ -315,16 +368,22 @@ def get_seib_cross_field_summary(cursor, inspection_date, product_line):
     preview_retailers = {r['retailers'][0] for r in rules if r.get('preview_mode')}
     target_retailers = {row['account_name'] for row in targets}
     rules = [r for r in rules if not r.get('preview_mode') or r['retailers'][0] in target_retailers]
+    carrefour_keys = [rule['rule_key'] for rule in rules if rule['retailers'] == [CARREFOUR]]
+    targets = [row for row in targets if row['account_name'] != CARREFOUR
+               or any(_carrefour_eligible(row, key) for key in carrefour_keys)]
     operating = [row for row in targets if row['account_name'] not in preview_retailers]
     failed = {str(row['id']) for rule in rules if not rule.get('preview_mode') for row in rule['findings']}
     summaries = [{
         **{key: value for key, value in rule.items() if key != 'findings'},
         'error_count': len(rule['findings']), 'review_count': 0,
         'query': display_query(result['source'], result['source_date'],
+                               days=1 if rule['retailers'] == [CARREFOUR] else 3,
                                items=[row['item'] for row in rule['findings'] if _present(row.get('item'))]
-                               if rule['findings'] else None, retailer=rule['retailers'][0],
+                               if rule['findings'] or rule['retailers'] == [CARREFOUR] else None,
+                               retailer=rule['retailers'][0],
                                fields=rule['select_fields'],
-                               record_ids=[row['id'] for row in rule['findings'] if not _present(row.get('item'))]),
+                               record_ids=[row['id'] for row in rule['findings']
+                                           if rule['retailers'] == [CARREFOUR] or not _present(row.get('item'))]),
     } for rule in rules]
     return {
         **{key: value for key, value in result.items()
@@ -352,7 +411,8 @@ def get_seib_cross_field_rule_detail(cursor, inspection_date, product_line, rule
         return {'found': False}
     retailer = rule['retailers'][0]
     preview = rule.get('preview_mode', False)
-    editable = [] if preview else list(editable_columns(retailer))
+    editable = [] if preview else (rule['select_fields'].split('|') if retailer == CARREFOUR
+                                    else list(editable_columns(retailer)))
     targets = rule['findings']
     anomalies = build_detail_history(
         [row for row in result['rows'] if row['account_name'] == retailer],
@@ -363,12 +423,13 @@ def get_seib_cross_field_rule_detail(cursor, inspection_date, product_line, rule
     normal_reviews = {}
     for correction in corrections:
         payload = {key: str(correction.get(key) or '') for key in ('memo', 'reason', 'created_id', 'created_at')}
-        for column in editable_columns(retailer):
+        for column in editable:
             normal_reviews[f"{correction['record_id']}_{column}"] = payload
     items = sorted({str(row['item']) for row in anomalies if _present(row.get('item'))})
     query = display_query(result['source'], result['source_date'], days, items, retailer,
                           fields=rule['select_fields'],
-                          record_ids=[row['id'] for row in anomalies if not _present(row.get('item'))])
+                          record_ids=[row['id'] for row in anomalies
+                                      if retailer == CARREFOUR or not _present(row.get('item'))])
     return {
         **{key: result[key] for key in ('date', 'inspection_date', 'source_date',
                                        'offset_days', 'product_line', 'table_name', 'date_col')},
@@ -380,4 +441,5 @@ def get_seib_cross_field_rule_detail(cursor, inspection_date, product_line, rule
         'retailer_columns': {retailer: list(table_columns(result['source'], retailer))},
         'retailer_editable_columns': {retailer: editable},
         'normal_reviews': normal_reviews, 'query': query, 'queries': {retailer: query},
+        **({'record_id_query': True} if retailer == CARREFOUR else {}),
     }

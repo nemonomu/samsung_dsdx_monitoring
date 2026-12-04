@@ -2,7 +2,7 @@ import unittest
 from datetime import date, timedelta
 from unittest.mock import patch
 
-from apps.common import inspection_dates, sea_retail, sem_retail
+from apps.common import inspection_dates, query_profile, sea_retail, seib_retail, sem_retail
 from contextlib import contextmanager
 from types import SimpleNamespace
 from tests.unit.support import ScriptedCursor, load_module, module_stub, package_stub
@@ -38,6 +38,7 @@ sea_services = load_module(
         'apps': package_stub('apps'),
         'apps.common': package_stub('apps.common'),
         'apps.common.sem_retail': sem_retail,
+        'apps.common.seib_retail': seib_retail,
         'apps.common.sea_retail': module_stub(
             'apps.common.sea_retail', get_sea_retail_source=get_sea_source,
         ),
@@ -93,6 +94,8 @@ api = load_module(
             'apps.common.db', dx_connection=lambda: None
         ),
         'apps.common.sea_retail': sea_retail,
+        'apps.common.seib_retail': seib_retail,
+        'apps.common.query_profile': query_profile,
         'apps.common.retail_columns': module_stub(
             'apps.common.retail_columns', get_editable_columns=lambda *_: []
         ),

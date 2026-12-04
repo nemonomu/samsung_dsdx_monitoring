@@ -15,11 +15,22 @@ const fieldMissingRetailers = {
     tv: ['Amazon', 'Bestbuy', 'Walmart'],
     sea_ref: ['Bestbuy', 'Lowes'],
     sea_ldy: ['Bestbuy', 'Lowes'],
-    sem_tv: ['Walmart', "Sam's Club"]
+    sem_tv: ['Walmart', "Sam's Club"],
+    seib_tv: ['Carrefour']
 };
 
 function fieldMissingProductLabel(productLine) {
-    return { tv: 'TV', sea_ref: 'REF', sea_ldy: 'LDY', sem_tv: 'SEM TV' }[productLine] || String(productLine || '').toUpperCase();
+    return { tv: 'TV', sea_ref: 'REF', sea_ldy: 'LDY', sem_tv: 'SEM TV', seib_tv: 'SEIB TV' }[productLine] || String(productLine || '').toUpperCase();
+}
+
+function carrefourFieldMissingSql(rows) {
+    const ids = [...new Set(rows.map(row => String(row.id)).filter(id => /^[1-9]\d*$/.test(id)))];
+    if (!ids.length) return '';
+    return `SELECT *
+FROM dx_seib.dx_seib_tv_retail_com
+WHERE LOWER(BTRIM(account_name)) = 'carrefour'
+  AND id IN (${ids.join(', ')})
+ORDER BY item, crawl_datetime, id;`;
 }
 
 // 현재 선택된 SEA 제품군
@@ -165,7 +176,7 @@ async function loadAllRetailersMissing() {
 
             const dateScopeEl = document.getElementById('field-missing-date-scope');
             if (dateScopeEl) {
-                dateScopeEl.textContent = `검수일 ${inspectionDate} · 데이터일 ${sourceDate} · ${productLine === 'sem_tv' ? 'D' : 'D-1'}`;
+                dateScopeEl.textContent = `검수일 ${inspectionDate} · 데이터일 ${sourceDate} · ${inspectionDate === sourceDate ? 'D' : 'D-1'}`;
             }
         } catch (error) {
             if (requestId !== fieldMissingRequestId || date !== getSelectedDate()) return;
@@ -435,7 +446,8 @@ function _fmRenderSummaryInline(missingFields, summary, date, prevDates, retaile
         cardsHtml += '<p style="margin-top:12px;font-size:12px;color:var(--text-secondary);">* 필드명을 클릭하면 해당 필드의 누락 item 데이터를 볼 수 있습니다.</p>';
     }
 
-    var dateScope = '검수일 ' + date + ' · 데이터일 ' + (sourceDate || date) + (currentFieldMissingPL === 'sem_tv' ? ' · D' : ' · D-1');
+    var dateScope = '검수일 ' + date + ' · 데이터일 ' + (sourceDate || date)
+        + (sourceDate === date || ['sem_tv', 'seib_tv'].includes(currentFieldMissingPL) ? ' · D' : ' · D-1');
     var html = '<div class="inline-detail">'
         + '<button class="btn-back" onclick="ViewStack.pop()">&#8592; 뒤로가기</button>'
         + '<div class="rule-summary-section">'
@@ -510,7 +522,7 @@ function renderFieldMissingDetail(data, retailer, field) {
         start.setUTCDate(start.getUTCDate() - 2);
         const next = new Date(queryDate + 'T00:00:00Z');
         next.setUTCDate(next.getUTCDate() + 1);
-        const query = `SELECT *
+        const query = productLine === 'seib_tv' ? carrefourFieldMissingSql(items) : `SELECT *
 FROM ${tableName}
 WHERE ${dateColumn} >= '${start.toISOString().slice(0, 10)}'
   AND ${dateColumn} < '${next.toISOString().slice(0, 10)}'
@@ -1003,7 +1015,7 @@ function _fmRenderInlineView(data, retailer, fieldName, productLine, date, days)
             }
         });
         r._rowId = row.id;
-        r._rowDate = (row[dateCol] || '').substring(0, 10);
+        r._rowDate = String(row[dateCol] || '').trim().slice(0, 10);
         r._findingType = row.finding_type || '';
         return r;
     });
@@ -1012,7 +1024,7 @@ function _fmRenderInlineView(data, retailer, fieldName, productLine, date, days)
     var missingItems = [];
     var seen = {};
     rawRows.forEach(function(row) {
-        var rd = (row[dateCol] || '').substring(0, 10);
+        var rd = String(row[dateCol] || '').trim().slice(0, 10);
         if (rd === sourceDate && !seen[row.item]) {
             var fv = row[fieldName];
             if (fv === null || fv === undefined || fv === '') {
@@ -1032,6 +1044,12 @@ function _fmRenderInlineView(data, retailer, fieldName, productLine, date, days)
         + '<button class="btn-copy" onclick="copyQueryToClipboard(document.getElementById(\'fm-item-list-' + retailerSafe + '\'))">복사</button></div>'
         + '<div id="fm-item-list-' + retailerSafe + '" class="item-copy-content">' + esc(itemListDisplay) + '</div>'
         + '</div></div>';
+    if (productLine === 'seib_tv' && retailer === 'Carrefour') {
+        const sql = carrefourFieldMissingSql(rawRows);
+        if (sql) itemQueryHtml += '<div class="query-box"><div class="query-box-header"><span>조회 SQL</span>'
+            + '<button class="btn-copy" onclick="copyQueryToClipboard(this.parentElement.nextElementSibling)">복사</button></div>'
+            + '<pre class="query-content">' + esc(sql) + '</pre></div>';
+    }
 
     // 컨테이너 HTML
     var containerHtml = '<div class="detail-view-wrapper">'

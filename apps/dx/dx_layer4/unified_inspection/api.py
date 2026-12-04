@@ -18,6 +18,7 @@ def date_mapping(request):
         day = request.GET.get('date')
         resolutions = resolve_monitoring_dates(day)
         resolutions.append(resolve_monitoring_date(day, 'SEUK', 'seuk_tv'))
+        resolutions.append(resolve_monitoring_date(day, 'SEIB', 'seib_tv'))
     except MonitoringDateError as exc:
         return JsonResponse({
             'success': False,
@@ -25,7 +26,7 @@ def date_mapping(request):
         }, status=400)
 
     countries = []
-    for country in (*COUNTRY_ORDER, 'SEUK'):
+    for country in (*COUNTRY_ORDER, 'SEUK', 'SEIB'):
         country_sources = [
             resolution
             for resolution in resolutions
@@ -89,6 +90,26 @@ def sem_tv_snapshot(request):
     try:
         with dx_connection() as (connection, cursor):
             connection.set_session(isolation_level='REPEATABLE READ', readonly=True)
+            return JsonResponse({'success': True, **review_snapshot(cursor, mapping)})
+    except Exception as exc:
+        return safe_error(exc)
+
+
+def seib_tv_snapshot(request):
+    """Read the Carrefour TV checks for the selected inspection day."""
+    try:
+        mapping = resolve_monitoring_date(request.GET.get('date'), 'SEIB', 'seib_tv')
+    except MonitoringDateError as exc:
+        return JsonResponse({'success': False, 'error': str(exc)}, status=400)
+
+    from apps.common.db import dx_connection
+    from apps.common.response import safe_error
+    from .seib import review_snapshot
+
+    try:
+        with dx_connection() as (connection, cursor):
+            connection.set_session(isolation_level='REPEATABLE READ', readonly=True)
+            cursor.execute("SET LOCAL statement_timeout = '8s'")
             return JsonResponse({'success': True, **review_snapshot(cursor, mapping)})
     except Exception as exc:
         return safe_error(exc)

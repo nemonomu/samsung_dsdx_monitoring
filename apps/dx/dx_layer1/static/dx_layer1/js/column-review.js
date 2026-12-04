@@ -69,7 +69,7 @@
             ${historyHtml(r)}
             ${(state.previous || []).length ? `<details><summary>이전 수집 결과의 검수 근거</summary>${state.previous.map(p => historyHtml(p, true)).join('')}</details>` : ''}
             <form><fieldset ${!canConfirm && !r.active ? 'hidden' : ''}>
-            ${!r.active ? `<div class="column-review-paste" tabindex="0" role="group" aria-label="근거 이미지 붙여넣기">쇼핑몰 확인 화면을 복사한 뒤 여기를 클릭하고 <strong>Ctrl+V</strong>로 붙여넣으세요.<br><label>이미지 파일 선택 <input type="file" accept="image/png,image/jpeg,image/webp" multiple data-files></label><small>최대 5장 · 한 장 5MB · 합계 15MB</small></div><div class="column-review-images" data-previews></div>` : ''}
+            ${!r.active ? `<div class="column-review-paste" tabindex="0" role="group" aria-label="근거 이미지 붙여넣기">근거 이미지 (선택) · <strong>Ctrl+V</strong>로 붙여넣거나 파일을 선택하세요.<br><label>이미지 파일 선택 <input type="file" accept="image/png,image/jpeg,image/webp" multiple data-files></label><small>최대 5장 · 한 장 5MB · 합계 15MB</small></div><div class="column-review-images" data-previews></div>` : ''}
             <label>${r.active ? '정상 확인 취소 사유' : '설명 (선택)'}<textarea rows="3" maxlength="1000" ${r.active ? 'required' : ''}></textarea></label>
             <p class="cs-muted">이 날짜의 해당 컬럼에만 적용하며, 자동 수집 수치와 판정은 보존합니다.</p></fieldset>
             <p role="alert" data-error></p><div class="cca-dialog-actions"><button type="button" data-close>닫기</button>${canConfirm || r.active ? `<button type="submit" class="cs-primary">${r.active ? '정상 확인 취소' : '정상 확인'}</button>` : ''}</div></form>`;
@@ -87,7 +87,6 @@
     async function save(event) {
         event.preventDefault();
         if (busy) return;
-        if (!state.review.active && !attachments.length) {error('정상임을 확인한 근거 이미지를 한 장 이상 붙여넣으세요.'); return;}
         const form = new FormData();
         Object.entries(state.target).forEach(([key,value]) => form.append(key,value));
         form.append('token',state.token);
@@ -104,7 +103,7 @@
             window.ColumnAlertCache?.invalidate(state.target, state.target.inspection_date);
             document.dispatchEvent(new CustomEvent('column-review-saved', {detail:{target:state.target, comparison:data.comparison}}));
             render();
-            error('저장했습니다. 근거 이미지는 이 화면에서 다시 확인할 수 있습니다.');
+            error('저장했습니다.');
         } catch (e) {error(e.message);}
         finally {busy = false; dialog.querySelectorAll('button,input,textarea').forEach(el => el.disabled = false);}
     }

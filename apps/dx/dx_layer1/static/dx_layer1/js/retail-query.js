@@ -41,10 +41,11 @@
         if (country === 'SEA' && product === 'LDY_DRYER' && !['Bestbuy', 'Costco'].includes(retailer)) return '';
         var config = source(country, product);
         var newSemTv = country === 'SEM' && product === 'TV' && ['Walmart', "Sam's Club"].includes(retailer);
-        if (!config || !retailer || (!batch && !newSemTv) || !/^\d{4}-\d{2}-\d{2}$/.test(day || '')) return '';
+        var carrefourTv = country === 'SEIB' && product === 'TV' && retailer === 'Carrefour';
+        if (!config || !retailer || (!batch && !newSemTv && !carrefourTv) || !/^\d{4}-\d{2}-\d{2}$/.test(day || '')) return '';
         // SEA summaries join multiple collected batch IDs with a comma.
         var batches = [...new Set(String(batch || '').split(',').map(function(value) { return value.trim(); }).filter(Boolean))];
-        if (!batches.length && !newSemTv) return '';
+        if (!batches.length && !newSemTv && !carrefourTv) return '';
         var batchFilter = batches.length === 1 ? '= ' + literal(batches[0])
             : 'IN (' + batches.map(literal).join(', ') + ')';
         var accountName = retailer;
@@ -55,7 +56,7 @@
         }
         var dateFilter = config.dateColumn + ' >= ' + literal(day);
         var accountFilter = 'account_name = ' + literal(accountName);
-        if (newSemTv) {
+        if (newSemTv || carrefourTv) {
             dateFilter = 'LEFT(BTRIM(CAST(' + config.dateColumn + ' AS TEXT)), 10) = ' + literal(day);
             accountFilter = retailer === "Sam's Club"
                 ? "LOWER(BTRIM(account_name)) IN ('sam''s club', 'samsclub')"
@@ -198,8 +199,9 @@
         }
         var query = row && row.query && day === active.sourceDay ? row.query
             : row ? buildQuery(active.entry.country, active.entry.product, row.retailer,
-                active.entry.country === 'SEM' && active.entry.product === 'TV' &&
-                ['Walmart', "Sam's Club"].includes(row.retailer) && day !== active.sourceDay ? '' : row.batch, day) : '';
+                active.entry.product === 'TV' && day !== active.sourceDay &&
+                ((active.entry.country === 'SEM' && ['Walmart', "Sam's Club"].includes(row.retailer)) ||
+                 (active.entry.country === 'SEIB' && row.retailer === 'Carrefour')) ? '' : row.batch, day) : '';
         var message = row && !row.batch ? '수집 배치가 없어 조회 SQL을 만들 수 없습니다.' : '리테일러와 데이터일을 확인해주세요.';
         setQuery(query, message);
     }

@@ -5,6 +5,8 @@ from datetime import timedelta
 import re
 
 from apps.common.sea_retail import get_sea_retail_source
+from apps.common.seib_retail import (CARREFOUR, SEIB_MONITORING_SOURCES,
+                                    latest_scope as latest_seib_scope)
 from apps.common.sem_retail import (
     SEM_TV_OBSERVATION_RETAILERS, SEM_TV_OBSERVATION_START, get_sem_source,
     sem_account_key_sql, sem_tv_observation_retailer,
@@ -39,8 +41,10 @@ _PRODUCT_ALIASES = {
     'ldy': 'sea_ldy',
     'sea_ldy': 'sea_ldy',
     'sem_tv': 'sem_tv',
+    'seib_tv': 'seib_tv',
 }
 
+CARREFOUR_FIELD_MISSING_COLUMNS = ('retailer_sku_name', 'sku', 'screen_size', 'final_sku_price')
 _IDENTIFIER_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 
 
@@ -53,11 +57,15 @@ def normalize_product_line(product_line):
 
 
 def is_sea_product_line(product_line):
-    return is_batch_product_line(product_line) and not is_sem_tv(product_line)
+    return _PRODUCT_ALIASES.get(str(product_line or '').strip().lower()) in SEA_FIELD_MISSING_COLUMNS
 
 
 def is_sem_tv(product_line):
     return str(product_line or '').strip().lower() == 'sem_tv'
+
+
+def is_seib_tv(product_line):
+    return str(product_line or '').strip().lower() == 'seib_tv'
 
 
 def is_batch_product_line(product_line):
@@ -65,6 +73,8 @@ def is_batch_product_line(product_line):
 
 
 def get_validation_columns(product_line, retailer=None):
+    if is_seib_tv(product_line):
+        return list(CARREFOUR_FIELD_MISSING_COLUMNS)
     if is_sem_tv(product_line):
         return ['retailer_sku_name', 'sku', 'screen_size', 'final_sku_price']
     if not is_sea_product_line(product_line):
@@ -92,6 +102,8 @@ def get_source_key(product_line):
 
 
 def _source(product_line):
+    if is_seib_tv(product_line):
+        return {**SEIB_MONITORING_SOURCES['seib_tv'], 'retailers': (CARREFOUR,)}
     if is_sem_tv(product_line):
         return {**get_sem_source('sem_tv'), 'retailers': SEM_TV_OBSERVATION_RETAILERS}
     return get_sea_retail_source(normalize_product_line(product_line))
@@ -146,6 +158,14 @@ def _load_latest_rows(
     sem_tv = is_sem_tv(product_line)
     selected = _safe_columns(columns)
     base_columns = ['id', 'account_name', 'item', date_column]
+    if is_seib_tv(product_line):
+        if str(retailer or '').strip().casefold() != CARREFOUR.casefold():
+            return []
+        fields = [*base_columns, 'product_url', *(c for c in selected if c in CARREFOUR_FIELD_MISSING_COLUMNS)]
+        cte, scope, params = latest_seib_scope(source, start_date, end_date, CARREFOUR)
+        projections = ', '.join('source.' + col for col in fields)
+        cursor.execute(f'{cte} SELECT {projections} {scope} ORDER BY source.item, source.{date_column}, source.id', params)
+        return [{**row, 'account_name': CARREFOUR} for row in _rows_as_dicts(cursor)]
     if sem_tv:
         retailer = sem_tv_observation_retailer('sem_tv', retailer)
         start_date = max(start_date, SEM_TV_OBSERVATION_START)
@@ -313,6 +333,19 @@ def _classify_missing(rows, target_date, columns, date_column, *, include_new=Tr
     return stats
 
 
+def is_carrefour_field_loss(cursor, inspection_date, retailer, item, column, record_id):
+    """Recheck the same existing-item finding before accepting a Layer 3 write."""
+    if column not in CARREFOUR_FIELD_MISSING_COLUMNS or not _has_value(item):
+        return False
+    source = _source('seib_tv')
+    rows = _load_latest_rows(cursor, inspection_date - timedelta(days=2), inspection_date,
+                             'seib_tv', retailer, [column])
+    matching = [row for row in rows if str(row['item']).strip() == str(item).strip()]
+    result = _classify_missing(matching, inspection_date, [column], source['date_column'], include_new=False)
+    return any(str(row['id']) == str(record_id) for finding in result[column]['findings']
+               for row in finding['target_rows'] if not _has_value(row.get(column)))
+
+
 def _empty_summary(target_date, product_line, retailer):
     source = _source(product_line)
     return {
@@ -341,7 +374,7 @@ def field_missing_detection(
         get_retailers(key) if str(retailer).lower() == 'all' else [retailer]
     )
     total_missing = 0
-    sem_tv = is_sem_tv(key)
+    existing_only = is_sem_tv(key) or is_seib_tv(key)
     normal_reviews = None
     comparable = False
 
@@ -354,11 +387,11 @@ def field_missing_detection(
             key, current_retailer, columns,
         )
         field_stats = _classify_missing(
-            rows, target_date, columns, source['date_column'], include_new=not sem_tv
+            rows, target_date, columns, source['date_column'], include_new=not existing_only
         )
         comparable = comparable or any(stat['prev_count'] for stat in field_stats.values())
 
-        if sem_tv and any(stats['findings'] for stats in field_stats.values()):
+        if existing_only and any(stats['findings'] for stats in field_stats.values()):
             if normal_reviews is None:
                 normal_reviews = _normal_reviews(cursor, inspection_date or target_date, source['table_name'], strict=True)
             for column, stats in field_stats.items():
@@ -369,7 +402,7 @@ def field_missing_detection(
                     if count == len(finding['target_rows']):
                         stats['missing_count'] -= 1
                         stats['existing_count'] -= 1
-        elif not sem_tv:
+        elif not existing_only:
             cursor.execute("""
                 SELECT column_name, COUNT(DISTINCT item)
                 FROM monitoring_corrections
@@ -412,7 +445,7 @@ def field_missing_detection(
         'total_missing_cases': total_missing,
         'fields_with_issues': len(result['missing_fields']),
         'status': (
-            'PENDING' if sem_tv and not comparable
+            'PENDING' if existing_only and not comparable
             else 'OK' if total_missing == 0
             else 'WARNING' if total_missing < 10
             else 'CRITICAL'
@@ -488,7 +521,7 @@ def field_missing_detail_problem(
         key, retailer, columns,
     )
     stats = _classify_missing(
-        rows, target_date, columns, source['date_column'], include_new=not is_sem_tv(key)
+        rows, target_date, columns, source['date_column'], include_new=not (is_sem_tv(key) or is_seib_tv(key))
     )
     data = []
     for column in columns:
@@ -590,7 +623,8 @@ def field_missing_detail_by_field(
         if _source_date(row, source['date_column']) >= str(validation_start)
     ]
     stats = _classify_missing(
-        validation_rows, target_date, [field], source['date_column'], include_new=not is_sem_tv(key)
+        validation_rows, target_date, [field], source['date_column'],
+        include_new=not (is_sem_tv(key) or is_seib_tv(key))
     )[field]
     finding_types = {
         finding['item']: finding['finding_type']

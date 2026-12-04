@@ -1552,6 +1552,7 @@ async function loadCrossfieldRuleDetail(productLine, ruleId, date, ruleName) {
             window.crossfieldCopySqlColumns = data.copy_sql_columns || null;
             window.crossfieldDisplayQuery = data.query || '';
             window.crossfieldDisplayQueries = data.queries || {};
+            window.crossfieldRecordIdQuery = data.record_id_query === true;
             window.crossfieldDays = data.days || historyDays;
             window.crossfieldPendingEdits = {};
 

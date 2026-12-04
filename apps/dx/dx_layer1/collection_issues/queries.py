@@ -4,7 +4,7 @@ from datetime import date
 import hashlib
 from django.core.cache import cache
 from apps.common.db import dx_connection
-from apps.common.seib_retail import ECI_APPLIANCE_START, is_eci_appliance
+from apps.common.seib_retail import CARREFOUR_START, ECI_APPLIANCE_START, is_carrefour_tv, is_eci_appliance
 from apps.common.sem_retail import sem_tv_observation_retailer
 from apps.dx.dx_layer1.column_statistics.dates import active_from, day_range_sql, day_sql, date_column
 from apps.dx.dx_layer1.column_statistics.services import select_source
@@ -33,12 +33,13 @@ def raw_counts(country, product, retailer, start, end, *, cursor=None):
     if country == 'SEIB' and is_eci_appliance(product, retailer):
         start = max(start, ECI_APPLIANCE_START)
     sem_tv = sem_tv_observation_retailer(source['key'], retailer)
-    if sem_tv:
+    carrefour = country == 'SEIB' and is_carrefour_tv(product, retailer)
+    if sem_tv or carrefour:
         start = max(start, active_from(source, retailer))
     if start > end:
         return {}
     day = day_sql(source)
-    batch_scope = "AND NULLIF(BTRIM(source.batch_id), '') IS NOT NULL " if sem_tv else ''
+    batch_scope = "AND NULLIF(BTRIM(source.batch_id), '') IS NOT NULL " if sem_tv or carrefour else ''
     sql = (f"SELECT {day}, COUNT(*) FROM {source['table_name']} source "
            f"WHERE {_retailer_condition(source, account, include_unassigned=False)} "
            f"AND {day_range_sql(source)} {batch_scope}GROUP BY 1 ORDER BY 1")
@@ -63,6 +64,8 @@ def daily_batch_ids(country, product, retailer, start, end):
         start = max(start, active_from(source, retailer))
     if country == 'SEIB' and is_eci_appliance(product, retailer):
         start = max(start, ECI_APPLIANCE_START)
+    if country == 'SEIB' and is_carrefour_tv(product, retailer):
+        start = max(start, CARREFOUR_START)
     if start > end:
         return {}
     day = day_sql(source)
@@ -113,6 +116,8 @@ def sql_queries(country, product, retailer, source_date):
     where = (f"FROM {source['table_name']} AS source\n"
              f"WHERE LOWER(BTRIM(CAST(source.{source['account_column']} AS TEXT))) IN ({aliases})\n"
              f"  AND {day_sql(source)} = {literal(source_date)}")
+    if country == 'SEIB' and is_carrefour_tv(product, retailer):
+        where += "\n  AND NULLIF(BTRIM(source.batch_id), '') IS NOT NULL"
     column = date_column(source)
     return {
         'count': f'SELECT COUNT(*) AS collected_rows\n{where};',

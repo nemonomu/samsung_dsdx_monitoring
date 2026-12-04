@@ -7,7 +7,7 @@ import json
 from apps.common.db import dx_connection
 from apps.common.dryer_onboarding import config as dryer_config
 from apps.common.sem_retail import SEM_SOURCE_CONFIG, SEM_TV_OBSERVATION_RETAILERS, sem_tv_observation_retailer
-from apps.common.seib_retail import ECI_APPLIANCE_PREVIEW_FROM, SEIB_SOURCE_CONFIG, is_eci_appliance_preview
+from apps.common.seib_retail import ECI_APPLIANCE_PREVIEW_FROM, SEIB_MONITORING_SOURCES, is_carrefour_tv, is_eci_appliance_preview
 from apps.dx.dx_layer1.seuk_retail.sources import SEUK_SOURCE_CONFIG, new_tv_retailer
 from apps.common.sem_retail import get_sem_table_columns, sem_batch_order
 from apps.dx.dx_layer4.collection_status.email_registry import EMAIL_REPORT_SOURCES
@@ -54,7 +54,7 @@ def _sources():
                   'dx_sem.dx_sem_ldy_dryer_retail_com', 'crawl_datetime', 'text',
                   tuple(_retailer(r) for r in SEM_SOURCE_CONFIG['sem_ldy_dryer']['retailers']), has_page_type=False,
                   collection_scope='all')
-    for key, config in SEIB_SOURCE_CONFIG.items():
+    for key, config in SEIB_MONITORING_SOURCES.items():
         yield _source(key, 'SEIB', config['category'], config['table_name'], 'crawl_datetime', 'text',
                       tuple(_retailer(r) for r in config['retailers']), has_page_type=False, collection_scope='all')
     for key, config in SEUK_SOURCE_CONFIG.items():
@@ -114,7 +114,8 @@ def query_spec(source, retailer, columns, start, end, *, sample_field=None):
     day = day_sql(source)
     clauses = [_retailer_condition(source, retailer), day_range_sql(source)]
     params = _retailer_params(retailer) + [str(start), str(end)]
-    if sem_tv_observation_retailer(source['key'], retailer['name']):
+    if (sem_tv_observation_retailer(source['key'], retailer['name'])
+            or (source['country'] == 'SEIB' and is_carrefour_tv(source['product'], retailer['name']))):
         clauses.append("NULLIF(BTRIM(source.batch_id), '') IS NOT NULL")
     if retailer.get('exclude_redirect'):
         clauses.append('COALESCE(source.redirect, FALSE) IS NOT TRUE')
@@ -262,7 +263,7 @@ def daily_counts(country, product, retailer_name, end, days, *, cursor=None):
         selected = {**source, 'retailers': tuple(r for r in source['retailers'] if r['name'] == retailer_name)}
         retailers = ([{**selected['retailers'][0], 'columns': (*jiomart.METADATA_COLUMNS, *jiomart.PRODUCT_COLUMNS[product])}]
                      if is_jiomart else
-                     [{**selected['retailers'][0], 'columns': SEIB_SOURCE_CONFIG[source['key']]['columns']}]
+                     [{**selected['retailers'][0], 'columns': SEIB_MONITORING_SOURCES[source['key']]['columns']}]
                      if country == 'SEIB' else
                      [{**selected['retailers'][0], 'columns': SEUK_SOURCE_CONFIG[source['key']]['columns']}]
                      if country == 'SEUK' else

@@ -298,6 +298,7 @@ async function main() {
 
     const seuk = elements['ui-seuk-body'] = {innerHTML: ''};
     const sem = elements['ui-sem-body'] = {innerHTML: ''};
+    const seib = elements['ui-seib-body'] = {innerHTML: ''};
     sandbox.fetch = url => {
         requests.push(url);
         if (url.includes('/date-mapping/')) {
@@ -307,6 +308,7 @@ async function main() {
                 sources: [{source_key: 'seuk_tv', product: 'TV'}]
             });
             mapping.countries.push(country('SEM', selectedDate, selectedDate, 0));
+            mapping.countries.push(country('SEIB', selectedDate, selectedDate, 0));
             return Promise.resolve(jsonResponse(mapping));
         }
         if (url.includes('/dx/layer1/api/stats/')) {
@@ -318,6 +320,17 @@ async function main() {
                 active_from: '2026-11-27', retailers: selectedDate < '2026-11-27' ? [] : [
                     {name: "Sam's Club", collected: 300, checks: [
                         {type: 'field_missing', label: '필드 누락', pending: 0, normal: 7, corrected: 8}
+                    ]}
+                ]
+            }));
+        }
+        if (url.includes('/seib-tv/')) {
+            return Promise.resolve(jsonResponse({
+                success: true, inspection_date: selectedDate, source_date: selectedDate,
+                active_from: '2026-11-23', observation_day: selectedDate === '2026-12-04' ? 1 : 0,
+                retailers: selectedDate < '2026-11-23' ? [] : [
+                    {name: 'Carrefour', collected: 10, checks: [
+                        {type: 'field_missing', label: '필드 누락', pending: null, normal: 1, corrected: 0}
                     ]}
                 ]
             }));
@@ -354,6 +367,14 @@ async function main() {
     assert.ok(sem.innerHTML.includes('/dx/layer3/field-missing/?date=2026-11-27'));
     assert.ok(sem.innerHTML.includes('/dx/layer4/corrections/?date=2026-11-27&amp;country=SEM&amp;product=TV&amp;retailer=Sam&#039;s%20Club'));
     assert.ok(sem.innerHTML.includes('>7</td><td>8</td>'));
+
+    selectedDate = '2026-12-04';
+    await loadMapping();
+    assert.ok(requests.includes('/dx/layer4/api/unified-inspection/seib-tv/?date=2026-12-04'));
+    assert.ok(seib.innerHTML.includes('관찰 1/5일'));
+    assert.ok(seib.innerHTML.includes('/dx/layer3/field-missing/?date=2026-12-04&amp;focus=SEIB%20TV&amp;detail_code=seib_tv'));
+    assert.ok(seib.innerHTML.includes('country=SEIB&amp;product=TV&amp;retailer=Carrefour'));
+    selectedDate = '2026-11-27';
 
     const correctionsSource = fs.readFileSync(path.join(__dirname, '..', 'apps', 'dx',
         'dx_layer4', 'static', 'dx_layer4', 'js', 'correction-list.js'), 'utf8');

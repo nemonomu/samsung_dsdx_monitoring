@@ -7,7 +7,8 @@ from apps.common.inspection_dates import resolve_monitoring_date
 from apps.common.null_review_evidence import uses_new_policy
 from apps.common.retail_price import PRICE_EDITABLE_COLUMNS
 from apps.common.seib_retail import (
-    SEIB_COUNTRY, SEIB_SOURCE_CONFIG, enabled, latest_scope,
+    CARREFOUR, SEIB_COUNTRY, SEIB_SOURCE_CONFIG as SEIB_VALIDATION_SOURCES,
+    SEIB_MONITORING_SOURCES as SEIB_SOURCE_CONFIG, enabled, latest_scope,
     get_seib_null_columns,
     get_seib_null_select_columns, product_line_for, seib_retailer_key, active_retailers, is_eci_appliance,
     ECI_APPLIANCE_PREVIEW_FROM, is_eci_appliance_preview, retailer_start_date,
@@ -74,9 +75,11 @@ def select_record(cursor, target_date, product_line, record_id, column, *, for_e
     if (column not in allowed
             and not (for_edit and column in PRICE_EDITABLE_COLUMNS)):
         raise ValueError('Unsupported SEIB validation column')
-    source = SEIB_SOURCE_CONFIG[product_line]
+    multi_retailer = format_columns is None or product_line == 'seib_tv'
+    sources = SEIB_SOURCE_CONFIG if multi_retailer else SEIB_VALIDATION_SOURCES
+    source = sources[product_line]
     mapping = _mapping(target_date, source)
-    if format_columns is None and len(active_retailers(source, mapping['source_date'])) > 1:
+    if multi_retailer and len(active_retailers(source, mapping['source_date'])) > 1:
         cte, scope, params = latest_scope(source, mapping['source_date'], mapping['source_date'], None)
     else:
         cte, scope, params = _scope(source, mapping['source_date'], mapping['source_date'])
@@ -86,6 +89,10 @@ def select_record(cursor, target_date, product_line, record_id, column, *, for_e
         {scope} AND source.id = %s FOR UPDATE OF source
     """, [*params, record_id])
     row = cursor.fetchone()
+    if row and format_columns is None:
+        allowed = get_seib_null_columns(product_line, row[1])
+        if seib_retailer_key(row[1]) == CARREFOUR.casefold() and column not in allowed:
+            return None
     if (row and column not in allowed
             and not (for_edit and column in PRICE_EDITABLE_COLUMNS)):
         return None
@@ -146,12 +153,15 @@ def append_null_stats(cursor, target_date, validation, category=None, review_fil
             count = sum(counts.values())
             result = {
                 'retailer': retailer, 'total': len(rows), 'total_null_count': count,
-                'fields_detail': counts, 'status': ('PENDING' if not rows and is_eci_appliance(product_line, retailer)
+                'fields_detail': counts, 'status': ('PENDING' if not rows and (
+                                                     retailer == CARREFOUR or is_eci_appliance(product_line, retailer))
                                                      else 'CRITICAL' if count else 'OK'),
                 **mapping, **review_stats,
             }
             if preview:
                 result.update(preview_mode=True, status='PENDING', validation_label=f'테스트 조회 · NULL {count}건')
+            elif retailer == CARREFOUR and not rows:
+                result['validation_label'] = '미수집'
             retailers.append(result)
         operating = [retailer for retailer in retailers if not retailer.get('preview_mode')]
         count = sum(retailer['total_null_count'] for retailer in operating)
@@ -173,7 +183,7 @@ def null_detail(cursor, target_date, table, retailer, column, days=3):
     if product_line is None:
         return {'results': [], 'display_config': {}, 'query_config': {}}
     allowed = get_seib_null_columns(product_line, retailer)
-    if product_line is None or retailer is None or column not in allowed:
+    if retailer is None or column not in allowed:
         return {'results': [], 'display_config': {}, 'query_config': {}}
     source = SEIB_SOURCE_CONFIG[product_line]
     canonical_retailer = next(name for name in source['retailers']
@@ -204,19 +214,26 @@ def null_detail(cursor, target_date, table, retailer, column, days=3):
     result_rows = list(history) if history else list(targets)
     result_ids = {row.get('id') for row in result_rows}
     result_rows.extend(row for row in targets if row.get('id') not in result_ids)
-    results = [{**row, 'null_fields': [col for col in allowed if missing(row.get(col))]}
+    select_cols = list(get_seib_null_select_columns(product_line))
+    editable_cols = [] if preview else list(allowed)
+    if canonical_retailer == CARREFOUR:
+        select_cols = [col for col in select_cols if col not in _REVIEW_COLUMNS and col != 'savings']
+        editable_cols = [col for col in editable_cols if col not in ('account_name', 'item')]
+    results = [{**{col: row[col] for col in select_cols if col in row},
+                'null_fields': [col for col in allowed if missing(row.get(col))]}
                for row in result_rows]
     display = detail_columns(column)
     return {
         'date': mapping['inspection_date'], 'results': results,
-        'select_cols': list(get_seib_null_select_columns(product_line)),
-        'editable_cols': [] if preview else list(allowed), 'actual_table': source['table_name'],
+        'select_cols': select_cols,
+        'editable_cols': editable_cols, 'actual_table': source['table_name'],
         'display_config': {column: {'select_columns': display}},
         'query_config': {column: display}, 'query_retailer': canonical_retailer,
         'normal_reviews': normal_reviews, **review_stats,
         'supports_day_history': not preview, 'history_days': days,
         'date_column': source['date_column'], 'readonly': preview,
         'copy_sql_start_date': str(ECI_APPLIANCE_PREVIEW_FROM if preview else retailer_start_date(source, canonical_retailer)),
+        **({'copy_sql_columns': select_cols} if canonical_retailer == CARREFOUR else {}),
         **({'preview_mode': True, 'batch_id': rows[0].get('batch_id') if rows else None} if preview else {}),
         **mapping,
     }

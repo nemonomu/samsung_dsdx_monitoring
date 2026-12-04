@@ -11,6 +11,7 @@ from apps.common.monitoring_cache import cached_monitoring_stats
 from apps.common.cache_read_scopes import sem_layer1_request
 from apps.common.params import parse_date
 from apps.common.response import safe_error
+from apps.common.seib_retail import CARREFOUR, SEIB_MONITORING_SOURCES, carrefour_observation_day, latest_scope
 from apps.common.sem_retail import SEM_TV_OBSERVATION_START
 from apps.dx.dx_layer1.sem_retail.sem_retail_services import get_new_tv_receipts
 from .dashboard.dashboard_services import get_dashboard_context
@@ -51,4 +52,30 @@ def sem_tv_status(request):
         retailers.append(row)
     return JsonResponse({'countries': [{
         'country': 'SEM', 'source_date': source_date, 'retailers': retailers,
+    }]})
+
+
+@require_GET
+def carrefour_tv_status(request):
+    target_date = parse_date(request.GET.get('date'), default=None)
+    if target_date is None:
+        return JsonResponse({'error': '날짜 형식이 올바르지 않습니다.'}, status=400)
+    day = carrefour_observation_day(target_date)
+    if not day:
+        return JsonResponse({'countries': []})
+
+    source = SEIB_MONITORING_SOURCES['seib_tv']
+    cte, scope, params = latest_scope(source, target_date, target_date, CARREFOUR)
+    try:
+        with dx_connection() as (_, cursor):
+            cursor.execute(f'{cte} SELECT COUNT(*) {scope}', params)
+            total, = cursor.fetchone()
+    except Exception as exc:
+        return safe_error(exc)
+    receipt = f'실제 수집 {total:,}건' if total else '미수집 · 운영 일정 미확정'
+    return JsonResponse({'countries': [{
+        'country': 'SEIB', 'source_date': str(target_date), 'retailers': [{
+            'retailer': CARREFOUR, 'product': 'TV', 'status': 'observed',
+            'status_reason': f'관찰 {day}일차 · {receipt}',
+        }],
     }]})

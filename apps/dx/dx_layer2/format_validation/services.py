@@ -2913,7 +2913,7 @@ def get_format_rules(cursor, table_name, retailer, inspection_day=None):
     if seib_product_line:
         return static_rules(
             seib_format_validation.get_format_rule_details(table_name, retailer),
-            lambda row: seib_format_validation.evaluate_format(row, seib_product_line), retailer)
+            lambda row: seib_format_validation.evaluate_format(row, seib_product_line, retailer), retailer)
     tse_product_line = _tse_format_product_line(table_name)
     if tse_product_line:
         return static_rules(

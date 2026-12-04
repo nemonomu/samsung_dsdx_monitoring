@@ -5,6 +5,8 @@ Layer 4 보고서 Services — 보고서 데이터 조회
 import logging
 
 from apps.common.db import dx_connection
+from apps.common.inspection_dates import resolve_monitoring_date
+from apps.common.seib_retail import CARREFOUR_START
 from apps.common.sem_retail import SEM_TV_OBSERVATION_RETAILERS, SEM_TV_OBSERVATION_START
 
 logger = logging.getLogger(__name__)
@@ -190,6 +192,23 @@ def _sem_tv_observation_summary(target_date):
     except Exception:
         logger.exception('SEM TV observation summary unavailable')
         return {'error': 'SEM TV 신규 판매처 검증 현황을 조회하지 못했습니다.'}
+
+
+def _carrefour_tv_summary(target_date):
+    mapping = resolve_monitoring_date(target_date, 'SEIB', 'seib_tv')
+    if mapping['source_date'] < str(CARREFOUR_START):
+        return None
+
+    try:
+        from apps.dx.dx_layer4.unified_inspection.seib import review_snapshot
+
+        with dx_connection() as (connection, cursor):
+            connection.set_session(isolation_level='REPEATABLE READ', readonly=True)
+            cursor.execute("SET LOCAL statement_timeout = '8s'")
+            return review_snapshot(cursor, mapping)
+    except Exception:
+        logger.exception('Carrefour TV summary unavailable')
+        return {'error': 'Carrefour TV 검수 현황을 조회하지 못했습니다.'}
 
 
 def get_report_data(target_date):
@@ -379,6 +398,7 @@ def get_report_data(target_date):
         'collection_status': collection_status,
         'collection_issues': collection_issues,
         'sem_tv_observation': _sem_tv_observation_summary(target_date),
+        'carrefour_tv': _carrefour_tv_summary(target_date),
         'missing_keywords': missing_keywords,
         'type_summary': type_summary,
         'reason_summary': reason_summary,
