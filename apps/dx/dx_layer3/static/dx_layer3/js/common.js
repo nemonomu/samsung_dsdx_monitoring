@@ -118,7 +118,7 @@ function isReadDelay(error) {
 
 async function recoverCrossFieldProducts(state, date, requestId) {
     const supported = new Set(LAYER3_CROSSFIELD_SIDEBAR_REGIONS.flatMap(region => region.detailCodes));
-    const pending = new Set(state.checks.filter(check => isCrossFieldDelay(check) && supported.has(check.detail_code))
+    const pending = new Set((state.checks || []).filter(check => isCrossFieldDelay(check) && supported.has(check.detail_code))
         .map(check => check.detail_code));
     if (pending.size === 0) return;
 
