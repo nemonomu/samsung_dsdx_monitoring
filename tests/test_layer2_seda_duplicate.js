@@ -6,7 +6,7 @@ const body = {innerHTML: ''};
 const actionBar = {innerHTML: ''};
 let tableOptions, renderedRows;
 const context = {
-    console, window: {},
+    console, window: {}, esc: String,
     document: {
         addEventListener() {},
         getElementById: id => id === 'detail-action-bar' ? actionBar : null,
@@ -44,7 +44,8 @@ for (const product of ['tv', 'ref', 'ldy']) {
     const groups = context.buildLayer2NullGroups([data], 'duplicate');
     assert.strictEqual(groups[0].name, 'SEDA Retail');
     const html = context.renderDXTableDetail({type: 'duplicate'}, data);
-    assert(html.includes(`openDetailModal('duplicate', 'SEDA ${product.toUpperCase()}', 'Casas Bahia', 2)`));
+    assert(html.includes('data-table="SEDA ' + product.toUpperCase() + '" data-retailer="Casas Bahia" data-count="2"'));
+    assert(html.includes("openDetailModal('duplicate', this.dataset.table, this.dataset.retailer, Number(this.dataset.count))"));
     assert(html.includes('Page Type + Item'));
 }
 const data = {

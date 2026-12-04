@@ -13,6 +13,11 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from django.conf import settings
 if not settings.configured:
+    offline_config = ModuleType('config.config')
+    offline_config.DB_CONFIG = offline_config.DB_CONFIG_V2 = {
+        'host': '127.0.0.1', 'port': 1, 'user': 'fixture', 'password': '', 'database': 'fixture',
+    }
+    sys.modules.setdefault('config.config', offline_config)
     settings.configure(
         INSTALLED_APPS=['apps.dx.dx_layer1'],
         DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}},

@@ -16,7 +16,7 @@ const layer2CommonSource = fs.readFileSync(
 );
 
 function testDashboardDisplayOrderAndCanonicalCode() {
-    const sandbox = { console };
+    const sandbox = { console, esc: String };
     vm.createContext(sandbox);
     vm.runInContext(dashboardSource, sandbox);
 
@@ -63,7 +63,8 @@ function testDashboardDisplayOrderAndCanonicalCode() {
             }]
         }
     );
-    assert.ok(tseHtml.includes("this.dataset.fields, 'tse_tv_retail'"));
+    assert.ok(tseHtml.includes('data-code="tse_tv_retail"'));
+    assert.ok(tseHtml.includes('this.dataset.fields, this.dataset.code'));
 }
 
 async function testNullDetailUsesEncodedCanonicalParamsAndShowsErrors() {
@@ -286,7 +287,7 @@ function testTseSqlAndDaysRenderInInlineAndDashboardViews() {
     assert.strictEqual((inline.html.match(/class="query-box"/g) || []).length, 1);
     assert.ok(dashboard.html.includes('id="detail-days"'));
     assert.ok(dashboard.html.includes('dx_tse.dx_tse_tv_retail_com'));
-    assert.ok(dashboard.html.includes('3일 수정용 조회 SQL'));
+    assert.ok(dashboard.html.includes('3일치 Item 조회 SQL'));
     assert.deepStrictEqual(
         JSON.parse(JSON.stringify(inline.tableOptions.config.map(col => col.key))),
         [

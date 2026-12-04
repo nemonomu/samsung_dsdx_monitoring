@@ -7,6 +7,7 @@ const dashboard = read('dashboard.js');
 const nullSource = read('null_validation.js');
 const context = {
     console,
+    esc: String,
     renderCountryFlagLabel: value => String(value),
     renderNullFieldsDetail: fields => Object.keys(fields || {}).join(','),
 };
@@ -27,7 +28,8 @@ const retailHtml = context.renderDXTableDetail({type: 'null'}, tables[0]);
 assert(retailHtml.includes('Casas Bahia'));
 assert(retailHtml.includes('검수일 2026-09-14'));
 assert(retailHtml.includes('데이터일 2026-09-13'));
-assert(retailHtml.includes("this.dataset.fields, 'seda_tv_retail'"));
+assert(retailHtml.includes('data-code="seda_tv_retail"'));
+assert(retailHtml.includes('this.dataset.fields, this.dataset.code'));
 
 let html, tableOptions;
 const body = {innerHTML: ''};
@@ -64,9 +66,9 @@ assert.deepStrictEqual(tableOptions.editableCols, ['ldy_color']);
 
 context.isInlineMode = () => false;
 context.renderNullFieldDetailView('ldy_color', data, false);
-assert(body.innerHTML.includes("crawl_strdatetime >= '2026-09-11'"));
-assert(body.innerHTML.includes("account_name = 'CasasBahia'"));
-assert(body.innerHTML.includes("crawl_strdatetime < '2026-09-14'"));
+assert(body.innerHTML.includes('crawl_strdatetime &gt;= &#039;2026-09-11&#039;'));
+assert(body.innerHTML.includes('account_name = &#039;CasasBahia&#039;'));
+assert(body.innerHTML.includes('crawl_strdatetime &lt; &#039;2026-09-14&#039;'));
 assert(!body.innerHTML.includes('latest_batches'));
 assert(body.innerHTML.includes('id="detail-days"'));
 console.log('SEDA NULL grouping, D-1 detail, alias SQL, and edit date tests passed.');

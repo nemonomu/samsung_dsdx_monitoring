@@ -554,7 +554,8 @@ assert(source.includes('window.crossfieldSourceDate'));
 assert(source.includes("/^(SEA_|SEDA_|SEIB_|SEUK_|SIEL_|SEG_|SEM_|TSE_)/.test(productLineDisplay)"));
 assert(source.includes('Shift+클릭으로 범위 선택'));
 assert(source.includes("showToast(successCount + '건 확인 처리 완료'"));
-assert(source.includes("days + '일치 Item 조회 SQL'"));
+assert(sandbox._cfBuildDisplayQueryBox('SELECT 1', 'fixture', 3).includes('3일치 Item 조회 SQL'));
+assert(sandbox._cfBuildDisplayQueryBox('SELECT 1', 'fixture', 5, true).includes('5일치 ID 조회 SQL'));
 
 function makeReviewCell(rowId, col) {
     const classes = new Set();

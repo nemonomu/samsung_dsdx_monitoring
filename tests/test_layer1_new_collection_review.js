@@ -2,9 +2,12 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 const baseTemplate = fs.readFileSync('apps/dx/dx_layer1/templates/base_layer1.html','utf8');
-for (const [asset,version] of [['collection-volume','20261117-costco-laundry-bsr'],['retail-review','20261117-costco-confirmed-bsr']]) {
-    assert(baseTemplate.includes(`dx_layer1/js/${asset}.js' %}?v=${version}`),
-        `${asset} must invalidate the former exact-100 browser cache`);
+for (const asset of ['collection-volume', 'retail-review']) {
+    const prefix = "dx_layer1/js/" + asset + ".js' %}?v=";
+    const version = baseTemplate.split(prefix)[1]?.match(/^[\w-]+/)?.[0];
+    assert(version, asset + ' must be loaded with a cache version');
+    assert(!['20261117-costco-laundry-bsr', '20261117-costco-confirmed-bsr'].includes(version),
+        asset + ' must invalidate the former exact-100 browser cache');
 }
 let saved = [], previous = [], day = '2026-10-13';
 const context = {document:{}, console, AbortController, setTimeout, clearTimeout,

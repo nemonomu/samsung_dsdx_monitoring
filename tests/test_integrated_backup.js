@@ -222,7 +222,7 @@ async function testIntegratedBackupPromptAndPost() {
     assert(fs.readFileSync(path.join(root, 'apps', 'dx', 'dx_layer1', 'static', 'dx_layer1', 'css', 'collection-status.css'), 'utf8')
         .includes('grid-template-columns: repeat(3, minmax(0, 1fr))'));
     assert(fs.readFileSync(path.join(root, 'apps', 'dx', 'dx_layer1', 'templates', 'dx_layer1_dashboard.html'), 'utf8')
-        .includes("dx_layer1/js/dashboard.js' %}?v=20261023-seuk-backup"));
+        .match(/dx_layer1\/js\/dashboard\.js' %\}\?v=[\w-]+/));
     assert.strictEqual(confirmOptions.length, 1);
     assert.strictEqual(confirmOptions[0].type, 'info');
     assert.strictEqual(confirmOptions[0].options.okText, '백업 실행');

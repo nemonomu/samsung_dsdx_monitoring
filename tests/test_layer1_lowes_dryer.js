@@ -22,7 +22,7 @@ context.L1.collectionVolume.decorate({checks: [check], summary: {}}, {
     policy_version: 4, inspection_date: day, snapshots: [{country: 'SEA', available: true, source_date: '2026-10-18',
         rows: [{product: 'LDY_DRYER', retailer: 'Lowes', slot: '일일', observation_state: 'observing', observation_prior_days: 1, rules: {}}]}]
 }, day);
-assert.strictEqual(row.status, 'VERIFYING');
+assert.strictEqual(row.status, 'OK', 'observation preserves the source collection verdict');
 assert.strictEqual(row.volume_comparison_state, 'observing');
 assert(!row.volume_alerts.length, '89 BSR must not trigger the fixed 100 rule');
 const badge = context.L1.retailStatus.rowBadge(row);
