@@ -91,10 +91,10 @@ function markLayer3Changed() {
     if (typeof fieldMissingInFlight !== 'undefined') fieldMissingInFlight = null;
 }
 
-async function layer3FetchAPI(url, forceRefresh = false) {
+async function layer3FetchAPI(url, forceRefresh = false, options) {
     const revision = layer3ReadRevision;
     const refresh = forceRefresh || (window.LAYER3?.phase2 && revision > 0 && layer3ReadRevisions.get(url) !== revision);
-    const data = await fetchAPI(url + (refresh ? (url.includes('?') ? '&' : '?') + 'refresh=1' : ''));
+    const data = await fetchAPI(url + (refresh ? (url.includes('?') ? '&' : '?') + 'refresh=1' : ''), options);
     if (window.LAYER3?.phase2 && revision === layer3ReadRevision) layer3ReadRevisions.set(url, revision);
     return data;
 }
@@ -102,6 +102,78 @@ async function layer3FetchAPI(url, forceRefresh = false) {
 let currentData = null;
 let layer3StatsRequestId = 0;
 let dashboardTimeSeriesState = 'idle';
+
+function loadCrossFieldStats(date, forceRefresh = false, product = 'all', signal = AbortSignal.timeout(60000)) {
+    return layer3FetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=${encodeURIComponent(product)}&section=cross_field`,
+        forceRefresh, {signal});
+}
+
+function isCrossFieldDelay(check) {
+    return check.category === SECTION_CATEGORY_MAP.cross_field && check.error === 'timeout';
+}
+
+function isReadDelay(error) {
+    return error?.name === 'TimeoutError' || [408, 504].includes(error?.status);
+}
+
+async function recoverCrossFieldProducts(state, date, requestId) {
+    const supported = new Set(LAYER3_CROSSFIELD_SIDEBAR_REGIONS.flatMap(region => region.detailCodes));
+    const pending = new Set(state.checks.filter(check => isCrossFieldDelay(check) && supported.has(check.detail_code))
+        .map(check => check.detail_code));
+    if (pending.size === 0) return;
+
+    const queue = [...pending];
+    const signal = AbortSignal.timeout(30000);
+    state.crossFieldRecovering = pending;
+    renderData(state);
+    async function recover() {
+        while (queue.length && !signal.aborted && requestId === layer3StatsRequestId) {
+            const product = queue.shift();
+            try {
+                const result = await loadCrossFieldStats(date, true, product, signal);
+                if (requestId !== layer3StatsRequestId) return;
+                const check = (result.checks || []).find(row => row.category === SECTION_CATEGORY_MAP.cross_field
+                    && row.detail_code === product && row.status !== 'ERROR' && !row.load_error);
+                if (check) {
+                    state.checks = state.checks.map(row => isCrossFieldDelay(row) && row.detail_code === product ? check : row);
+                    refreshLayer3Summary(state);
+                }
+            } catch (error) {
+                if (requestId === layer3StatsRequestId && !isReadDelay(error)) console.error('Cross-field recovery:', error);
+            } finally {
+                pending.delete(product);
+                if (requestId === layer3StatsRequestId) renderData(state);
+            }
+        }
+    }
+    try {
+        await Promise.all([recover(), recover()]);
+    } finally {
+        state.crossFieldRecovering = null;
+    }
+}
+
+async function retryLayer3CrossFieldStats() {
+    const state = currentData;
+    if (!state || state.crossFieldLoading || state.crossFieldRecovering?.size || !(state.checks || []).some(isCrossFieldDelay)) return;
+    const date = getSelectedDate();
+    const requestId = layer3StatsRequestId;
+    state.crossFieldLoading = true;
+    state.crossFieldRetryError = false;
+    renderData(state);
+    try {
+        const data = await loadCrossFieldStats(date, true);
+        if (requestId === layer3StatsRequestId) mergeLayer3Stats(state, data, 'cross_field');
+    } catch (error) {
+        if (requestId === layer3StatsRequestId) {
+            state.crossFieldRetryError = !isReadDelay(error);
+            if (state.crossFieldRetryError) console.error('Cross-field retry:', error);
+        }
+    } finally {
+        state.crossFieldLoading = false;
+        if (requestId === layer3StatsRequestId) renderData(state);
+    }
+}
 
 // Time-series queries are expensive and must only run after explicit selection.
 async function loadDashboardTimeSeries() {
@@ -403,7 +475,7 @@ function mergeLayer3Stats(target, source, section) {
     refreshLayer3Summary(target);
 }
 
-function markLayer3SectionError(target, section) {
+function markLayer3SectionError(target, section, error) {
     const category = SECTION_CATEGORY_MAP[section];
     target.checks = target.checks.filter(function(check) {
         return check.category !== category;
@@ -416,6 +488,7 @@ function markLayer3SectionError(target, section) {
         passed: 0,
         failed: 0,
         status: 'ERROR',
+        error: isReadDelay(error) ? 'timeout' : 'query_failed',
         load_error: true
     });
     sortLayer3Checks(target.checks);
@@ -449,7 +522,8 @@ async function loadData() {
     // 상세 화면은 즉시 열고 메뉴 건수는 별도로 갱신한다.
     if (focusParam) {
         if (SECTION_CATEGORY_MAP[section]) {
-            layer3FetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=all&section=${section}`)
+            (section === 'cross_field' ? loadCrossFieldStats(date)
+                : layer3FetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=all&section=${section}`))
                 .then(function(data) {
                     if (requestId !== layer3StatsRequestId) return;
                     updateLayer3SidebarIssueBadges(data);
@@ -513,10 +587,11 @@ async function loadData() {
         currentData = state;
         const sections = ['cross_field', 'category_spec'];
         state.pending_sections = sections.length;
+        state.crossFieldLoading = true;
         renderData(state);
         await Promise.allSettled(sections.map(async function(statsSection) {
             try {
-                const data = await layer3FetchAPI(
+                const data = statsSection === 'cross_field' ? await loadCrossFieldStats(date) : await layer3FetchAPI(
                     `/layer3/api/stats/?date=${encodeURIComponent(date)}&type=all&section=${statsSection}`
                 );
                 if (requestId !== layer3StatsRequestId) return;
@@ -524,12 +599,14 @@ async function loadData() {
             } catch (error) {
                 if (requestId !== layer3StatsRequestId) return;
                 console.error(`Layer3 ${statsSection} Error:`, error);
-                markLayer3SectionError(state, statsSection);
+                markLayer3SectionError(state, statsSection, error);
             }
             if (requestId === layer3StatsRequestId) {
                 state.pending_sections--;
+                if (statsSection === 'cross_field') state.crossFieldLoading = false;
                 currentData = state;
-                renderData(state);
+                if (statsSection === 'cross_field') await recoverCrossFieldProducts(state, date, requestId);
+                if (requestId === layer3StatsRequestId) renderData(state);
             }
         }));
         return;
@@ -537,9 +614,12 @@ async function loadData() {
 
     try {
         const sectionParam = `&section=${section}`;
-        const data = await layer3FetchAPI(`/layer3/api/stats/?date=${date}&type=all${sectionParam}`);
+        const data = section === 'cross_field' ? await loadCrossFieldStats(date)
+            : await layer3FetchAPI(`/layer3/api/stats/?date=${date}&type=all${sectionParam}`);
         if (requestId !== layer3StatsRequestId) return;
         currentData = data;
+        if (section === 'cross_field') await recoverCrossFieldProducts(data, date, requestId);
+        if (requestId !== layer3StatsRequestId) return;
         renderData(data);
 
         // 필드 누락 데이터 로드
@@ -554,6 +634,13 @@ async function loadData() {
     } catch (error) {
         if (requestId !== layer3StatsRequestId) return;
         console.error('Error:', error);
+        if (section === 'cross_field') {
+            const state = createLayer3StatsState(date);
+            markLayer3SectionError(state, section, error);
+            currentData = state;
+            renderData(state);
+            return;
+        }
         if (catContainer) catContainer.innerHTML = '<div class="loading">데이터 로드 실패</div>';
     }
 }
@@ -584,6 +671,7 @@ function renderData(data) {
     // 카테고리별 그룹화
     const categories = {};
     (data.checks || []).forEach(check => {
+        if (isCrossFieldDelay(check) && data.crossFieldRecovering?.has(check.detail_code)) return;
         const cat = check.category || '기타';
         // 섹션 페이지에서는 해당 카테고리만 표시
         if (filterCategory && cat !== filterCategory) return;
@@ -615,6 +703,12 @@ function renderData(data) {
         hasError && !hasResults ? '-' : (hasError ? '부분 ' : '') + value.toLocaleString();
 
     let html = '';
+    if ((!filterCategory || section === 'cross_field')
+        && (data.crossFieldLoading || (data.checks || []).some(isCrossFieldDelay))) {
+        html += data.crossFieldRecovering?.size ? '<div class="category-summary" role="status">시간 초과된 크로스필드 항목을 다시 조회하고 있습니다.</div>'
+            : data.crossFieldLoading ? '<div class="category-summary" role="status">크로스필드 조회 중…</div>'
+            : `<div class="category-summary"><span>${data.crossFieldRetryError ? '다시 조회하는 중 오류가 발생했습니다.' : '시간 제한에 도달한 결과가 있습니다.'}</span> <button type="button" class="btn btn-outline" onclick="retryLayer3CrossFieldStats()">크로스필드 다시 조회</button></div>`;
+    }
 
     if (section === 'dashboard' && dashboardTimeSeriesState !== 'complete') {
         const pending = dashboardTimeSeriesState === 'loading';

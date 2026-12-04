@@ -8,7 +8,7 @@ const get = id => {
     return nodes.get(id);
 };
 const sandbox = {
-    console, URLSearchParams,
+    console, URLSearchParams, AbortSignal,
     window: {LAYER3:{section:'dashboard',phase2:true}, location:{search:''}},
     document:{addEventListener(){}, getElementById:get},
     getSelectedDate: () => date,

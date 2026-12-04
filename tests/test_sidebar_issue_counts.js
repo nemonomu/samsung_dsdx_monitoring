@@ -55,7 +55,7 @@ let selectedDate = '2026-09-18';
 let search = '?date=2026-09-18&focus=SIEL%20TV&detail_code=siel_tv';
 const container = { innerHTML: '' };
 const sandbox = {
-    console, URLSearchParams,
+    console, URLSearchParams, AbortSignal,
     window: { LAYER3: { section: 'cross_field' }, location: {
         get search() { return search; }, pathname: '/dx/layer3/cross-field/'
     } },
@@ -176,7 +176,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
     for (const file of fs.readdirSync('apps/dx/dx_layer3/templates')) {
         const source = read('apps/dx/dx_layer3/templates/' + file);
         if (source.includes('dx_layer3/js/common.js')) {
-            assert(source.includes("common.js' %}?v=20261203-timeseries-retry"), file);
+            assert(source.includes("common.js' %}?v=20261204-crossfield-delay"), file);
         }
     }
     console.log('Sidebar counts: focus, hierarchy, aliases, zero reset, dates and stale requests passed.');

@@ -77,6 +77,61 @@ assert.match(groupHeader, /aria-expanded="false"/);
 assert.match(groupHeader, /조회 실패/);
 assert.match(groupHeader, /부분 10/);
 assert.match(groupHeader, /부분 2/);
-console.log('L3 dashboard distinguishes zero, failed and partial results.');
+
+(async () => {
+    const requests = [];
+    const date = '2026-12-04';
+    const timers = [];
+    sandbox.getSelectedDate = () => date;
+    sandbox.checkBackupStatus = () => {};
+    sandbox.loadAllRetailersMissing = () => {};
+    sandbox.AbortSignal = {timeout(ms) {
+        const controller = new AbortController();
+        timers.push({ms, controller});
+        return controller.signal;
+    }};
+    sandbox.fetchAPI = (url, options) => new Promise((resolve, reject) => {
+        requests.push({url, resolve, reject});
+        options?.signal?.addEventListener('abort', () => reject(options.signal.reason));
+    });
+
+    const crossOK = (product, checked) => ({...healthy, category: cross, detail_code: product, checked});
+    const crossError = (product, error) => ({...failure, category: cross, detail_code: product, error});
+    const load = sandbox.loadData();
+    assert.equal(requests.length, 2);
+    requests.find(request => request.url.includes('section=cross_field')).resolve({
+        checks: [crossOK('tv', 10), ...['seib_tv', 'seuk_tv', 'sem_tv'].map(code => crossError(code, 'timeout')),
+            crossError('siel_tv', 'query_failed')],
+    });
+    requests.find(request => request.url.includes('section=category_spec')).resolve({
+        checks: [{...healthy, checked: 12}],
+    });
+    const tick = () => new Promise(resolve => setImmediate(resolve));
+    await tick();
+    const recovery = requests.slice(2);
+    assert.equal(recovery.length, 2, 'only two product queries run at a time');
+    assert.match(recovery[0].url, /type=seib_tv&section=cross_field&refresh=1/);
+    assert.match(recovery[1].url, /type=seuk_tv&section=cross_field&refresh=1/);
+    assert.equal(get('total-checked').textContent, '부분 22');
+    assert.match(get('categories-container').innerHTML, /항목을 다시 조회하고 있습니다/);
+    assert.deepEqual(timers.map(timer => timer.ms), [60000, 30000]);
+
+    recovery[0].resolve({checks: [crossOK('seib_tv', 7)]});
+    await tick();
+    assert.equal(get('total-checked').textContent, '부분 29');
+    assert.equal(requests.length, 5);
+    assert.match(requests[4].url, /type=sem_tv&section=cross_field&refresh=1/);
+
+    timers[1].controller.abort(Object.assign(new Error('deadline'), {name: 'TimeoutError'}));
+    await load;
+    assert.equal(get('total-checked').textContent, '부분 29', 'recovered and original results survive a later timeout');
+    assert.equal(requests.length, 5, 'no repeat of completed, timed-out, or genuine-error requests');
+    assert.doesNotMatch(get('categories-container').innerHTML, /항목을 다시 조회하고 있습니다/);
+    assert.match(get('categories-container').innerHTML, /크로스필드 다시 조회/);
+    console.log('Cross-field isolation: targeted retries recover values, preserve other results and end at the shared deadline.');
+})().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+});
 
 

@@ -42,10 +42,12 @@ function getCsrfToken() {
 }
 
 // API 호출 헬퍼 (GET 요청)
-async function fetchAPI(url) {
-    const response = await fetch(url);
+async function fetchAPI(url, options) {
+    const response = await fetch(url, options);
     if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const error = new Error(`HTTP error! status: ${response.status}`);
+        error.status = response.status;
+        throw error;
     }
     return await response.json();
 }
