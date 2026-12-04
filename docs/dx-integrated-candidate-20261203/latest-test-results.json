@@ -1,0 +1,56 @@
+[
+  {
+    "name": "test_cache_guard.py",
+    "code": 0,
+    "output": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.003s\n\nOK\n",
+    "evidence_status": "excluded_shared_body_unverified"
+  },
+  {
+    "name": "test_selection_scope.py",
+    "code": 0,
+    "output": ".......\n----------------------------------------------------------------------\nRan 7 tests in 0.408s\n\nOK\n",
+    "evidence_status": "excluded_forbidden_body_read"
+  },
+  {
+    "name": "test_selected_evaluators.py",
+    "code": 0,
+    "output": ".\n----------------------------------------------------------------------\nRan 1 test in 0.012s\n\nOK\n",
+    "evidence_status": "excluded_forbidden_body_read"
+  },
+  {
+    "name": "test_server_errors.py",
+    "code": 0,
+    "output": "......\n----------------------------------------------------------------------\nRan 6 tests in 0.110s\n\nOK\n",
+    "evidence_status": "excluded_shared_body_unverified"
+  },
+  {
+    "name": "test_server_services.py",
+    "code": 0,
+    "output": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.002s\n\nOK\n",
+    "evidence_status": "excluded_shared_body_unverified"
+  },
+  {
+    "name": "test_timeseries_dashboard_patch.py",
+    "code": 0,
+    "output": ".....\n----------------------------------------------------------------------\nRan 5 tests in 0.036s\n\nOK\n",
+    "evidence_status": "excluded_shared_body_unverified"
+  },
+  {
+    "name": "test_timeseries_patch.py",
+    "code": 0,
+    "output": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.006s\n\nOK\n",
+    "evidence_status": "excluded_shared_body_unverified"
+  },
+  {
+    "name": "test_combined.cjs",
+    "code": 0,
+    "output": "Combined UI: failure, retry, recovery, summary and six template cache versions passed.\n",
+    "evidence_status": "ui_mock_only"
+  },
+  {
+    "name": "test_timeseries_patch.cjs",
+    "code": 0,
+    "output": "time-series retry: initial, duplicate, error, retry and recovery passed\n",
+    "evidence_status": "ui_mock_only"
+  }
+]

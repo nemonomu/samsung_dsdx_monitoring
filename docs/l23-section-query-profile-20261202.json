@@ -1,0 +1,1513 @@
+{
+  "mode": "local Django view, production PostgreSQL read-only; local SQLite/cache; no browser",
+  "date": "2026-12-02",
+  "seed": "history.sqlite3",
+  "records": [
+    {
+      "scope": "l2:null",
+      "visit": "first",
+      "path": "/dx/layer2/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "section": "null_validation"
+      },
+      "status": 200,
+      "request_ms": 15803.357,
+      "bytes": 119434,
+      "query_count": 241,
+      "sql_ms": 13494.164,
+      "top20": [
+        [
+          600.669,
+          "f4d169c9334e1f4c",
+          "apps/dx/dx_layer2/null_validation/services.py:2579"
+        ],
+        [
+          448.576,
+          "5c609ad82b7f7da3",
+          "apps/dx/dx_layer2/null_validation/services.py:2579"
+        ],
+        [
+          410.075,
+          "bd06d3ac110f586a",
+          "apps/dx/dx_layer2/seda_null_validation.py:79"
+        ],
+        [
+          391.883,
+          "ed4f8a618c9e0dea",
+          "apps/dx/dx_layer2/seda_null_validation.py:79"
+        ],
+        [
+          366.048,
+          "41ab9d36679a5a5c",
+          "apps/dx/dx_layer2/null_validation/services.py:2579"
+        ],
+        [
+          347.168,
+          "4f04198c1f3be7fb",
+          "apps/dx/dx_layer2/seda_null_validation.py:79"
+        ],
+        [
+          342.787,
+          "bd06d3ac110f586a",
+          "apps/dx/dx_layer2/seda_null_validation.py:79"
+        ],
+        [
+          325.316,
+          "4f04198c1f3be7fb",
+          "apps/dx/dx_layer2/seda_null_validation.py:79"
+        ],
+        [
+          319.654,
+          "ed4f8a618c9e0dea",
+          "apps/dx/dx_layer2/seda_null_validation.py:79"
+        ],
+        [
+          318.555,
+          "595192ff3cd0f656",
+          "apps/dx/dx_layer2/null_validation/services.py:2579"
+        ],
+        [
+          222.187,
+          "797607ac74e877ba",
+          "apps/dx/dx_layer2/null_validation/services.py:514"
+        ],
+        [
+          208.846,
+          "d424eb41b7ed1ecd",
+          "apps/dx/dx_layer2/null_validation/services.py:514"
+        ],
+        [
+          174.014,
+          "ac39c5c3147ad3c2",
+          "apps/dx/dx_layer2/null_validation/services.py:514"
+        ],
+        [
+          169.102,
+          "c2da255b35310631",
+          "apps/dx/dx_layer2/seg_validation.py:139"
+        ],
+        [
+          166.216,
+          "ac1d629efb02e883",
+          "apps/dx/dx_layer2/seg_validation.py:139"
+        ],
+        [
+          160.802,
+          "a02be9eb201da08e",
+          "apps/dx/dx_layer2/seg_validation.py:122"
+        ],
+        [
+          157.505,
+          "08cde4cd4aaff34f",
+          "apps/dx/dx_layer2/seg_validation.py:122"
+        ],
+        [
+          155.992,
+          "797607ac74e877ba",
+          "apps/dx/dx_layer2/null_validation/services.py:514"
+        ],
+        [
+          155.309,
+          "cb07c232fbf5843c",
+          "apps/dx/dx_layer2/seg_validation.py:122"
+        ],
+        [
+          151.983,
+          "08cde4cd4aaff34f",
+          "apps/dx/dx_layer2/seg_validation.py:122"
+        ]
+      ],
+      "response_keys": [
+        "timestamp",
+        "date",
+        "layer",
+        "name",
+        "validation_types",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "CRITICAL": 46,
+        "OK": 57,
+        "PENDING": 3
+      }
+    },
+    {
+      "scope": "l2:null",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer2/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "section": "null_validation"
+      },
+      "status": 200,
+      "request_ms": 12.561,
+      "bytes": 119434,
+      "query_count": 0,
+      "sql_ms": 0.0,
+      "top20": [],
+      "response_keys": [
+        "timestamp",
+        "date",
+        "layer",
+        "name",
+        "validation_types",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "CRITICAL": 46,
+        "OK": 57,
+        "PENDING": 3
+      }
+    },
+    {
+      "scope": "l2:null",
+      "visit": "refresh",
+      "path": "/dx/layer2/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "section": "null_validation",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 19378.92,
+      "bytes": 119434,
+      "query_count": 239,
+      "sql_ms": 17532.661,
+      "top20": [
+        [
+          1380.983,
+          "41ab9d36679a5a5c",
+          "apps/dx/dx_layer2/null_validation/services.py:2579"
+        ],
+        [
+          1079.674,
+          "595192ff3cd0f656",
+          "apps/dx/dx_layer2/null_validation/services.py:2579"
+        ],
+        [
+          677.501,
+          "bd06d3ac110f586a",
+          "apps/dx/dx_layer2/seda_null_validation.py:79"
+        ],
+        [
+          511.741,
+          "797607ac74e877ba",
+          "apps/dx/dx_layer2/null_validation/services.py:514"
+        ],
+        [
+          413.287,
+          "6506ddcd26ebfc12",
+          "apps/dx/dx_layer2/null_validation/services.py:514"
+        ],
+        [
+          404.759,
+          "ed4f8a618c9e0dea",
+          "apps/dx/dx_layer2/seda_null_validation.py:79"
+        ],
+        [
+          395.641,
+          "bd06d3ac110f586a",
+          "apps/dx/dx_layer2/seda_null_validation.py:79"
+        ],
+        [
+          354.335,
+          "ed4f8a618c9e0dea",
+          "apps/dx/dx_layer2/seda_null_validation.py:79"
+        ],
+        [
+          350.851,
+          "5c609ad82b7f7da3",
+          "apps/dx/dx_layer2/null_validation/services.py:2579"
+        ],
+        [
+          305.917,
+          "4f04198c1f3be7fb",
+          "apps/dx/dx_layer2/seda_null_validation.py:79"
+        ],
+        [
+          298.528,
+          "4f04198c1f3be7fb",
+          "apps/dx/dx_layer2/seda_null_validation.py:79"
+        ],
+        [
+          297.213,
+          "d424eb41b7ed1ecd",
+          "apps/dx/dx_layer2/null_validation/services.py:514"
+        ],
+        [
+          267.153,
+          "797607ac74e877ba",
+          "apps/dx/dx_layer2/null_validation/services.py:514"
+        ],
+        [
+          259.944,
+          "f4d169c9334e1f4c",
+          "apps/dx/dx_layer2/null_validation/services.py:2579"
+        ],
+        [
+          249.355,
+          "14032f8497c0810f",
+          "apps/dx/dx_layer2/seg_validation.py:122"
+        ],
+        [
+          242.473,
+          "487e4aee7d1c5a23",
+          "apps/dx/dx_layer2/seg_validation.py:139"
+        ],
+        [
+          231.158,
+          "4df0915f49be5c6b",
+          "apps/dx/dx_layer2/null_validation/services.py:1650"
+        ],
+        [
+          219.636,
+          "14032f8497c0810f",
+          "apps/dx/dx_layer2/seg_validation.py:122"
+        ],
+        [
+          202.733,
+          "74cc50b24b8be2f8",
+          "apps/common/null_review_evidence.py:345"
+        ],
+        [
+          197.032,
+          "ac39c5c3147ad3c2",
+          "apps/dx/dx_layer2/null_validation/services.py:514"
+        ]
+      ],
+      "response_keys": [
+        "timestamp",
+        "date",
+        "layer",
+        "name",
+        "validation_types",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "CRITICAL": 46,
+        "OK": 57,
+        "PENDING": 3
+      }
+    },
+    {
+      "scope": "l2:duplicate",
+      "visit": "first",
+      "path": "/dx/layer2/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "section": "anomaly_validation"
+      },
+      "status": 200,
+      "request_ms": 12179.993,
+      "bytes": 24130,
+      "query_count": 95,
+      "sql_ms": 11750.53,
+      "top20": [
+        [
+          669.893,
+          "320020136ec31cb4",
+          "apps/dx/dx_layer2/seda_duplicate_validation.py:66"
+        ],
+        [
+          584.776,
+          "320020136ec31cb4",
+          "apps/dx/dx_layer2/seda_duplicate_validation.py:66"
+        ],
+        [
+          563.735,
+          "1fbbe99d909dcc34",
+          "apps/dx/dx_layer2/seda_duplicate_validation.py:66"
+        ],
+        [
+          556.377,
+          "b279507800fe4c26",
+          "apps/dx/dx_layer2/seda_duplicate_validation.py:66"
+        ],
+        [
+          544.811,
+          "24676f14d8d14db4",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:1991"
+        ],
+        [
+          479.525,
+          "b279507800fe4c26",
+          "apps/dx/dx_layer2/seda_duplicate_validation.py:66"
+        ],
+        [
+          418.454,
+          "1fbbe99d909dcc34",
+          "apps/dx/dx_layer2/seda_duplicate_validation.py:66"
+        ],
+        [
+          370.416,
+          "0b5706c85dad5bd4",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:223"
+        ],
+        [
+          332.996,
+          "c77d27fc816165ff",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:1872"
+        ],
+        [
+          279.445,
+          "d0d8ce5fa6abfa79",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:223"
+        ],
+        [
+          234.965,
+          "cb07c232fbf5843c",
+          "apps/dx/dx_layer2/seg_validation.py:122"
+        ],
+        [
+          224.091,
+          "c2da255b35310631",
+          "apps/dx/dx_layer2/seg_validation.py:139"
+        ],
+        [
+          222.976,
+          "45323ce12a323582",
+          "apps/dx/dx_layer2/seg_validation.py:122"
+        ],
+        [
+          210.86,
+          "b1e95bd272b55e49",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:223"
+        ],
+        [
+          202.032,
+          "d0d8ce5fa6abfa79",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:223"
+        ],
+        [
+          194.729,
+          "2785617e4cffc79c",
+          "apps/dx/dx_layer2/sem_validation.py:243"
+        ],
+        [
+          181.475,
+          "e529a7b35f17ca3f",
+          "apps/dx/dx_layer2/seib_null_validation.py:54"
+        ],
+        [
+          174.558,
+          "ac1d629efb02e883",
+          "apps/dx/dx_layer2/seg_validation.py:139"
+        ],
+        [
+          171.164,
+          "14032f8497c0810f",
+          "apps/dx/dx_layer2/seg_validation.py:122"
+        ],
+        [
+          166.762,
+          "ad21f5eeaadb2b13",
+          "apps/dx/dx_layer2/seg_validation.py:122"
+        ]
+      ],
+      "response_keys": [
+        "timestamp",
+        "date",
+        "layer",
+        "name",
+        "validation_types",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "OK": 101,
+        "WARNING": 1,
+        "PENDING": 3
+      }
+    },
+    {
+      "scope": "l2:duplicate",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer2/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "section": "anomaly_validation"
+      },
+      "status": 200,
+      "request_ms": 17.336,
+      "bytes": 24130,
+      "query_count": 0,
+      "sql_ms": 0.0,
+      "top20": [],
+      "response_keys": [
+        "timestamp",
+        "date",
+        "layer",
+        "name",
+        "validation_types",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "OK": 101,
+        "WARNING": 1,
+        "PENDING": 3
+      }
+    },
+    {
+      "scope": "l2:duplicate",
+      "visit": "refresh",
+      "path": "/dx/layer2/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "section": "anomaly_validation",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 9282.408,
+      "bytes": 24130,
+      "query_count": 95,
+      "sql_ms": 8800.551,
+      "top20": [
+        [
+          947.675,
+          "24676f14d8d14db4",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:1991"
+        ],
+        [
+          617.843,
+          "0b5706c85dad5bd4",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:223"
+        ],
+        [
+          559.694,
+          "c77d27fc816165ff",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:1872"
+        ],
+        [
+          327.81,
+          "320020136ec31cb4",
+          "apps/dx/dx_layer2/seda_duplicate_validation.py:66"
+        ],
+        [
+          304.043,
+          "5cea521fcf2938b5",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:223"
+        ],
+        [
+          276.316,
+          "d0d8ce5fa6abfa79",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:223"
+        ],
+        [
+          276.063,
+          "0130f3e93ba67e18",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:223"
+        ],
+        [
+          256.084,
+          "b1e95bd272b55e49",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:223"
+        ],
+        [
+          254.04,
+          "5cea521fcf2938b5",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:223"
+        ],
+        [
+          249.903,
+          "d0d8ce5fa6abfa79",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:223"
+        ],
+        [
+          224.312,
+          "8beeccdbad2b98b8",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:223"
+        ],
+        [
+          219.176,
+          "1fbbe99d909dcc34",
+          "apps/dx/dx_layer2/seda_duplicate_validation.py:66"
+        ],
+        [
+          211.087,
+          "2e5d26dfdd8f96f3",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:223"
+        ],
+        [
+          191.208,
+          "14032f8497c0810f",
+          "apps/dx/dx_layer2/seg_validation.py:122"
+        ],
+        [
+          187.507,
+          "b279507800fe4c26",
+          "apps/dx/dx_layer2/seda_duplicate_validation.py:66"
+        ],
+        [
+          186.732,
+          "b279507800fe4c26",
+          "apps/dx/dx_layer2/seda_duplicate_validation.py:66"
+        ],
+        [
+          176.65,
+          "1fbbe99d909dcc34",
+          "apps/dx/dx_layer2/seda_duplicate_validation.py:66"
+        ],
+        [
+          175.256,
+          "320020136ec31cb4",
+          "apps/dx/dx_layer2/seda_duplicate_validation.py:66"
+        ],
+        [
+          133.069,
+          "199d266cee42577f",
+          "apps/dx/dx_layer2/anomaly_validation/services.py:223"
+        ],
+        [
+          132.597,
+          "487e4aee7d1c5a23",
+          "apps/dx/dx_layer2/seg_validation.py:139"
+        ]
+      ],
+      "response_keys": [
+        "timestamp",
+        "date",
+        "layer",
+        "name",
+        "validation_types",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "OK": 101,
+        "WARNING": 1,
+        "PENDING": 3
+      }
+    },
+    {
+      "scope": "l2:screen-size",
+      "visit": "first",
+      "path": "/dx/layer2/api/null-detail/",
+      "query": {
+        "date": "2026-12-02",
+        "table": "tv_retail",
+        "retailer": "Amazon",
+        "column": "screen_size"
+      },
+      "status": 200,
+      "request_ms": 1306.535,
+      "bytes": 2735300,
+      "query_count": 7,
+      "sql_ms": 959.699,
+      "top20": [
+        [
+          541.48,
+          "fa70bd1590e2c75d",
+          "apps/dx/dx_layer2/null_validation/services.py:2993"
+        ],
+        [
+          246.012,
+          "88a7fdb2b071ae09",
+          "apps/dx/dx_layer2/null_validation/services.py:2867"
+        ],
+        [
+          58.479,
+          "438524de2191120d",
+          "apps/common/retail_columns.py:78"
+        ],
+        [
+          47.586,
+          "c0816e86fd96ff85",
+          "apps/common/retail_columns.py:37"
+        ],
+        [
+          40.373,
+          "74cc50b24b8be2f8",
+          "apps/common/null_review_evidence.py:345"
+        ],
+        [
+          17.414,
+          "d245edec2e4ef65e",
+          "apps/common/retail_columns.py:247"
+        ],
+        [
+          8.356,
+          "0212e213c8930a0d",
+          "apps/dx/dx_layer2/null_validation/services.py:2877"
+        ]
+      ],
+      "response_keys": [
+        "results",
+        "select_cols",
+        "editable_cols",
+        "actual_table",
+        "display_config",
+        "query_config",
+        "normal_reviews",
+        "date_column",
+        "date",
+        "supports_null_auto_review",
+        "raw_null_count",
+        "manual_reviewed_count",
+        "auto_reviewed_count",
+        "reviewed_null_count",
+        "raw_fields_detail",
+        "reviewed_fields_detail",
+        "manual_reviewed_fields_detail",
+        "auto_reviewed_fields_detail",
+        "inspection_date",
+        "source_date",
+        "offset_days",
+        "source_key",
+        "batch_id",
+        "supports_day_history",
+        "history_days",
+        "copy_sql_columns"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {}
+    },
+    {
+      "scope": "l2:screen-size",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer2/api/null-detail/",
+      "query": {
+        "date": "2026-12-02",
+        "table": "tv_retail",
+        "retailer": "Amazon",
+        "column": "screen_size"
+      },
+      "status": 200,
+      "request_ms": 856.633,
+      "bytes": 2735300,
+      "query_count": 6,
+      "sql_ms": 628.409,
+      "top20": [
+        [
+          362.542,
+          "88a7fdb2b071ae09",
+          "apps/dx/dx_layer2/null_validation/services.py:2867"
+        ],
+        [
+          169.273,
+          "fa70bd1590e2c75d",
+          "apps/dx/dx_layer2/null_validation/services.py:2993"
+        ],
+        [
+          34.383,
+          "c0816e86fd96ff85",
+          "apps/common/retail_columns.py:37"
+        ],
+        [
+          30.656,
+          "74cc50b24b8be2f8",
+          "apps/common/null_review_evidence.py:345"
+        ],
+        [
+          23.185,
+          "d245edec2e4ef65e",
+          "apps/common/retail_columns.py:247"
+        ],
+        [
+          8.37,
+          "0212e213c8930a0d",
+          "apps/dx/dx_layer2/null_validation/services.py:2877"
+        ]
+      ],
+      "response_keys": [
+        "results",
+        "select_cols",
+        "editable_cols",
+        "actual_table",
+        "display_config",
+        "query_config",
+        "normal_reviews",
+        "date_column",
+        "date",
+        "supports_null_auto_review",
+        "raw_null_count",
+        "manual_reviewed_count",
+        "auto_reviewed_count",
+        "reviewed_null_count",
+        "raw_fields_detail",
+        "reviewed_fields_detail",
+        "manual_reviewed_fields_detail",
+        "auto_reviewed_fields_detail",
+        "inspection_date",
+        "source_date",
+        "offset_days",
+        "source_key",
+        "batch_id",
+        "supports_day_history",
+        "history_days",
+        "copy_sql_columns"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {}
+    },
+    {
+      "scope": "l2:screen-size",
+      "visit": "refresh",
+      "path": "/dx/layer2/api/null-detail/",
+      "query": {
+        "date": "2026-12-02",
+        "table": "tv_retail",
+        "retailer": "Amazon",
+        "column": "screen_size",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 885.68,
+      "bytes": 2735300,
+      "query_count": 6,
+      "sql_ms": 679.711,
+      "top20": [
+        [
+          449.419,
+          "88a7fdb2b071ae09",
+          "apps/dx/dx_layer2/null_validation/services.py:2867"
+        ],
+        [
+          163.978,
+          "fa70bd1590e2c75d",
+          "apps/dx/dx_layer2/null_validation/services.py:2993"
+        ],
+        [
+          30.019,
+          "74cc50b24b8be2f8",
+          "apps/common/null_review_evidence.py:345"
+        ],
+        [
+          16.777,
+          "d245edec2e4ef65e",
+          "apps/common/retail_columns.py:247"
+        ],
+        [
+          11.473,
+          "c0816e86fd96ff85",
+          "apps/common/retail_columns.py:37"
+        ],
+        [
+          8.046,
+          "0212e213c8930a0d",
+          "apps/dx/dx_layer2/null_validation/services.py:2877"
+        ]
+      ],
+      "response_keys": [
+        "results",
+        "select_cols",
+        "editable_cols",
+        "actual_table",
+        "display_config",
+        "query_config",
+        "normal_reviews",
+        "date_column",
+        "date",
+        "supports_null_auto_review",
+        "raw_null_count",
+        "manual_reviewed_count",
+        "auto_reviewed_count",
+        "reviewed_null_count",
+        "raw_fields_detail",
+        "reviewed_fields_detail",
+        "manual_reviewed_fields_detail",
+        "auto_reviewed_fields_detail",
+        "inspection_date",
+        "source_date",
+        "offset_days",
+        "source_key",
+        "batch_id",
+        "supports_day_history",
+        "history_days",
+        "copy_sql_columns"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {}
+    },
+    {
+      "scope": "l3:cross",
+      "visit": "first",
+      "path": "/dx/layer3/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "section": "cross_field"
+      },
+      "status": 200,
+      "request_ms": 43710.891,
+      "bytes": 11818,
+      "query_count": 190,
+      "sql_ms": 41391.898,
+      "top20": [
+        [
+          5172.555,
+          "11bb67d27903c4ea",
+          "apps/common/amazon_review_history.py:67"
+        ],
+        [
+          4200.401,
+          "e614042306e6b0ea",
+          "apps/common/amazon_review_history.py:67"
+        ],
+        [
+          3745.537,
+          "cbb15ee1345428c6",
+          "apps/common/amazon_review_history.py:67"
+        ],
+        [
+          2035.356,
+          "218d665a83e3435f",
+          "apps/dx/dx_layer3/cross_field/sea_services.py:625"
+        ],
+        [
+          1816.408,
+          "f95754ace7642ec8",
+          "apps/dx/dx_layer3/cross_field/seg_services.py:680"
+        ],
+        [
+          1465.859,
+          "e730c4841f2cda5d",
+          "apps/dx/dx_layer3/cross_field/seg_services.py:680"
+        ],
+        [
+          1392.022,
+          "492ac4ff0b557e78",
+          "apps/dx/dx_layer3/cross_field/seg_services.py:680"
+        ],
+        [
+          1000.962,
+          "a933ad5628d5bbc0",
+          "apps/dx/dx_layer3/dashboard/services.py:445"
+        ],
+        [
+          953.275,
+          "d11601c73b5b93bf",
+          "apps/dx/dx_layer3/cross_field/sea_services.py:640"
+        ],
+        [
+          931.957,
+          "a88221820fb01cd0",
+          "apps/dx/dx_layer3/dashboard/api.py:707"
+        ],
+        [
+          878.656,
+          "388827dc01c056a7",
+          "apps/dx/dx_layer3/cross_field/sea_services.py:625"
+        ],
+        [
+          831.777,
+          "69207ad654d3ca12",
+          "apps/dx/dx_layer3/cross_field/seda_services.py:85"
+        ],
+        [
+          788.467,
+          "625b5d74682d2504",
+          "apps/dx/dx_layer3/dashboard/api.py:314"
+        ],
+        [
+          778.828,
+          "e731def932577e35",
+          "apps/dx/dx_layer3/dashboard/services.py:445"
+        ],
+        [
+          743.568,
+          "c80633fcd0b6d5a6",
+          "apps/dx/dx_layer3/dashboard/api.py:718"
+        ],
+        [
+          660.014,
+          "e5a4cd80fdef7e7e",
+          "apps/dx/dx_layer3/cross_field/seda_services.py:85"
+        ],
+        [
+          625.543,
+          "6290b9b323bb6210",
+          "apps/dx/dx_layer3/cross_field/seg_services.py:680"
+        ],
+        [
+          602.692,
+          "e9c96d8578e3c8bc",
+          "apps/dx/dx_layer3/dashboard/services.py:445"
+        ],
+        [
+          536.487,
+          "874f4dc6aa560feb",
+          "apps/dx/dx_layer3/dashboard/services.py:445"
+        ],
+        [
+          527.416,
+          "4b328a6c41c2944f",
+          "apps/dx/dx_layer3/dashboard/services.py:445"
+        ]
+      ],
+      "response_keys": [
+        "timestamp",
+        "date",
+        "layer",
+        "name",
+        "product_line",
+        "checks",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 30,
+      "nested_status_counts": {
+        "WARNING": 12,
+        "OK": 18,
+        "REVIEW_NEEDED": 1
+      }
+    },
+    {
+      "scope": "l3:cross",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer3/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "section": "cross_field"
+      },
+      "status": 200,
+      "request_ms": 9.564,
+      "bytes": 11818,
+      "query_count": 0,
+      "sql_ms": 0.0,
+      "top20": [],
+      "response_keys": [
+        "timestamp",
+        "date",
+        "layer",
+        "name",
+        "product_line",
+        "checks",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 30,
+      "nested_status_counts": {
+        "WARNING": 12,
+        "OK": 18,
+        "REVIEW_NEEDED": 1
+      }
+    },
+    {
+      "scope": "l3:cross",
+      "visit": "refresh",
+      "path": "/dx/layer3/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "section": "cross_field",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 29267.28,
+      "bytes": 11818,
+      "query_count": 189,
+      "sql_ms": 26635.271,
+      "top20": [
+        [
+          1639.689,
+          "e730c4841f2cda5d",
+          "apps/dx/dx_layer3/cross_field/seg_services.py:680"
+        ],
+        [
+          1425.879,
+          "a933ad5628d5bbc0",
+          "apps/dx/dx_layer3/dashboard/services.py:445"
+        ],
+        [
+          1425.551,
+          "f95754ace7642ec8",
+          "apps/dx/dx_layer3/cross_field/seg_services.py:680"
+        ],
+        [
+          1096.067,
+          "218d665a83e3435f",
+          "apps/dx/dx_layer3/cross_field/sea_services.py:625"
+        ],
+        [
+          978.078,
+          "73a8703da1591a64",
+          "apps/dx/dx_layer3/dashboard/services.py:445"
+        ],
+        [
+          932.488,
+          "492ac4ff0b557e78",
+          "apps/dx/dx_layer3/cross_field/seg_services.py:680"
+        ],
+        [
+          853.785,
+          "6d2248c6f96dfa88",
+          "apps/dx/dx_layer3/dashboard/services.py:445"
+        ],
+        [
+          828.123,
+          "4b328a6c41c2944f",
+          "apps/dx/dx_layer3/dashboard/services.py:445"
+        ],
+        [
+          822.402,
+          "d772ac438ba1ab54",
+          "apps/dx/dx_layer3/dashboard/api.py:284"
+        ],
+        [
+          804.845,
+          "6290b9b323bb6210",
+          "apps/dx/dx_layer3/cross_field/seg_services.py:680"
+        ],
+        [
+          798.181,
+          "d11601c73b5b93bf",
+          "apps/dx/dx_layer3/cross_field/sea_services.py:640"
+        ],
+        [
+          792.708,
+          "e9c96d8578e3c8bc",
+          "apps/dx/dx_layer3/dashboard/services.py:445"
+        ],
+        [
+          783.025,
+          "e731def932577e35",
+          "apps/dx/dx_layer3/dashboard/services.py:445"
+        ],
+        [
+          698.747,
+          "874f4dc6aa560feb",
+          "apps/dx/dx_layer3/dashboard/services.py:445"
+        ],
+        [
+          674.156,
+          "e5a4cd80fdef7e7e",
+          "apps/dx/dx_layer3/cross_field/seda_services.py:85"
+        ],
+        [
+          637.724,
+          "69207ad654d3ca12",
+          "apps/dx/dx_layer3/cross_field/seda_services.py:85"
+        ],
+        [
+          599.622,
+          "9cccf268b53bcfa0",
+          "apps/dx/dx_layer3/cross_field/seda_services.py:85"
+        ],
+        [
+          587.933,
+          "14d5a1e67c85bf86",
+          "apps/dx/dx_layer3/cross_field/seg_services.py:680"
+        ],
+        [
+          541.573,
+          "a88221820fb01cd0",
+          "apps/dx/dx_layer3/dashboard/api.py:707"
+        ],
+        [
+          502.544,
+          "fafe61000b8f3799",
+          "apps/dx/dx_layer3/dashboard/services.py:445"
+        ]
+      ],
+      "response_keys": [
+        "timestamp",
+        "date",
+        "layer",
+        "name",
+        "product_line",
+        "checks",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 30,
+      "nested_status_counts": {
+        "WARNING": 12,
+        "OK": 18,
+        "REVIEW_NEEDED": 1
+      }
+    },
+    {
+      "scope": "l3:category",
+      "visit": "first",
+      "path": "/dx/layer3/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "section": "category_spec"
+      },
+      "status": 200,
+      "request_ms": 2819.669,
+      "bytes": 563,
+      "query_count": 6,
+      "sql_ms": 2545.529,
+      "top20": [
+        [
+          1493.787,
+          "d937b711e84bca28",
+          "apps/dx/dx_layer3/dashboard/services.py:364"
+        ],
+        [
+          412.763,
+          "69a2c8df2a78ef0f",
+          "apps/dx/dx_layer3/dashboard/services.py:349"
+        ],
+        [
+          396.38,
+          "61b2a6d3e736f0ee",
+          "apps/dx/dx_layer3/dashboard/services.py:364"
+        ],
+        [
+          219.389,
+          "69a2c8df2a78ef0f",
+          "apps/dx/dx_layer3/dashboard/services.py:349"
+        ],
+        [
+          12.152,
+          "2448779e149a3d8c",
+          "apps/dx/dx_layer3/dashboard/services.py:222"
+        ],
+        [
+          11.057,
+          "bc2e7f45db590b37",
+          "apps/dx/dx_layer3/dashboard/services.py:186"
+        ]
+      ],
+      "response_keys": [
+        "timestamp",
+        "date",
+        "layer",
+        "name",
+        "product_line",
+        "checks",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 1,
+      "nested_status_counts": {
+        "OK": 2
+      }
+    },
+    {
+      "scope": "l3:category",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer3/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "section": "category_spec"
+      },
+      "status": 200,
+      "request_ms": 7.046,
+      "bytes": 563,
+      "query_count": 0,
+      "sql_ms": 0.0,
+      "top20": [],
+      "response_keys": [
+        "timestamp",
+        "date",
+        "layer",
+        "name",
+        "product_line",
+        "checks",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 1,
+      "nested_status_counts": {
+        "OK": 2
+      }
+    },
+    {
+      "scope": "l3:category",
+      "visit": "refresh",
+      "path": "/dx/layer3/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "section": "category_spec",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 4859.815,
+      "bytes": 563,
+      "query_count": 6,
+      "sql_ms": 4465.267,
+      "top20": [
+        [
+          2406.356,
+          "d937b711e84bca28",
+          "apps/dx/dx_layer3/dashboard/services.py:364"
+        ],
+        [
+          782.826,
+          "69a2c8df2a78ef0f",
+          "apps/dx/dx_layer3/dashboard/services.py:349"
+        ],
+        [
+          630.823,
+          "69a2c8df2a78ef0f",
+          "apps/dx/dx_layer3/dashboard/services.py:349"
+        ],
+        [
+          608.793,
+          "61b2a6d3e736f0ee",
+          "apps/dx/dx_layer3/dashboard/services.py:364"
+        ],
+        [
+          29.017,
+          "bc2e7f45db590b37",
+          "apps/dx/dx_layer3/dashboard/services.py:186"
+        ],
+        [
+          7.453,
+          "2448779e149a3d8c",
+          "apps/dx/dx_layer3/dashboard/services.py:222"
+        ]
+      ],
+      "response_keys": [
+        "timestamp",
+        "date",
+        "layer",
+        "name",
+        "product_line",
+        "checks",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 1,
+      "nested_status_counts": {
+        "OK": 2
+      }
+    },
+    {
+      "scope": "l3:offer",
+      "visit": "first",
+      "path": "/dx/layer3/api/field-missing-detail-by-field/",
+      "query": {
+        "date": "2026-12-02",
+        "product_line": "tv",
+        "retailer": "Bestbuy",
+        "field": "offer"
+      },
+      "status": 200,
+      "request_ms": 1126.209,
+      "bytes": 358993,
+      "query_count": 6,
+      "sql_ms": 661.251,
+      "top20": [
+        [
+          565.627,
+          "c536855b9a7a70ff",
+          "apps/dx/dx_layer3/field_missing/services.py:572"
+        ],
+        [
+          49.502,
+          "f947f327dd3ac8de",
+          "apps/dx/dx_layer3/field_missing/services.py:610"
+        ],
+        [
+          18.202,
+          "10bce5fd99af76d0",
+          "apps/common/retail_columns.py:333"
+        ],
+        [
+          11.234,
+          "d245edec2e4ef65e",
+          "apps/common/retail_columns.py:247"
+        ],
+        [
+          9.542,
+          "42d2dab6bbd58105",
+          "apps/common/retail_columns.py:377"
+        ],
+        [
+          7.143,
+          "d1f8c824bf388368",
+          "apps/dx/dx_layer3/field_missing/services.py:638"
+        ]
+      ],
+      "response_keys": [
+        "status",
+        "date",
+        "prev_dates",
+        "product_line",
+        "retailer",
+        "field",
+        "columns",
+        "display_fields",
+        "total_rows",
+        "missing_item_count",
+        "today_null_count",
+        "data",
+        "table_name",
+        "editable_columns",
+        "normal_reviews",
+        "default_columns",
+        "inspection_date",
+        "source_date",
+        "offset_days"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "success": 1
+      }
+    },
+    {
+      "scope": "l3:offer",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer3/api/field-missing-detail-by-field/",
+      "query": {
+        "date": "2026-12-02",
+        "product_line": "tv",
+        "retailer": "Bestbuy",
+        "field": "offer"
+      },
+      "status": 200,
+      "request_ms": 807.55,
+      "bytes": 358993,
+      "query_count": 5,
+      "sql_ms": 531.293,
+      "top20": [
+        [
+          451.776,
+          "c536855b9a7a70ff",
+          "apps/dx/dx_layer3/field_missing/services.py:572"
+        ],
+        [
+          36.584,
+          "f947f327dd3ac8de",
+          "apps/dx/dx_layer3/field_missing/services.py:610"
+        ],
+        [
+          21.682,
+          "d245edec2e4ef65e",
+          "apps/common/retail_columns.py:247"
+        ],
+        [
+          13.389,
+          "10bce5fd99af76d0",
+          "apps/common/retail_columns.py:333"
+        ],
+        [
+          7.862,
+          "d1f8c824bf388368",
+          "apps/dx/dx_layer3/field_missing/services.py:638"
+        ]
+      ],
+      "response_keys": [
+        "status",
+        "date",
+        "prev_dates",
+        "product_line",
+        "retailer",
+        "field",
+        "columns",
+        "display_fields",
+        "total_rows",
+        "missing_item_count",
+        "today_null_count",
+        "data",
+        "table_name",
+        "editable_columns",
+        "normal_reviews",
+        "default_columns",
+        "inspection_date",
+        "source_date",
+        "offset_days"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "success": 1
+      }
+    },
+    {
+      "scope": "l3:offer",
+      "visit": "refresh",
+      "path": "/dx/layer3/api/field-missing-detail-by-field/",
+      "query": {
+        "date": "2026-12-02",
+        "product_line": "tv",
+        "retailer": "Bestbuy",
+        "field": "offer",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 1042.389,
+      "bytes": 358993,
+      "query_count": 5,
+      "sql_ms": 753.494,
+      "top20": [
+        [
+          661.634,
+          "c536855b9a7a70ff",
+          "apps/dx/dx_layer3/field_missing/services.py:572"
+        ],
+        [
+          50.225,
+          "f947f327dd3ac8de",
+          "apps/dx/dx_layer3/field_missing/services.py:610"
+        ],
+        [
+          16.507,
+          "d1f8c824bf388368",
+          "apps/dx/dx_layer3/field_missing/services.py:638"
+        ],
+        [
+          14.942,
+          "d245edec2e4ef65e",
+          "apps/common/retail_columns.py:247"
+        ],
+        [
+          10.185,
+          "10bce5fd99af76d0",
+          "apps/common/retail_columns.py:333"
+        ]
+      ],
+      "response_keys": [
+        "status",
+        "date",
+        "prev_dates",
+        "product_line",
+        "retailer",
+        "field",
+        "columns",
+        "display_fields",
+        "total_rows",
+        "missing_item_count",
+        "today_null_count",
+        "data",
+        "table_name",
+        "editable_columns",
+        "normal_reviews",
+        "default_columns",
+        "inspection_date",
+        "source_date",
+        "offset_days"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "success": 1
+      }
+    }
+  ]
+}

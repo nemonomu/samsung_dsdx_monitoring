@@ -1,0 +1,17 @@
+{
+  "mode": "node vm / fake DOM; no DB or network",
+  "results": [
+    {
+      "name": "test_sidebar_partial.cjs",
+      "passed": true
+    },
+    {
+      "name": "test_combined.cjs",
+      "passed": true
+    },
+    {
+      "name": "test_timeseries_patch.cjs",
+      "passed": true
+    }
+  ]
+}

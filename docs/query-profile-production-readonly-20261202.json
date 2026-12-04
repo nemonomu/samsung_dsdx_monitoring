@@ -1,0 +1,2360 @@
+{
+  "kind": "local Django Client requests using production PostgreSQL data; guarded readonly",
+  "inspection_date": "2026-12-02",
+  "code_revision": "3956eaf with local query profiling, L2 context propagation and pre-existing L3 SEM display change",
+  "conditions": "DEBUG=False; credentials through existing local_readonly guard; read-only verified for every connection; SELECT/WITH and narrowly allowed transaction controls only; no format-validation request; local isolated cache and sqlite; request time excludes browser rendering",
+  "results": [
+    {
+      "case": "l2_null",
+      "phase": "cold",
+      "route": "/dx/layer2/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "null_validation"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_issues": 1087,
+          "null_issues": 1087,
+          "format_issues": 0,
+          "duplicate_issues": 0,
+          "overall_status": "CRITICAL"
+        },
+        "validation_types_length": 1
+      },
+      "request_ms": 33772.533,
+      "query_count": 237,
+      "query_total_ms": 30565.976,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 2,
+      "transaction_control_ms": 15.296,
+      "top20": [
+        {
+          "elapsed_ms": 2424.6,
+          "sql_sha256_prefix": "595192ff3cd0f656",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 2062.964,
+          "sql_sha256_prefix": "f4d169c9334e1f4c",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1124.817,
+          "sql_sha256_prefix": "4f04198c1f3be7fb",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1034.353,
+          "sql_sha256_prefix": "41ab9d36679a5a5c",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 971.477,
+          "sql_sha256_prefix": "bd06d3ac110f586a",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 969.056,
+          "sql_sha256_prefix": "ed4f8a618c9e0dea",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 816.069,
+          "sql_sha256_prefix": "ed4f8a618c9e0dea",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 809.201,
+          "sql_sha256_prefix": "5c609ad82b7f7da3",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 803.484,
+          "sql_sha256_prefix": "bd06d3ac110f586a",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 755.767,
+          "sql_sha256_prefix": "4f04198c1f3be7fb",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 605.005,
+          "sql_sha256_prefix": "ae3b5d5b4eaf4dcc",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 522.109,
+          "sql_sha256_prefix": "14032f8497c0810f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 501.791,
+          "sql_sha256_prefix": "487e4aee7d1c5a23",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 452.526,
+          "sql_sha256_prefix": "2785617e4cffc79c",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 396.568,
+          "sql_sha256_prefix": "487e4aee7d1c5a23",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 390.895,
+          "sql_sha256_prefix": "14032f8497c0810f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 389.562,
+          "sql_sha256_prefix": "ac39c5c3147ad3c2",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 355.666,
+          "sql_sha256_prefix": "ad21f5eeaadb2b13",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 338.531,
+          "sql_sha256_prefix": "45323ce12a323582",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 325.447,
+          "sql_sha256_prefix": "30c69670b1a5fcae",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "empty local response cache",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l2_null",
+      "phase": "warm",
+      "route": "/dx/layer2/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "null_validation"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_issues": 1087,
+          "null_issues": 1087,
+          "format_issues": 0,
+          "duplicate_issues": 0,
+          "overall_status": "CRITICAL"
+        },
+        "validation_types_length": 1
+      },
+      "request_ms": 9.991,
+      "query_count": 0,
+      "query_total_ms": 0.0,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [],
+      "cache_condition": "local response cache hit if query_count=0",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l2_null",
+      "phase": "refresh",
+      "route": "/dx/layer2/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "null_validation",
+        "refresh": "1"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_issues": 1087,
+          "null_issues": 1087,
+          "format_issues": 0,
+          "duplicate_issues": 0,
+          "overall_status": "CRITICAL"
+        },
+        "validation_types_length": 1
+      },
+      "request_ms": 26887.359,
+      "query_count": 235,
+      "query_total_ms": 25588.152,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 2,
+      "transaction_control_ms": 54.83,
+      "top20": [
+        {
+          "elapsed_ms": 955.827,
+          "sql_sha256_prefix": "797607ac74e877ba",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 945.273,
+          "sql_sha256_prefix": "41ab9d36679a5a5c",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 945.094,
+          "sql_sha256_prefix": "bd06d3ac110f586a",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 909.878,
+          "sql_sha256_prefix": "5c609ad82b7f7da3",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 909.121,
+          "sql_sha256_prefix": "ed4f8a618c9e0dea",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 854.429,
+          "sql_sha256_prefix": "ed4f8a618c9e0dea",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 830.908,
+          "sql_sha256_prefix": "4f04198c1f3be7fb",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 826.882,
+          "sql_sha256_prefix": "4f04198c1f3be7fb",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 811.255,
+          "sql_sha256_prefix": "bd06d3ac110f586a",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 699.196,
+          "sql_sha256_prefix": "f4d169c9334e1f4c",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 499.868,
+          "sql_sha256_prefix": "595192ff3cd0f656",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 438.993,
+          "sql_sha256_prefix": "d424eb41b7ed1ecd",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 425.825,
+          "sql_sha256_prefix": "ad21f5eeaadb2b13",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 424.279,
+          "sql_sha256_prefix": "756afa9e7bc8b602",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 412.077,
+          "sql_sha256_prefix": "ac39c5c3147ad3c2",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 372.89,
+          "sql_sha256_prefix": "14032f8497c0810f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 370.389,
+          "sql_sha256_prefix": "f20a84220c3f51a8",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 337.442,
+          "sql_sha256_prefix": "6506ddcd26ebfc12",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 328.689,
+          "sql_sha256_prefix": "6506ddcd26ebfc12",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 282.87,
+          "sql_sha256_prefix": "08cde4cd4aaff34f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "refresh parameter; local response cache bypass",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l2_duplicate",
+      "phase": "cold",
+      "route": "/dx/layer2/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "anomaly_validation"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_issues": 0,
+          "null_issues": 0,
+          "format_issues": 0,
+          "duplicate_issues": 0,
+          "overall_status": "OK"
+        },
+        "validation_types_length": 1
+      },
+      "request_ms": 20983.555,
+      "query_count": 88,
+      "query_total_ms": 20509.887,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 6,
+      "transaction_control_ms": 39.872,
+      "top20": [
+        {
+          "elapsed_ms": 1351.769,
+          "sql_sha256_prefix": "0b5706c85dad5bd4",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1207.176,
+          "sql_sha256_prefix": "c77d27fc816165ff",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1164.02,
+          "sql_sha256_prefix": "24676f14d8d14db4",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1057.226,
+          "sql_sha256_prefix": "b279507800fe4c26",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 879.413,
+          "sql_sha256_prefix": "b279507800fe4c26",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 866.835,
+          "sql_sha256_prefix": "d0d8ce5fa6abfa79",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 799.081,
+          "sql_sha256_prefix": "0130f3e93ba67e18",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 704.049,
+          "sql_sha256_prefix": "1fbbe99d909dcc34",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 560.34,
+          "sql_sha256_prefix": "b1e95bd272b55e49",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 554.222,
+          "sql_sha256_prefix": "1fbbe99d909dcc34",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 496.344,
+          "sql_sha256_prefix": "5cea521fcf2938b5",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 491.943,
+          "sql_sha256_prefix": "d0d8ce5fa6abfa79",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 456.603,
+          "sql_sha256_prefix": "320020136ec31cb4",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 428.755,
+          "sql_sha256_prefix": "bc636bdc57901089",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 419.215,
+          "sql_sha256_prefix": "320020136ec31cb4",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 398.215,
+          "sql_sha256_prefix": "45323ce12a323582",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 341.813,
+          "sql_sha256_prefix": "8beeccdbad2b98b8",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 316.778,
+          "sql_sha256_prefix": "16991fd013b45867",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 314.598,
+          "sql_sha256_prefix": "c4031b293b2a0eaa",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 305.469,
+          "sql_sha256_prefix": "5cea521fcf2938b5",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "empty local response cache",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l2_duplicate",
+      "phase": "warm",
+      "route": "/dx/layer2/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "anomaly_validation"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_issues": 0,
+          "null_issues": 0,
+          "format_issues": 0,
+          "duplicate_issues": 0,
+          "overall_status": "OK"
+        },
+        "validation_types_length": 1
+      },
+      "request_ms": 6.988,
+      "query_count": 0,
+      "query_total_ms": 0.0,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [],
+      "cache_condition": "local response cache hit if query_count=0",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l2_duplicate",
+      "phase": "refresh",
+      "route": "/dx/layer2/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "anomaly_validation",
+        "refresh": "1"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_issues": 0,
+          "null_issues": 0,
+          "format_issues": 0,
+          "duplicate_issues": 0,
+          "overall_status": "OK"
+        },
+        "validation_types_length": 1
+      },
+      "request_ms": 17005.569,
+      "query_count": 89,
+      "query_total_ms": 16352.648,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 6,
+      "transaction_control_ms": 24.022,
+      "top20": [
+        {
+          "elapsed_ms": 1147.068,
+          "sql_sha256_prefix": "24676f14d8d14db4",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 874.817,
+          "sql_sha256_prefix": "320020136ec31cb4",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 810.002,
+          "sql_sha256_prefix": "1fbbe99d909dcc34",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 764.342,
+          "sql_sha256_prefix": "b279507800fe4c26",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 619.216,
+          "sql_sha256_prefix": "1fbbe99d909dcc34",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 589.539,
+          "sql_sha256_prefix": "c77d27fc816165ff",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 583.676,
+          "sql_sha256_prefix": "b279507800fe4c26",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 515.428,
+          "sql_sha256_prefix": "0b5706c85dad5bd4",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 500.55,
+          "sql_sha256_prefix": "d0d8ce5fa6abfa79",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 482.943,
+          "sql_sha256_prefix": "b1e95bd272b55e49",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 480.971,
+          "sql_sha256_prefix": "320020136ec31cb4",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 443.869,
+          "sql_sha256_prefix": "0130f3e93ba67e18",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 419.635,
+          "sql_sha256_prefix": "d0d8ce5fa6abfa79",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 365.272,
+          "sql_sha256_prefix": "756afa9e7bc8b602",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 311.8,
+          "sql_sha256_prefix": "5cea521fcf2938b5",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 283.075,
+          "sql_sha256_prefix": "5cea521fcf2938b5",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 279.698,
+          "sql_sha256_prefix": "8beeccdbad2b98b8",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 265.85,
+          "sql_sha256_prefix": "2e5d26dfdd8f96f3",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 262.475,
+          "sql_sha256_prefix": "14032f8497c0810f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 248.544,
+          "sql_sha256_prefix": "08cde4cd4aaff34f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "refresh parameter; local response cache bypass",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_field_missing_amazon_tv",
+      "phase": "cold",
+      "route": "/dx/layer3/api/field-missing/",
+      "parameters": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "retailer": "Amazon"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-01",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "summary": {
+          "total_missing_cases": 1042,
+          "fields_with_issues": 8,
+          "status": "CRITICAL"
+        },
+        "missing_fields_length": 8
+      },
+      "request_ms": 2526.794,
+      "query_count": 12,
+      "query_total_ms": 2419.351,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 1309.835,
+          "sql_sha256_prefix": "4e234192943d8285",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 278.551,
+          "sql_sha256_prefix": "9adeb4ad0b0717a9",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 200.767,
+          "sql_sha256_prefix": "6f46d33508edcf23",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 117.211,
+          "sql_sha256_prefix": "bd5bfb553ec74985",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 111.833,
+          "sql_sha256_prefix": "05983f771da4a19e",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 111.311,
+          "sql_sha256_prefix": "ff4e02e15b52f4c8",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 105.805,
+          "sql_sha256_prefix": "ca78c9140964d3b1",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 92.648,
+          "sql_sha256_prefix": "7c34c675c6867793",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 26.894,
+          "sql_sha256_prefix": "467278324a95431b",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 23.648,
+          "sql_sha256_prefix": "26c0d0b4f99a2f30",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 21.65,
+          "sql_sha256_prefix": "0e8a9a848f4f6217",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 19.199,
+          "sql_sha256_prefix": "42d2dab6bbd58105",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "first request; process and database cache not reset",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_field_missing_amazon_tv",
+      "phase": "warm",
+      "route": "/dx/layer3/api/field-missing/",
+      "parameters": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "retailer": "Amazon"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-01",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "summary": {
+          "total_missing_cases": 1042,
+          "fields_with_issues": 8,
+          "status": "CRITICAL"
+        },
+        "missing_fields_length": 8
+      },
+      "request_ms": 2352.261,
+      "query_count": 11,
+      "query_total_ms": 2246.088,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 1088.936,
+          "sql_sha256_prefix": "4e234192943d8285",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 186.709,
+          "sql_sha256_prefix": "bd5bfb553ec74985",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 173.263,
+          "sql_sha256_prefix": "ca78c9140964d3b1",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 168.901,
+          "sql_sha256_prefix": "6f46d33508edcf23",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 156.096,
+          "sql_sha256_prefix": "7c34c675c6867793",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 147.311,
+          "sql_sha256_prefix": "ff4e02e15b52f4c8",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 97.928,
+          "sql_sha256_prefix": "9adeb4ad0b0717a9",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 83.993,
+          "sql_sha256_prefix": "0e8a9a848f4f6217",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 62.199,
+          "sql_sha256_prefix": "05983f771da4a19e",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 61.111,
+          "sql_sha256_prefix": "26c0d0b4f99a2f30",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 19.641,
+          "sql_sha256_prefix": "467278324a95431b",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "repeat request; response cache not applied",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_field_missing_amazon_tv",
+      "phase": "refresh",
+      "route": "/dx/layer3/api/field-missing/",
+      "parameters": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "retailer": "Amazon",
+        "refresh": "1"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-01",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "summary": {
+          "total_missing_cases": 1042,
+          "fields_with_issues": 8,
+          "status": "CRITICAL"
+        },
+        "missing_fields_length": 8
+      },
+      "request_ms": 2427.577,
+      "query_count": 11,
+      "query_total_ms": 2318.253,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 913.991,
+          "sql_sha256_prefix": "4e234192943d8285",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 323.013,
+          "sql_sha256_prefix": "ca78c9140964d3b1",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 238.916,
+          "sql_sha256_prefix": "bd5bfb553ec74985",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 201.681,
+          "sql_sha256_prefix": "6f46d33508edcf23",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 180.845,
+          "sql_sha256_prefix": "05983f771da4a19e",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 177.885,
+          "sql_sha256_prefix": "7c34c675c6867793",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 116.588,
+          "sql_sha256_prefix": "9adeb4ad0b0717a9",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 69.989,
+          "sql_sha256_prefix": "26c0d0b4f99a2f30",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 49.497,
+          "sql_sha256_prefix": "ff4e02e15b52f4c8",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 35.447,
+          "sql_sha256_prefix": "0e8a9a848f4f6217",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 10.401,
+          "sql_sha256_prefix": "467278324a95431b",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "repeat with refresh parameter; endpoint does not implement response caching",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_cross_dashboard",
+      "phase": "cold",
+      "route": "/dx/layer3/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "cross_field"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_checked": 17946,
+          "passed": 17671,
+          "failed": 30,
+          "review_needed": 245,
+          "pass_rate": 98.47,
+          "status": "WARNING"
+        },
+        "checks_length": 30
+      },
+      "request_ms": 40014.417,
+      "query_count": 169,
+      "query_total_ms": 38034.472,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 20,
+      "transaction_control_ms": 139.222,
+      "top20": [
+        {
+          "elapsed_ms": 3732.155,
+          "sql_sha256_prefix": "e731def932577e35",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 2106.224,
+          "sql_sha256_prefix": "a933ad5628d5bbc0",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1929.94,
+          "sql_sha256_prefix": "e730c4841f2cda5d",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1886.227,
+          "sql_sha256_prefix": "f95754ace7642ec8",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1788.09,
+          "sql_sha256_prefix": "492ac4ff0b557e78",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1374.068,
+          "sql_sha256_prefix": "218d665a83e3435f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1362.958,
+          "sql_sha256_prefix": "4b328a6c41c2944f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1209.544,
+          "sql_sha256_prefix": "73a8703da1591a64",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1191.718,
+          "sql_sha256_prefix": "a88221820fb01cd0",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1109.711,
+          "sql_sha256_prefix": "e9c96d8578e3c8bc",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1027.989,
+          "sql_sha256_prefix": "69207ad654d3ca12",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 950.929,
+          "sql_sha256_prefix": "d772ac438ba1ab54",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 889.549,
+          "sql_sha256_prefix": "e5a4cd80fdef7e7e",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 850.536,
+          "sql_sha256_prefix": "874f4dc6aa560feb",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 790.832,
+          "sql_sha256_prefix": "388827dc01c056a7",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 747.748,
+          "sql_sha256_prefix": "6290b9b323bb6210",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 728.846,
+          "sql_sha256_prefix": "d11601c73b5b93bf",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 674.466,
+          "sql_sha256_prefix": "625b5d74682d2504",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 667.269,
+          "sql_sha256_prefix": "047241e6154148d3",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 655.524,
+          "sql_sha256_prefix": "c80633fcd0b6d5a6",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "empty local response cache",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_cross_dashboard",
+      "phase": "warm",
+      "route": "/dx/layer3/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "cross_field"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_checked": 17946,
+          "passed": 17671,
+          "failed": 30,
+          "review_needed": 245,
+          "pass_rate": 98.47,
+          "status": "WARNING"
+        },
+        "checks_length": 30
+      },
+      "request_ms": 9.037,
+      "query_count": 0,
+      "query_total_ms": 0.0,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [],
+      "cache_condition": "local response cache hit if query_count=0",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_cross_dashboard",
+      "phase": "refresh",
+      "route": "/dx/layer3/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "cross_field",
+        "refresh": "1"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_checked": 17946,
+          "passed": 17671,
+          "failed": 30,
+          "review_needed": 245,
+          "pass_rate": 98.47,
+          "status": "WARNING"
+        },
+        "checks_length": 30
+      },
+      "request_ms": 41433.676,
+      "query_count": 170,
+      "query_total_ms": 39475.605,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 20,
+      "transaction_control_ms": 115.942,
+      "top20": [
+        {
+          "elapsed_ms": 3391.537,
+          "sql_sha256_prefix": "a933ad5628d5bbc0",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1931.206,
+          "sql_sha256_prefix": "f95754ace7642ec8",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1844.219,
+          "sql_sha256_prefix": "a88221820fb01cd0",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1795.65,
+          "sql_sha256_prefix": "e9c96d8578e3c8bc",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1732.949,
+          "sql_sha256_prefix": "4b328a6c41c2944f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1695.265,
+          "sql_sha256_prefix": "492ac4ff0b557e78",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1640.125,
+          "sql_sha256_prefix": "e730c4841f2cda5d",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1602.815,
+          "sql_sha256_prefix": "73a8703da1591a64",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1506.251,
+          "sql_sha256_prefix": "e731def932577e35",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1420.095,
+          "sql_sha256_prefix": "218d665a83e3435f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1270.33,
+          "sql_sha256_prefix": "874f4dc6aa560feb",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1105.973,
+          "sql_sha256_prefix": "d772ac438ba1ab54",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1006.32,
+          "sql_sha256_prefix": "fbea3db384550ea8",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 986.828,
+          "sql_sha256_prefix": "a8b3add4bd125a11",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 915.08,
+          "sql_sha256_prefix": "9cccf268b53bcfa0",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 763.465,
+          "sql_sha256_prefix": "388827dc01c056a7",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 740.121,
+          "sql_sha256_prefix": "fafe61000b8f3799",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 698.686,
+          "sql_sha256_prefix": "69207ad654d3ca12",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 680.436,
+          "sql_sha256_prefix": "6d2248c6f96dfa88",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 674.171,
+          "sql_sha256_prefix": "4e1199829d8cce9b",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "refresh parameter; local response cache bypass",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_category_dashboard",
+      "phase": "cold",
+      "route": "/dx/layer3/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "category_spec"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_checked": 1892,
+          "passed": 1892,
+          "failed": 0,
+          "review_needed": 0,
+          "pass_rate": 100.0,
+          "status": "OK"
+        },
+        "checks_length": 1
+      },
+      "request_ms": 5290.663,
+      "query_count": 6,
+      "query_total_ms": 4905.423,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 2319.432,
+          "sql_sha256_prefix": "d937b711e84bca28",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 897.367,
+          "sql_sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 843.805,
+          "sql_sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 829.129,
+          "sql_sha256_prefix": "61b2a6d3e736f0ee",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 10.449,
+          "sql_sha256_prefix": "bc2e7f45db590b37",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 5.241,
+          "sql_sha256_prefix": "2448779e149a3d8c",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "empty local response cache",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_category_dashboard",
+      "phase": "warm",
+      "route": "/dx/layer3/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "category_spec"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_checked": 1892,
+          "passed": 1892,
+          "failed": 0,
+          "review_needed": 0,
+          "pass_rate": 100.0,
+          "status": "OK"
+        },
+        "checks_length": 1
+      },
+      "request_ms": 11.283,
+      "query_count": 0,
+      "query_total_ms": 0.0,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [],
+      "cache_condition": "local response cache hit if query_count=0",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_category_dashboard",
+      "phase": "refresh",
+      "route": "/dx/layer3/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "category_spec",
+        "refresh": "1"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_checked": 1892,
+          "passed": 1892,
+          "failed": 0,
+          "review_needed": 0,
+          "pass_rate": 100.0,
+          "status": "OK"
+        },
+        "checks_length": 1
+      },
+      "request_ms": 6391.241,
+      "query_count": 6,
+      "query_total_ms": 5984.191,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 3026.267,
+          "sql_sha256_prefix": "d937b711e84bca28",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1141.422,
+          "sql_sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1073.528,
+          "sql_sha256_prefix": "61b2a6d3e736f0ee",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 717.818,
+          "sql_sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 16.891,
+          "sql_sha256_prefix": "bc2e7f45db590b37",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 8.264,
+          "sql_sha256_prefix": "2448779e149a3d8c",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "refresh parameter; local response cache bypass",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l2_null_detail_tv_amazon_sku",
+      "phase": "cold",
+      "route": "/dx/layer2/api/null-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "table": "tv_retail",
+        "retailer": "Amazon",
+        "column": "sku"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "results_length": 0
+      },
+      "request_ms": 327.343,
+      "query_count": 1,
+      "query_total_ms": 70.823,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 70.823,
+          "sql_sha256_prefix": "71ba34f3e09c43ae",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "first request; process and database cache not reset",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l2_null_detail_tv_amazon_sku",
+      "phase": "warm",
+      "route": "/dx/layer2/api/null-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "table": "tv_retail",
+        "retailer": "Amazon",
+        "column": "sku"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "results_length": 0
+      },
+      "request_ms": 98.686,
+      "query_count": 0,
+      "query_total_ms": 0.0,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [],
+      "cache_condition": "repeat request; response cache not applied",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l2_null_detail_tv_amazon_sku",
+      "phase": "refresh",
+      "route": "/dx/layer2/api/null-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "table": "tv_retail",
+        "retailer": "Amazon",
+        "column": "sku",
+        "refresh": "1"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "results_length": 0
+      },
+      "request_ms": 116.387,
+      "query_count": 0,
+      "query_total_ms": 0.0,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [],
+      "cache_condition": "repeat with refresh parameter; endpoint does not implement response caching",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_field_missing_detail_tv_amazon_sku",
+      "phase": "cold",
+      "route": "/dx/layer3/api/field-missing-detail-by-field/",
+      "parameters": {
+        "date": "2026-12-02",
+        "product_line": "tv",
+        "retailer": "Amazon",
+        "field": "sku"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "status": "error"
+      },
+      "request_ms": 113.288,
+      "query_count": 1,
+      "query_total_ms": 9.773,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 9.773,
+          "sql_sha256_prefix": "10bce5fd99af76d0",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "first request; process and database cache not reset",
+      "result_class": "error"
+    },
+    {
+      "case": "l3_field_missing_detail_tv_amazon_sku",
+      "phase": "warm",
+      "route": "/dx/layer3/api/field-missing-detail-by-field/",
+      "parameters": {
+        "date": "2026-12-02",
+        "product_line": "tv",
+        "retailer": "Amazon",
+        "field": "sku"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "status": "error"
+      },
+      "request_ms": 112.619,
+      "query_count": 1,
+      "query_total_ms": 10.266,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 10.266,
+          "sql_sha256_prefix": "10bce5fd99af76d0",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "repeat request; response cache not applied",
+      "result_class": "error"
+    },
+    {
+      "case": "l3_field_missing_detail_tv_amazon_sku",
+      "phase": "refresh",
+      "route": "/dx/layer3/api/field-missing-detail-by-field/",
+      "parameters": {
+        "date": "2026-12-02",
+        "product_line": "tv",
+        "retailer": "Amazon",
+        "field": "sku",
+        "refresh": "1"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "status": "error"
+      },
+      "request_ms": 150.809,
+      "query_count": 1,
+      "query_total_ms": 31.002,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 31.002,
+          "sql_sha256_prefix": "10bce5fd99af76d0",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "repeat with refresh parameter; endpoint does not implement response caching",
+      "result_class": "error"
+    },
+    {
+      "case": "l3_cross_detail_seg_tv",
+      "phase": "cold",
+      "route": "/dx/layer3/api/cross-field-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "type": "seg_tv"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "source_date": "2026-12-02",
+        "inspection_date": "2026-12-02",
+        "total_checked": 1237,
+        "total_anomalies": 2,
+        "rule_summary_length": 14
+      },
+      "request_ms": 4501.335,
+      "query_count": 7,
+      "query_total_ms": 4226.258,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 2860.215,
+          "sql_sha256_prefix": "f95754ace7642ec8",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1034.145,
+          "sql_sha256_prefix": "6290b9b323bb6210",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 293.081,
+          "sql_sha256_prefix": "79b32a1905dd575d",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 13.966,
+          "sql_sha256_prefix": "1e2695c79dfddeba",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 13.371,
+          "sql_sha256_prefix": "4df11de444d9568a",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 6.545,
+          "sql_sha256_prefix": "ff567417ae885ba4",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 4.935,
+          "sql_sha256_prefix": "5a368178ce6b4b76",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "first request; process and database cache not reset",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_cross_detail_seg_tv",
+      "phase": "warm",
+      "route": "/dx/layer3/api/cross-field-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "type": "seg_tv"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "source_date": "2026-12-02",
+        "inspection_date": "2026-12-02",
+        "total_checked": 1237,
+        "total_anomalies": 2,
+        "rule_summary_length": 14
+      },
+      "request_ms": 3611.791,
+      "query_count": 7,
+      "query_total_ms": 3339.796,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 1886.092,
+          "sql_sha256_prefix": "f95754ace7642ec8",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1158.776,
+          "sql_sha256_prefix": "6290b9b323bb6210",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 250.143,
+          "sql_sha256_prefix": "79b32a1905dd575d",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 17.795,
+          "sql_sha256_prefix": "4df11de444d9568a",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 14.019,
+          "sql_sha256_prefix": "ff567417ae885ba4",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 8.177,
+          "sql_sha256_prefix": "1e2695c79dfddeba",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 4.794,
+          "sql_sha256_prefix": "5a368178ce6b4b76",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "repeat request; response cache not applied",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_cross_detail_seg_tv",
+      "phase": "refresh",
+      "route": "/dx/layer3/api/cross-field-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "type": "seg_tv",
+        "refresh": "1"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "source_date": "2026-12-02",
+        "inspection_date": "2026-12-02",
+        "total_checked": 1237,
+        "total_anomalies": 2,
+        "rule_summary_length": 14
+      },
+      "request_ms": 2928.999,
+      "query_count": 7,
+      "query_total_ms": 2656.045,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 1787.547,
+          "sql_sha256_prefix": "f95754ace7642ec8",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 572.078,
+          "sql_sha256_prefix": "6290b9b323bb6210",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 252.338,
+          "sql_sha256_prefix": "79b32a1905dd575d",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 14.999,
+          "sql_sha256_prefix": "ff567417ae885ba4",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 12.484,
+          "sql_sha256_prefix": "4df11de444d9568a",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 8.431,
+          "sql_sha256_prefix": "5a368178ce6b4b76",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 8.168,
+          "sql_sha256_prefix": "1e2695c79dfddeba",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "repeat with refresh parameter; endpoint does not implement response caching",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_category_detail_tv",
+      "phase": "cold",
+      "route": "/dx/layer3/api/category-spec-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "mode": "summary"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "total_checked": 1892,
+        "total_anomalies": 0,
+        "rule_summary_length": 2
+      },
+      "request_ms": 5678.553,
+      "query_count": 6,
+      "query_total_ms": 5411.745,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 2710.862,
+          "sql_sha256_prefix": "d937b711e84bca28",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1118.684,
+          "sql_sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 889.268,
+          "sql_sha256_prefix": "61b2a6d3e736f0ee",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 660.615,
+          "sql_sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 18.05,
+          "sql_sha256_prefix": "2448779e149a3d8c",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 14.266,
+          "sql_sha256_prefix": "bc2e7f45db590b37",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "first request; process and database cache not reset",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_category_detail_tv",
+      "phase": "warm",
+      "route": "/dx/layer3/api/category-spec-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "mode": "summary"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "total_checked": 1892,
+        "total_anomalies": 0,
+        "rule_summary_length": 2
+      },
+      "request_ms": 5787.339,
+      "query_count": 6,
+      "query_total_ms": 5496.237,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 2690.046,
+          "sql_sha256_prefix": "d937b711e84bca28",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1151.293,
+          "sql_sha256_prefix": "61b2a6d3e736f0ee",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 850.968,
+          "sql_sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 774.282,
+          "sql_sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 22.082,
+          "sql_sha256_prefix": "bc2e7f45db590b37",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 7.565,
+          "sql_sha256_prefix": "2448779e149a3d8c",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "repeat request; response cache not applied",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_category_detail_tv",
+      "phase": "refresh",
+      "route": "/dx/layer3/api/category-spec-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "mode": "summary",
+        "refresh": "1"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "total_checked": 1892,
+        "total_anomalies": 0,
+        "rule_summary_length": 2
+      },
+      "request_ms": 6805.102,
+      "query_count": 6,
+      "query_total_ms": 6507.362,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 3302.575,
+          "sql_sha256_prefix": "d937b711e84bca28",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1084.591,
+          "sql_sha256_prefix": "61b2a6d3e736f0ee",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1074.206,
+          "sql_sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 1028.682,
+          "sql_sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 10.273,
+          "sql_sha256_prefix": "bc2e7f45db590b37",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 7.033,
+          "sql_sha256_prefix": "2448779e149a3d8c",
+          "callsite": "dx-l23-profile-20261202.py:33"
+        }
+      ],
+      "cache_condition": "repeat with refresh parameter; endpoint does not implement response caching",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l2_null_detail_tv_amazon_screen_size",
+      "phase": "cold",
+      "route": "/dx/layer2/api/null-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "table": "tv_retail",
+        "retailer": "Amazon",
+        "column": "screen_size",
+        "days": "3"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "results_length": 525
+      },
+      "request_ms": 3808.251,
+      "query_count": 9,
+      "query_total_ms": 1721.324,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 1031.371,
+          "sql_sha256_prefix": "fa70bd1590e2c75d",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 467.358,
+          "sql_sha256_prefix": "88a7fdb2b071ae09",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 91.768,
+          "sql_sha256_prefix": "c0816e86fd96ff85",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 35.756,
+          "sql_sha256_prefix": "71ba34f3e09c43ae",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 31.452,
+          "sql_sha256_prefix": "74cc50b24b8be2f8",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 24.937,
+          "sql_sha256_prefix": "438524de2191120d",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 14.602,
+          "sql_sha256_prefix": "9f1e2727cb266c02",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 12.892,
+          "sql_sha256_prefix": "d245edec2e4ef65e",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 11.188,
+          "sql_sha256_prefix": "0212e213c8930a0d",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        }
+      ],
+      "cache_condition": "first request; process and database cache not reset",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l2_null_detail_tv_amazon_screen_size",
+      "phase": "warm",
+      "route": "/dx/layer2/api/null-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "table": "tv_retail",
+        "retailer": "Amazon",
+        "column": "screen_size",
+        "days": "3"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "results_length": 525
+      },
+      "request_ms": 1814.784,
+      "query_count": 6,
+      "query_total_ms": 1535.377,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 1219.06,
+          "sql_sha256_prefix": "88a7fdb2b071ae09",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 245.538,
+          "sql_sha256_prefix": "fa70bd1590e2c75d",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 40.348,
+          "sql_sha256_prefix": "74cc50b24b8be2f8",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 11.328,
+          "sql_sha256_prefix": "d245edec2e4ef65e",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 10.669,
+          "sql_sha256_prefix": "0212e213c8930a0d",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 8.434,
+          "sql_sha256_prefix": "c0816e86fd96ff85",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        }
+      ],
+      "cache_condition": "repeat request; response cache not applied",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l2_null_detail_tv_amazon_screen_size",
+      "phase": "refresh",
+      "route": "/dx/layer2/api/null-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "table": "tv_retail",
+        "retailer": "Amazon",
+        "column": "screen_size",
+        "days": "3",
+        "refresh": "1"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "results_length": 525
+      },
+      "request_ms": 1078.24,
+      "query_count": 6,
+      "query_total_ms": 850.807,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 529.951,
+          "sql_sha256_prefix": "88a7fdb2b071ae09",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 227.299,
+          "sql_sha256_prefix": "fa70bd1590e2c75d",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 47.043,
+          "sql_sha256_prefix": "74cc50b24b8be2f8",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 18.655,
+          "sql_sha256_prefix": "c0816e86fd96ff85",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 17.052,
+          "sql_sha256_prefix": "0212e213c8930a0d",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 10.807,
+          "sql_sha256_prefix": "d245edec2e4ef65e",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        }
+      ],
+      "cache_condition": "repeat with refresh parameter; endpoint does not implement response caching",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_field_missing_detail_tv_bestbuy_offer",
+      "phase": "cold",
+      "route": "/layer3/api/field-missing-detail-by-field/",
+      "parameters": {
+        "date": "2026-12-02",
+        "product_line": "tv",
+        "retailer": "Bestbuy",
+        "field": "offer",
+        "days": "3"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "status": "success",
+        "date": "2026-12-01",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "total_rows": 15,
+        "data_length": 15
+      },
+      "request_ms": 1435.097,
+      "query_count": 6,
+      "query_total_ms": 1010.752,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 890.928,
+          "sql_sha256_prefix": "c536855b9a7a70ff",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 47.783,
+          "sql_sha256_prefix": "f947f327dd3ac8de",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 29.971,
+          "sql_sha256_prefix": "d1f8c824bf388368",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 22.407,
+          "sql_sha256_prefix": "d245edec2e4ef65e",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 10.625,
+          "sql_sha256_prefix": "10bce5fd99af76d0",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 9.039,
+          "sql_sha256_prefix": "42d2dab6bbd58105",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        }
+      ],
+      "cache_condition": "first request; process and database cache not reset",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_field_missing_detail_tv_bestbuy_offer",
+      "phase": "warm",
+      "route": "/layer3/api/field-missing-detail-by-field/",
+      "parameters": {
+        "date": "2026-12-02",
+        "product_line": "tv",
+        "retailer": "Bestbuy",
+        "field": "offer",
+        "days": "3"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "status": "success",
+        "date": "2026-12-01",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "total_rows": 15,
+        "data_length": 15
+      },
+      "request_ms": 1414.117,
+      "query_count": 5,
+      "query_total_ms": 1073.049,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 988.128,
+          "sql_sha256_prefix": "c536855b9a7a70ff",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 31.549,
+          "sql_sha256_prefix": "d245edec2e4ef65e",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 27.478,
+          "sql_sha256_prefix": "f947f327dd3ac8de",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 16.937,
+          "sql_sha256_prefix": "10bce5fd99af76d0",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 8.956,
+          "sql_sha256_prefix": "d1f8c824bf388368",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        }
+      ],
+      "cache_condition": "repeat request; response cache not applied",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_field_missing_detail_tv_bestbuy_offer",
+      "phase": "refresh",
+      "route": "/layer3/api/field-missing-detail-by-field/",
+      "parameters": {
+        "date": "2026-12-02",
+        "product_line": "tv",
+        "retailer": "Bestbuy",
+        "field": "offer",
+        "days": "3",
+        "refresh": "1"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "status": "success",
+        "date": "2026-12-01",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "total_rows": 15,
+        "data_length": 15
+      },
+      "request_ms": 1170.32,
+      "query_count": 5,
+      "query_total_ms": 813.589,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 735.051,
+          "sql_sha256_prefix": "c536855b9a7a70ff",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 49.163,
+          "sql_sha256_prefix": "f947f327dd3ac8de",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 11.361,
+          "sql_sha256_prefix": "10bce5fd99af76d0",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 9.015,
+          "sql_sha256_prefix": "d245edec2e4ef65e",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 8.999,
+          "sql_sha256_prefix": "d1f8c824bf388368",
+          "callsite": "dx-l23-detail-samples-20261202.py:33"
+        }
+      ],
+      "cache_condition": "repeat with refresh parameter; endpoint does not implement response caching",
+      "result_class": "response_received; nested error status not exhaustively inspected"
+    },
+    {
+      "case": "l3_field_missing_detail_tv_bestbuy_offer_unique_items",
+      "phase": "cold",
+      "route": "/layer3/api/field-missing-detail-by-field/",
+      "parameters": {
+        "date": "2026-12-02",
+        "product_line": "tv",
+        "retailer": "Bestbuy",
+        "field": "offer",
+        "days": "3"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "status": "success",
+        "date": "2026-12-01",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "total_rows": 15,
+        "data_length": 15,
+        "distinct_items": 5
+      },
+      "request_ms": 2608.181,
+      "query_count": 6,
+      "query_total_ms": 871.424,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 747.056,
+          "sql_sha256_prefix": "c536855b9a7a70ff",
+          "callsite": "dx-l23-unique-sample-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 55.415,
+          "sql_sha256_prefix": "f947f327dd3ac8de",
+          "callsite": "dx-l23-unique-sample-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 25.844,
+          "sql_sha256_prefix": "10bce5fd99af76d0",
+          "callsite": "dx-l23-unique-sample-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 18.001,
+          "sql_sha256_prefix": "42d2dab6bbd58105",
+          "callsite": "dx-l23-unique-sample-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 16.504,
+          "sql_sha256_prefix": "d245edec2e4ef65e",
+          "callsite": "dx-l23-unique-sample-20261202.py:33"
+        },
+        {
+          "elapsed_ms": 8.604,
+          "sql_sha256_prefix": "d1f8c824bf388368",
+          "callsite": "dx-l23-unique-sample-20261202.py:33"
+        }
+      ],
+      "cache_condition": "separate single request; local response cache unused; process/database caches not reset",
+      "result_class": "response_received; 15 rows, 5 distinct items; identity equality with earlier screen was not checked"
+    }
+  ],
+  "limitations": [
+    "No network/browser rendering included; Django Client request time only.",
+    "cold means empty isolated app response cache only: process caches, PostgreSQL cache and operating system cache were not reset.",
+    "L2 NULL review pool propagates profile context; arbitrary worker threads or custom cursor factories may be omitted.",
+    "Each case ran sequentially against live-changing data; comparison across runs is not a controlled performance experiment.",
+    "L3 SEM display-query logic differs from commit 3956eaf in one pre-existing working-tree line.",
+    "A status=error response remains a failed result even if HTTP is 200.",
+    "Transaction controls are counted separately and the read-only session guard checks every connection."
+  ]
+}

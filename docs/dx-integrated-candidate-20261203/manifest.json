@@ -1,0 +1,14 @@
+{
+  "base_commit": "85bed678dee38289f869ff140277683a7031427e",
+  "files": {
+    "integration-final.patch": "b326b12f3c5c2a5f72cf807f04fdde2bdcc804cb4af187d210a7d9a32d4772ce",
+    "integration-report.md": "004181522857be7509714a3d628eb99a0e8b7ab0d9392174f40601d378908900",
+    "latest-test-results.json": "e74a003bbf332cbdca2328aec65c7589709d08b1c65e96f2aff3a9094fa46381",
+    "ui-final-results.json": "89b701a287625a70ad05f6a79b892dcd5986ada8173750aa08846a4d9cab3d9b",
+    "run_null_safe.py": "86a8063ef6e881037afb28b17ecd4889f3f96a0c03ec7fc8ea1e40a5df319aac",
+    "test_sidebar_partial.cjs": "247a4f3871482fb04604bd2420d2b23a1a93683ca96a7c09ffce805d21e98267",
+    "test_combined.cjs": "80577589d589f7db97acbfa4bd92633b0307f1d9a03891aca1c373d81a6a3bb0",
+    "test_timeseries_patch.cjs": "280dac656bb0b332a21c56febfcde6ee91108e75e63bd2b4393b15d14a629aa8"
+  },
+  "reproduction": "Test scripts expect adjacent full-base reconstructed from base commit and patch; this package does not include that snapshot. NULL test needs Python Django psycopg2 and a disposable loopback PostgreSQL bin path; UI tests need Node. See integration-report.md for scope, exclusions and unverified checks."
+}

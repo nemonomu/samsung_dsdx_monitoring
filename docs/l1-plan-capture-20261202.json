@@ -1,0 +1,547 @@
+{
+  "mode": "local L1 Django view, production PostgreSQL read-only; local SQLite/cache; no browser",
+  "date": "2026-12-02",
+  "seed": "history.sqlite3",
+  "records": [
+    {
+      "scope": "daily",
+      "visit": "first",
+      "path": "/dx/layer1/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "dashboard_scope": "daily"
+      },
+      "status": 200,
+      "request_ms": 10413.061,
+      "bytes": 66062,
+      "query_count": 159,
+      "sql_ms": 24434.977,
+      "top20": [
+        [
+          3294.522,
+          "13294dcb38882d55",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          1472.107,
+          "ab2b8690de81bdc1",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          1274.012,
+          "3a4abbd9a437fe33",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          1077.001,
+          "0c4047904214d25f",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          766.047,
+          "17277b12e0b1dc01",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          734.873,
+          "eee7a3c98b0138e7",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          696.78,
+          "c3b90eea4341d56a",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          690.663,
+          "3e73adf4835b8756",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          675.2,
+          "0d2749bfbbe7de05",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          571.347,
+          "a195e66e985af73d",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          516.428,
+          "54eb8ab570d629b3",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          502.72,
+          "2d4c28adea48eea3",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          494.844,
+          "86b84241321adaf5",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          453.844,
+          "c1809551ef5e9363",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          453.74,
+          "00ef57f32c3cb7b6",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          420.938,
+          "45cb9996dd021841",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          384.753,
+          "eee7a3c98b0138e7",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          361.658,
+          "d06780e48b6b8ee6",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          358.842,
+          "a5b433ff19120dc0",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          290.804,
+          "eee7a3c98b0138e7",
+          "apps/common/query_profile.py:53"
+        ]
+      ],
+      "response_keys": [
+        "timestamp",
+        "target_date",
+        "today",
+        "layer",
+        "name",
+        "checks",
+        "failed_items",
+        "thresholds",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 9,
+      "nested_status_counts": {
+        "OK": 68,
+        "UNASSESSED": 3,
+        "COLLECTING": 43,
+        "CRITICAL": 6
+      }
+    },
+    {
+      "scope": "columns:SEA",
+      "visit": "first",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEA"
+      },
+      "status": 200,
+      "request_ms": 16799.149,
+      "bytes": 15468,
+      "query_count": 87,
+      "sql_ms": 56755.541,
+      "top20": [
+        [
+          4514.909,
+          "e056f26ca4e31c81",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          4384.323,
+          "6277bff379ae254c",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          4197.445,
+          "5972f6edb909a95b",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          4079.663,
+          "33dd62141e42ef44",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          3624.712,
+          "614811ce32bb4fd8",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          3063.243,
+          "bb9086d82f113e24",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          2754.412,
+          "43ecbf7ec05c77bc",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          2668.011,
+          "1bc8ec1786536caa",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          2441.601,
+          "5991ec7c2b362fe1",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          2409.508,
+          "33dd62141e42ef44",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          2138.196,
+          "3253482c9cfbce28",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          1819.548,
+          "8dffdcd1bab600f5",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          1794.346,
+          "f8d1bc1193a19973",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          1579.767,
+          "b2a0db3994ebac92",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          1520.311,
+          "b2a0db3994ebac92",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          1473.701,
+          "b2a0db3994ebac92",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          1300.261,
+          "736a6ddf12a510fd",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          952.244,
+          "a60e5f31ce6c1cae",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          942.355,
+          "514283ca3a968145",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          815.99,
+          "d035f4d1e5f4d153",
+          "apps/common/query_profile.py:53"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "normal": 237,
+        "abnormal": 12,
+        "review": 5,
+        "no_baseline": 1
+      }
+    },
+    {
+      "scope": "columns:SEG",
+      "visit": "first",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEG"
+      },
+      "status": 200,
+      "request_ms": 10070.029,
+      "bytes": 13554,
+      "query_count": 80,
+      "sql_ms": 39369.326,
+      "top20": [
+        [
+          4660.33,
+          "f571047c29eb7dc5",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          4073.694,
+          "65d37c079119dcb3",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          3617.601,
+          "6cbdd24b4d834ab4",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          3405.23,
+          "0edbd232b8788f23",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          3226.916,
+          "5ae3bce252526b9b",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          2967.436,
+          "196efb5d13e0c446",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          2705.898,
+          "8d17d54235ff4364",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          2592.48,
+          "4fe235215ff11a2e",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          1476.461,
+          "4075651d0e956a9b",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          849.38,
+          "ee00bf08a1b7ccf1",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          833.888,
+          "06bd0104a8f140e9",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          729.051,
+          "bb77e576e73e1327",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          594.174,
+          "bee4b81210d053f0",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          592.069,
+          "aba023847d0f2d04",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          553.904,
+          "76ac7ae1992d1765",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          484.785,
+          "49f2fe8192c69bfa",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          484.304,
+          "1df22ede1cbb2a06",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          435.464,
+          "92458e16fcfcee81",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          382.929,
+          "aba023847d0f2d04",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          370.035,
+          "b0bbaeea49efe2e0",
+          "apps/common/query_profile.py:53"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "pending": 219
+      }
+    },
+    {
+      "scope": "columns:SIEL",
+      "visit": "first",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SIEL"
+      },
+      "status": 200,
+      "request_ms": 12771.96,
+      "bytes": 9583,
+      "query_count": 54,
+      "sql_ms": 37142.082,
+      "top20": [
+        [
+          9689.582,
+          "4d476d0fc581a337",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          9341.089,
+          "046f5c0af3b63c6d",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          2800.266,
+          "01be5f7673e2041c",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          2626.449,
+          "9dbec3bbbfe06f0b",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          2528.836,
+          "cb438c2d5d793ca0",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          2054.592,
+          "0670b357bccdcb16",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          1824.558,
+          "8e9992a610318b4a",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          1766.587,
+          "4bc451f33a7f23fc",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          1118.159,
+          "0a73ad4bc277ea9b",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          872.893,
+          "4bc451f33a7f23fc",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          820.424,
+          "8e9992a610318b4a",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          748.138,
+          "0a73ad4bc277ea9b",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          137.516,
+          "302d09a371347632",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          89.326,
+          "785accbdd5164183",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          88.747,
+          "65c815139e048293",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          81.278,
+          "da53dacd1cbf0da0",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          48.135,
+          "deb98f39296cb97c",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          33.324,
+          "da53dacd1cbf0da0",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          32.28,
+          "deb98f39296cb97c",
+          "apps/common/query_profile.py:53"
+        ],
+        [
+          32.189,
+          "da53dacd1cbf0da0",
+          "apps/common/query_profile.py:53"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "normal": 110,
+        "review": 6,
+        "no_baseline": 3,
+        "abnormal": 3,
+        "pending": 35
+      }
+    }
+  ]
+}

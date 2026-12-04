@@ -1,0 +1,2717 @@
+[
+  {
+    "table": "monitoring_timeseries_rules",
+    "id": 3,
+    "query": "WITH today_prices AS (\r\n    SELECT item, account_name,\r\n           CAST(REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') AS NUMERIC) as val\r\n    FROM tv_retail_com\r\n    WHERE DATE(crawl_datetime::timestamp) = %s\r\n    AND final_sku_price IS NOT NULL\r\n    AND final_sku_price LIKE '$%%'\r\n    AND final_sku_price !~ '[a-zA-Z]'\r\n    AND REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') ~ '^[0-9.]+$'\r\n),\r\nhist_prices AS (\r\n    SELECT item, account_name,\r\n           CAST(REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') AS NUMERIC) as val\r\n    FROM tv_retail_com\r\n    WHERE DATE(crawl_datetime::timestamp) >= %s::date - INTERVAL '7 days'\r\n    AND DATE(crawl_datetime::timestamp) <= %s\r\n    AND final_sku_price IS NOT NULL\r\n    AND final_sku_price LIKE '$%%'\r\n    AND final_sku_price !~ '[a-zA-Z]'\r\n    AND REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') ~ '^[0-9.]+$'\r\n),\r\nmedians AS (\r\n    SELECT item, account_name,\r\n           PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY val) as median_val\r\n    FROM hist_prices\r\n    WHERE val > 0\r\n    GROUP BY item, account_name\r\n)\r\nSELECT DISTINCT t.item, m.median_val\r\nFROM today_prices t\r\nJOIN medians m ON t.item = m.item AND t.account_name = m.account_name\r\nWHERE t.val > 0 AND m.median_val > 0\r\nAND ABS(t.val - m.median_val) / m.median_val > 0.5"
+  },
+  {
+    "table": "monitoring_timeseries_rules",
+    "id": 2,
+    "query": "WITH today AS (\r\n    SELECT item, account_name,\r\n           BOOL_OR(final_sku_price LIKE '%%/mo%%') as has_monthly\r\n    FROM hhp_retail_com\r\n    WHERE DATE(crawl_strdatetime::timestamp) = %s\r\n    AND final_sku_price IS NOT NULL\r\n    GROUP BY item, account_name\r\n),\r\nhist AS (\r\n    SELECT item, account_name,\r\n           BOOL_OR(final_sku_price LIKE '%%/mo%%') as has_monthly\r\n    FROM hhp_retail_com\r\n    WHERE DATE(crawl_strdatetime::timestamp) >= %s::date - INTERVAL '7 days'\r\n    AND DATE(crawl_strdatetime::timestamp) <= %s\r\n    AND final_sku_price IS NOT NULL\r\n    GROUP BY item, account_name\r\n)\r\nSELECT DISTINCT t.item\r\nFROM today t\r\nJOIN hist h ON t.item = h.item AND t.account_name = h.account_name\r\nWHERE t.has_monthly != h.has_monthly"
+  },
+  {
+    "table": "monitoring_timeseries_rules",
+    "id": 1,
+    "query": "WITH today_prices AS (\r\n    SELECT item, account_name,\r\n           CAST(REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') AS NUMERIC) as val\r\n    FROM hhp_retail_com\r\n    WHERE DATE(crawl_strdatetime::timestamp) = %s\r\n    AND final_sku_price IS NOT NULL\r\n    AND final_sku_price LIKE '$%%'\r\n    AND final_sku_price !~ '[a-zA-Z]'\r\n    AND REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') ~ '^[0-9.]+$'\r\n),\r\nhist_prices AS (\r\n    SELECT item, account_name,\r\n           CAST(REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') AS NUMERIC) as val\r\n    FROM hhp_retail_com\r\n    WHERE DATE(crawl_strdatetime::timestamp) >= %s::date - INTERVAL '7 days'\r\n    AND DATE(crawl_strdatetime::timestamp) <= %s\r\n    AND final_sku_price IS NOT NULL\r\n    AND final_sku_price LIKE '$%%'\r\n    AND final_sku_price !~ '[a-zA-Z]'\r\n    AND REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') ~ '^[0-9.]+$'\r\n),\r\nmedians AS (\r\n    SELECT item, account_name,\r\n           PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY val) as median_val\r\n    FROM hist_prices\r\n    WHERE val > 0\r\n    GROUP BY item, account_name\r\n)\r\nSELECT DISTINCT t.item, m.median_val\r\nFROM today_prices t\r\nJOIN medians m ON t.item = m.item AND t.account_name = m.account_name\r\nWHERE t.val > 0 AND m.median_val > 0\r\nAND ABS(t.val - m.median_val) / m.median_val > 0.5"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 599,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 598,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 597,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 596,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 595,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 594,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 593,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 592,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 591,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 590,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 589,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 588,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 587,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 586,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 585,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 584,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 583,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 582,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 581,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 580,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 579,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 578,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 577,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 576,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 575,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 574,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 573,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 572,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 571,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 570,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 569,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 568,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 567,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 566,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 565,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 564,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 563,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 562,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 561,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 560,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 559,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 558,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 557,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 556,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 555,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 554,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 553,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 552,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 551,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 550,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 549,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 548,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 547,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 546,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 545,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 544,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 543,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 542,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 541,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 540,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 539,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 538,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 537,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 536,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 535,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 534,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 533,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 532,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 531,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 530,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 529,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 528,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 527,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 526,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 525,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 524,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 523,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 522,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 521,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 520,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 519,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 518,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 517,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 516,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 515,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 514,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 513,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 512,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 511,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 510,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 503,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 502,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 501,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 500,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 499,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 498,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 497,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 496,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 495,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 494,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 493,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 492,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 491,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 490,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 489,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 488,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 487,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 486,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 485,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 484,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 483,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 482,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 481,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 480,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 479,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 478,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 477,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 476,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 475,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 474,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 473,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 472,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 471,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 470,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 469,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 468,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 467,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 466,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 465,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 464,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 463,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 462,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 461,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 460,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 459,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 458,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 457,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 456,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 455,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 454,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 453,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 452,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 451,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 450,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 449,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 448,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 447,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 446,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 445,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 444,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 443,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 442,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 441,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 440,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 439,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 438,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 437,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 436,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 435,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 434,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 412,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 411,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 410,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 409,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 408,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 407,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 406,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 405,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 404,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 403,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 402,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 401,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 400,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 399,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 398,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 397,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 396,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 395,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 394,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 393,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 392,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 391,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 390,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 389,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 388,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 387,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 386,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 385,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 384,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 383,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 382,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 381,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 380,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 379,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 378,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 377,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 376,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 375,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 374,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 373,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 372,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 371,
+    "query": "Application-enforced SEG Expert cross-field rule."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 370,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 369,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 368,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 367,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 366,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 365,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 364,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 363,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 362,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 361,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 360,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 359,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 358,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 357,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 356,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 355,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 354,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 353,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 352,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 351,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 350,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 349,
+    "query": "Application-enforced Amazon history rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 348,
+    "query": "Application-enforced Amazon history rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 347,
+    "query": "Application-enforced Amazon history rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 346,
+    "query": "Application-enforced Amazon history rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 345,
+    "query": "Application-enforced Amazon history rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 344,
+    "query": "\nSELECT id, item, account_name, page_type, crawl_datetime,\n       final_sku_price, original_sku_price, savings, product_url\nFROM (\n    SELECT source.*,\n           CASE WHEN BTRIM(original_sku_price) ~ '^[$]?[0-9]+(,[0-9]{3})*([.][0-9]+)?$'\n                THEN REPLACE(REPLACE(BTRIM(original_sku_price), '$', ''), ',', '')::numeric END AS original_price,\n           CASE WHEN BTRIM(final_sku_price) ~ '^[$]?[0-9]+(,[0-9]{3})*([.][0-9]+)?$'\n                THEN REPLACE(REPLACE(BTRIM(final_sku_price), '$', ''), ',', '')::numeric END AS final_price\n    FROM {table} source\n    WHERE DATE({date_col}) = %s\n      AND account_name = 'Amazon'\n      AND LOWER(BTRIM(COALESCE(savings::text, ''))) IN ('', '-', 'null', 'none', 'n/a')\n) priced\nWHERE original_price > 0 AND final_price >= 0\n  AND (original_price - final_price) * 200 >= original_price\n"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 343,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 342,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 341,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 340,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 339,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 338,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 337,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 336,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 335,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 334,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 333,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 332,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 331,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 330,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 329,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 328,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 327,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 326,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 325,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 324,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 323,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 322,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 321,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 320,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 319,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 318,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 317,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 316,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 315,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 314,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 313,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 312,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 311,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 310,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 309,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 308,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 307,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 306,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 305,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 304,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 303,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 302,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 301,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 300,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 299,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 298,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 297,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 296,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 295,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 294,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 293,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 292,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 291,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 290,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 289,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 288,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 287,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 286,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 285,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 284,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 283,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 282,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 281,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 280,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 279,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 278,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 277,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 276,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 275,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 274,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 273,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 272,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 271,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 270,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 269,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 268,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 267,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 266,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 265,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 264,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 263,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 262,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 261,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 260,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 259,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 258,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 257,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 256,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 255,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 254,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 253,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 252,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 251,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 250,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 249,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 248,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 247,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 246,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 245,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 244,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 243,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 242,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 241,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 240,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 239,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 238,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 237,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 236,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 235,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 234,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 233,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 232,
+    "query": "Application-enforced SEG rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 231,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 230,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 229,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 228,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 227,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 226,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 225,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 224,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 223,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 222,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 221,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 220,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 219,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 218,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 217,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 216,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 215,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 214,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 213,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 212,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 211,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 210,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 209,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 208,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 207,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 206,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 205,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 204,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 203,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 202,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 201,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 200,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 199,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 198,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 197,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 196,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 195,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 194,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 193,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 192,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 191,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 190,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 189,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 188,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 187,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 186,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 185,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 184,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 183,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 182,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 181,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 180,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 179,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 178,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 177,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 176,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 175,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 174,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 173,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 172,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 171,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 170,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 169,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 168,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 167,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 166,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 165,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 164,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 163,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 162,
+    "query": "Application-enforced SIEL rule; copy query generated at runtime."
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 161,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 160,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 159,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 158,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 157,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 156,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 155,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 154,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 153,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 152,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 151,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 150,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 149,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 148,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 147,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 146,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 145,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 144,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 143,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 142,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 141,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 140,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 139,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 138,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 137,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 136,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 135,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 134,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 133,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 132,
+    "query": ""
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 99,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 98,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 97,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 96,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 95,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 94,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 93,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 92,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 91,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 90,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 89,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 88,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 87,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 86,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 85,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 84,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 83,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 82,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 81,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 80,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 79,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 78,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 77,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 76,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 75,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 74,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 73,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 72,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 71,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 70,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 69,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 68,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 67,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 66,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 65,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 64,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 63,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 62,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 61,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 60,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 59,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 58,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 57,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 56,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 55,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 54,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 53,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 52,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 51,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 50,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 49,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 48,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 47,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 46,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 45,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 44,
+    "query": null
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 43,
+    "query": "\nSELECT\n    id, item, account_name, page_type, crawl_datetime,\n    final_sku_price, original_sku_price, savings, product_url\nFROM (\n    SELECT *,\n        CASE\n            WHEN NOT has_fsp THEN 'missing_final_sku_price'\n            WHEN has_osp <> has_savings THEN 'osp_savings_pair_mismatch'\n            WHEN has_fsp AND has_osp AND has_savings\n                 AND (fsp_num IS NULL OR osp_num IS NULL OR savings_num IS NULL)\n                THEN 'price_parse_failed'\n            WHEN has_fsp AND has_osp AND has_savings\n                 AND fsp_num > osp_num\n                THEN 'final_greater_than_original'\n            WHEN has_fsp AND has_osp AND has_savings\n                 AND ABS((osp_num - fsp_num) - savings_num) > 0.01\n                THEN 'savings_formula_mismatch'\n            ELSE NULL\n        END AS price_validation_reason\n    FROM (\n        SELECT *,\n            CASE\n                WHEN has_fsp\n                THEN NULLIF(REPLACE(SUBSTRING(final_sku_price::text FROM '([0-9]+(?:,[0-9]{3})*(?:\\.[0-9]+)?)'), ',', ''), '')::numeric\n                ELSE NULL\n            END AS fsp_num,\n            CASE\n                WHEN has_osp\n                THEN NULLIF(REPLACE(SUBSTRING(original_sku_price::text FROM '([0-9]+(?:,[0-9]{3})*(?:\\.[0-9]+)?)'), ',', ''), '')::numeric\n                ELSE NULL\n            END AS osp_num,\n            CASE\n                WHEN has_savings\n                THEN NULLIF(REPLACE(SUBSTRING(savings::text FROM '([0-9]+(?:,[0-9]{3})*(?:\\.[0-9]+)?)'), ',', ''), '')::numeric\n                ELSE NULL\n            END AS savings_num\n        FROM (\n            SELECT *,\n                (\n                    final_sku_price IS NOT NULL\n                    AND TRIM(final_sku_price::text) <> ''\n                    AND LOWER(TRIM(final_sku_price::text)) NOT IN ('-', 'null', 'none', 'n/a')\n                ) AS has_fsp,\n                (\n                    original_sku_price IS NOT NULL\n                    AND TRIM(original_sku_price::text) <> ''\n                    AND LOWER(TRIM(original_sku_price::text)) NOT IN ('-', 'null', 'none', 'n/a')\n                ) AS has_osp,\n                (\n                    savings IS NOT NULL\n                    AND TRIM(savings::text) <> ''\n                    AND LOWER(TRIM(savings::text)) NOT IN ('-', 'null', 'none', 'n/a')\n                ) AS has_savings\n            FROM {table}\n            WHERE DATE({date_col}) = %s\n              AND account_name IN ('Bestbuy', 'Walmart')\n        ) base\n    ) parsed\n) flagged\nWHERE price_validation_reason IS NOT NULL\n"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 42,
+    "query": "\nSELECT id, item, account_name, page_type, crawl_strdatetime, ldy_loading_type, product_url\nFROM {table}\nWHERE DATE({date_col}) = %s\n  AND ldy_loading_type IS NOT NULL\n  AND TRIM(ldy_loading_type::text) != ''\n  AND TRIM(ldy_loading_type::text) NOT IN ('Top load', 'Front load')\n"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 41,
+    "query": "\nSELECT id, item, account_name, page_type, crawl_strdatetime,\n       star_rating, count_of_star_ratings, recommendation_intent, product_url\nFROM {table}\nWHERE DATE({date_col}::timestamp) = %s\n  AND account_name = 'Bestbuy'\n  AND star_rating IS NOT NULL\n  AND TRIM(star_rating::text) != ''\n  AND TRIM(star_rating::text) NOT IN ({no_review_texts})\n  AND TRIM(star_rating::text) ~ '[0-9]'\n  AND CAST(REGEXP_REPLACE(TRIM(star_rating::text), '[^0-9.]', '', 'g') AS NUMERIC) > 0\n  AND (\n      recommendation_intent IS NULL\n      OR TRIM(recommendation_intent::text) = ''\n      OR TRIM(recommendation_intent::text) IN ({no_review_texts})\n  )\n"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 40,
+    "query": "\nSELECT id, item, account_name, page_type, crawl_strdatetime,\n       count_of_reviews, count_of_star_ratings, product_url\nFROM {table}\nWHERE DATE({date_col}::timestamp) = %s\n  AND count_of_reviews IS NOT NULL\n  AND count_of_star_ratings IS NOT NULL\n  AND TRIM(count_of_reviews::text) ~ '^[0-9,]+$'\n  AND TRIM(count_of_star_ratings::text) ~ '^[0-9,]+$'\n  AND (\n      (account_name = 'Bestbuy'\n       AND CAST(REPLACE(TRIM(count_of_reviews::text), ',', '') AS INTEGER)\n           != CAST(REPLACE(TRIM(count_of_star_ratings::text), ',', '') AS INTEGER))\n      OR\n      (account_name != 'Bestbuy'\n       AND CAST(REPLACE(TRIM(count_of_reviews::text), ',', '') AS INTEGER)\n           > CAST(REPLACE(TRIM(count_of_star_ratings::text), ',', '') AS INTEGER))\n  )\n"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 39,
+    "query": "\nSELECT id, item, account_name, page_type, crawl_strdatetime,\n       star_rating, count_of_star_ratings, product_url\nFROM {table}\nWHERE DATE({date_col}::timestamp) = %s\n  AND star_rating IS NOT NULL\n  AND TRIM(star_rating::text) != ''\n  AND TRIM(star_rating::text) NOT IN ({no_review_texts})\n  AND TRIM(star_rating::text) ~ '[0-9]'\n  AND CAST(REGEXP_REPLACE(TRIM(star_rating::text), '[^0-9.]', '', 'g') AS NUMERIC) > 0\n  AND (\n      count_of_star_ratings IS NULL\n      OR TRIM(count_of_star_ratings::text) = ''\n      OR TRIM(count_of_star_ratings::text) IN ({no_review_texts})\n      OR TRIM(count_of_star_ratings::text) = '0'\n  )\n"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 38,
+    "query": "\nSELECT id, item, account_name, page_type, crawl_strdatetime,\n       count_of_reviews, count_of_star_ratings, detailed_review_content, product_url\nFROM {table}\nWHERE DATE({date_col}::timestamp) = %s\n  AND count_of_reviews IS NOT NULL\n  AND TRIM(count_of_reviews::text) != ''\n  AND TRIM(count_of_reviews::text) NOT IN ({no_review_texts})\n  AND TRIM(count_of_reviews::text) ~ '^[0-9,]+$'\n  AND CAST(REPLACE(TRIM(count_of_reviews::text), ',', '') AS INTEGER) > 0\n  AND (\n      detailed_review_content IS NULL\n      OR TRIM(detailed_review_content::text) = ''\n      OR TRIM(detailed_review_content::text) IN ({no_review_texts})\n  )\n"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 37,
+    "query": "\nSELECT id, item, account_name, page_type, crawl_strdatetime,\n       star_rating, count_of_star_ratings, recommendation_intent, product_url\nFROM {table}\nWHERE DATE({date_col}::timestamp) = %s\n  AND account_name = 'Bestbuy'\n  AND star_rating IS NOT NULL\n  AND TRIM(star_rating::text) != ''\n  AND TRIM(star_rating::text) NOT IN ({no_review_texts})\n  AND TRIM(star_rating::text) ~ '[0-9]'\n  AND CAST(REGEXP_REPLACE(TRIM(star_rating::text), '[^0-9.]', '', 'g') AS NUMERIC) > 0\n  AND (\n      recommendation_intent IS NULL\n      OR TRIM(recommendation_intent::text) = ''\n      OR TRIM(recommendation_intent::text) IN ({no_review_texts})\n  )\n"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 36,
+    "query": "\nSELECT id, item, account_name, page_type, crawl_strdatetime,\n       count_of_reviews, count_of_star_ratings, product_url\nFROM {table}\nWHERE DATE({date_col}::timestamp) = %s\n  AND count_of_reviews IS NOT NULL\n  AND count_of_star_ratings IS NOT NULL\n  AND TRIM(count_of_reviews::text) ~ '^[0-9,]+$'\n  AND TRIM(count_of_star_ratings::text) ~ '^[0-9,]+$'\n  AND (\n      (account_name = 'Bestbuy'\n       AND CAST(REPLACE(TRIM(count_of_reviews::text), ',', '') AS INTEGER)\n           != CAST(REPLACE(TRIM(count_of_star_ratings::text), ',', '') AS INTEGER))\n      OR\n      (account_name != 'Bestbuy'\n       AND CAST(REPLACE(TRIM(count_of_reviews::text), ',', '') AS INTEGER)\n           > CAST(REPLACE(TRIM(count_of_star_ratings::text), ',', '') AS INTEGER))\n  )\n"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 35,
+    "query": "\nSELECT id, item, account_name, page_type, crawl_strdatetime,\n       star_rating, count_of_star_ratings, product_url\nFROM {table}\nWHERE DATE({date_col}::timestamp) = %s\n  AND star_rating IS NOT NULL\n  AND TRIM(star_rating::text) != ''\n  AND TRIM(star_rating::text) NOT IN ({no_review_texts})\n  AND TRIM(star_rating::text) ~ '[0-9]'\n  AND CAST(REGEXP_REPLACE(TRIM(star_rating::text), '[^0-9.]', '', 'g') AS NUMERIC) > 0\n  AND (\n      count_of_star_ratings IS NULL\n      OR TRIM(count_of_star_ratings::text) = ''\n      OR TRIM(count_of_star_ratings::text) IN ({no_review_texts})\n      OR TRIM(count_of_star_ratings::text) = '0'\n  )\n"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 34,
+    "query": "\nSELECT id, item, account_name, page_type, crawl_strdatetime,\n       count_of_reviews, count_of_star_ratings, detailed_review_content, product_url\nFROM {table}\nWHERE DATE({date_col}::timestamp) = %s\n  AND count_of_reviews IS NOT NULL\n  AND TRIM(count_of_reviews::text) != ''\n  AND TRIM(count_of_reviews::text) NOT IN ({no_review_texts})\n  AND TRIM(count_of_reviews::text) ~ '^[0-9,]+$'\n  AND CAST(REPLACE(TRIM(count_of_reviews::text), ',', '') AS INTEGER) > 0\n  AND (\n      detailed_review_content IS NULL\n      OR TRIM(detailed_review_content::text) = ''\n      OR TRIM(detailed_review_content::text) IN ({no_review_texts})\n  )\n"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 33,
+    "query": "WITH today_am AS (\n    SELECT item, account_name,\n           CAST(REPLACE(count_of_star_ratings, ',', '') AS INTEGER) as val\n    FROM hhp_retail_com\n    WHERE DATE(crawl_strdatetime::timestamp) = %s\n    AND EXTRACT(HOUR FROM crawl_strdatetime::timestamp) < 12\n    AND count_of_star_ratings IS NOT NULL\n    AND count_of_star_ratings ~ '^[0-9,]+$'\n),\ntoday_pm AS (\n    SELECT item, account_name,\n           CAST(REPLACE(count_of_star_ratings, ',', '') AS INTEGER) as val\n    FROM hhp_retail_com\n    WHERE DATE(crawl_strdatetime::timestamp) = %s\n    AND EXTRACT(HOUR FROM crawl_strdatetime::timestamp) >= 12\n    AND count_of_star_ratings IS NOT NULL\n    AND count_of_star_ratings ~ '^[0-9,]+$'\n),\nyesterday_pm AS (\n    SELECT item, account_name,\n           CAST(REPLACE(count_of_star_ratings, ',', '') AS INTEGER) as val\n    FROM hhp_retail_com\n    WHERE DATE(crawl_strdatetime::timestamp) = %s\n    AND EXTRACT(HOUR FROM crawl_strdatetime::timestamp) >= 12\n    AND count_of_star_ratings IS NOT NULL\n    AND count_of_star_ratings ~ '^[0-9,]+$'\n),\nam_changes AS (\n    SELECT t.item FROM today_am t\n    JOIN yesterday_pm y ON t.item = y.item AND t.account_name = y.account_name\n    WHERE y.val > 0\n    AND (t.val - y.val)::float / y.val > 0.5\n    AND (t.val - y.val) >= 30\n),\npm_changes AS (\n    SELECT t.item FROM today_pm t\n    JOIN today_am a ON t.item = a.item AND t.account_name = a.account_name\n    WHERE a.val > 0\n    AND (t.val - a.val)::float / a.val > 0.5\n    AND (t.val - a.val) >= 30\n)\nSELECT (SELECT COUNT(*) FROM am_changes) + (SELECT COUNT(*) FROM pm_changes)"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 32,
+    "query": "WITH today_am AS (\n    SELECT item, account_name,\n           CAST(REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') AS NUMERIC) as val\n    FROM hhp_retail_com\n    WHERE DATE(crawl_strdatetime::timestamp) = %s\n    AND EXTRACT(HOUR FROM crawl_strdatetime::timestamp) < 12\n    AND final_sku_price IS NOT NULL\n    AND final_sku_price LIKE '$%%'\n    AND final_sku_price !~ '[a-zA-Z]'\n),\ntoday_pm AS (\n    SELECT item, account_name,\n           CAST(REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') AS NUMERIC) as val\n    FROM hhp_retail_com\n    WHERE DATE(crawl_strdatetime::timestamp) = %s\n    AND EXTRACT(HOUR FROM crawl_strdatetime::timestamp) >= 12\n    AND final_sku_price IS NOT NULL\n    AND final_sku_price LIKE '$%%'\n    AND final_sku_price !~ '[a-zA-Z]'\n),\nyesterday_pm AS (\n    SELECT item, account_name,\n           CAST(REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') AS NUMERIC) as val\n    FROM hhp_retail_com\n    WHERE DATE(crawl_strdatetime::timestamp) = %s\n    AND EXTRACT(HOUR FROM crawl_strdatetime::timestamp) >= 12\n    AND final_sku_price IS NOT NULL\n    AND final_sku_price LIKE '$%%'\n    AND final_sku_price !~ '[a-zA-Z]'\n),\nam_changes AS (\n    SELECT t.item FROM today_am t\n    JOIN yesterday_pm y ON t.item = y.item AND t.account_name = y.account_name\n    WHERE t.val > 0 AND y.val > 0\n    AND ABS(t.val - y.val) / NULLIF(y.val, 0) > 0.5\n),\npm_changes AS (\n    SELECT t.item FROM today_pm t\n    JOIN today_am a ON t.item = a.item AND t.account_name = a.account_name\n    WHERE t.val > 0 AND a.val > 0\n    AND ABS(t.val - a.val) / NULLIF(a.val, 0) > 0.5\n)\nSELECT (SELECT COUNT(*) FROM am_changes) + (SELECT COUNT(*) FROM pm_changes)"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 31,
+    "query": "WITH today_am AS (\n    SELECT item, account_name,\n           CAST(REPLACE(count_of_star_ratings, ',', '') AS INTEGER) as val\n    FROM tv_retail_com\n    WHERE DATE(crawl_datetime::timestamp) = %s\n    AND EXTRACT(HOUR FROM crawl_datetime::timestamp) < 12\n    AND count_of_star_ratings IS NOT NULL\n    AND count_of_star_ratings ~ '^[0-9,]+$'\n),\ntoday_pm AS (\n    SELECT item, account_name,\n           CAST(REPLACE(count_of_star_ratings, ',', '') AS INTEGER) as val\n    FROM tv_retail_com\n    WHERE DATE(crawl_datetime::timestamp) = %s\n    AND EXTRACT(HOUR FROM crawl_datetime::timestamp) >= 12\n    AND count_of_star_ratings IS NOT NULL\n    AND count_of_star_ratings ~ '^[0-9,]+$'\n),\nyesterday_pm AS (\n    SELECT item, account_name,\n           CAST(REPLACE(count_of_star_ratings, ',', '') AS INTEGER) as val\n    FROM tv_retail_com\n    WHERE DATE(crawl_datetime::timestamp) = %s\n    AND EXTRACT(HOUR FROM crawl_datetime::timestamp) >= 12\n    AND count_of_star_ratings IS NOT NULL\n    AND count_of_star_ratings ~ '^[0-9,]+$'\n),\nam_changes AS (\n    SELECT t.item FROM today_am t\n    JOIN yesterday_pm y ON t.item = y.item AND t.account_name = y.account_name\n    WHERE y.val > 0\n    AND (t.val - y.val)::float / y.val > 0.5\n    AND (t.val - y.val) >= 30\n),\npm_changes AS (\n    SELECT t.item FROM today_pm t\n    JOIN today_am a ON t.item = a.item AND t.account_name = a.account_name\n    WHERE a.val > 0\n    AND (t.val - a.val)::float / a.val > 0.5\n    AND (t.val - a.val) >= 30\n)\nSELECT (SELECT COUNT(*) FROM am_changes) + (SELECT COUNT(*) FROM pm_changes)"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 30,
+    "query": "WITH today_am AS (\n    SELECT item, account_name,\n           CAST(REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') AS NUMERIC) as val\n    FROM tv_retail_com\n    WHERE DATE(crawl_datetime::timestamp) = %s\n    AND EXTRACT(HOUR FROM crawl_datetime::timestamp) < 12\n    AND final_sku_price IS NOT NULL\n    AND final_sku_price LIKE '$%%'\n),\ntoday_pm AS (\n    SELECT item, account_name,\n           CAST(REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') AS NUMERIC) as val\n    FROM tv_retail_com\n    WHERE DATE(crawl_datetime::timestamp) = %s\n    AND EXTRACT(HOUR FROM crawl_datetime::timestamp) >= 12\n    AND final_sku_price IS NOT NULL\n    AND final_sku_price LIKE '$%%'\n),\nyesterday_pm AS (\n    SELECT item, account_name,\n           CAST(REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') AS NUMERIC) as val\n    FROM tv_retail_com\n    WHERE DATE(crawl_datetime::timestamp) = %s\n    AND EXTRACT(HOUR FROM crawl_datetime::timestamp) >= 12\n    AND final_sku_price IS NOT NULL\n    AND final_sku_price LIKE '$%%'\n),\nam_changes AS (\n    SELECT t.item FROM today_am t\n    JOIN yesterday_pm y ON t.item = y.item AND t.account_name = y.account_name\n    WHERE t.val > 0 AND y.val > 0\n    AND ABS(t.val - y.val) / NULLIF(y.val, 0) > 0.5\n),\npm_changes AS (\n    SELECT t.item FROM today_pm t\n    JOIN today_am a ON t.item = a.item AND t.account_name = a.account_name\n    WHERE t.val > 0 AND a.val > 0\n    AND ABS(t.val - a.val) / NULLIF(a.val, 0) > 0.5\n)\nSELECT (SELECT COUNT(*) FROM am_changes) + (SELECT COUNT(*) FROM pm_changes)"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 29,
+    "query": "SELECT id, samsung_series_name, comp_brand, comp_product_name, created_at FROM market_comp_product WHERE batch_id = (SELECT batch_id FROM market_comp_product WHERE created_at >= DATE_TRUNC('month', %s::date) ORDER BY batch_id DESC LIMIT 1) AND LOWER(samsung_series_name) LIKE '%%' || LOWER(comp_brand) || '%%'"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 28,
+    "query": "SELECT s.id, r.item, r.account_name, r.page_type, r.crawl_strdatetime, s.sentiment_score, r.count_of_reviews, r.product_url FROM hhp_retail_sentiment s JOIN hhp_retail_com r ON s.retail_com_id = r.id WHERE DATE(r.crawl_strdatetime::timestamp) = %s AND s.sentiment_score IS NOT NULL AND LOWER(s.sentiment_score::text) NOT IN ('none', 'null', '') AND (r.count_of_reviews IS NULL OR r.count_of_reviews = '' OR r.count_of_reviews = '0' OR r.count_of_reviews IN ({no_review_texts}))"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 27,
+    "query": "SELECT s.id, r.item, r.account_name, r.page_type, r.crawl_datetime, s.sentiment_score, r.count_of_reviews, r.product_url FROM tv_retail_sentiment s JOIN tv_retail_com r ON s.retail_com_id = r.id WHERE DATE(r.crawl_datetime::timestamp) = %s AND s.sentiment_score IS NOT NULL AND LOWER(s.sentiment_score::text) NOT IN ('none', 'null', '') AND (r.count_of_reviews IS NULL OR r.count_of_reviews = '' OR r.count_of_reviews = '0' OR r.count_of_reviews IN ({no_review_texts}))"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 26,
+    "query": "SELECT id, item, account_name, page_type, crawl_strdatetime, star_rating, count_of_star_ratings, recommendation_intent, product_url FROM {table} WHERE DATE({date_col}) = %s AND account_name = 'Bestbuy' AND star_rating IS NOT NULL AND star_rating != '' AND star_rating NOT IN ({no_review_texts}) AND (recommendation_intent IS NULL OR recommendation_intent = '' OR recommendation_intent IN ({no_review_texts}))"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 25,
+    "query": "SELECT id, item, account_name, page_type, crawl_strdatetime, count_of_reviews, top_mentions, product_url FROM {table} WHERE DATE({date_col}) = %s AND account_name = 'Bestbuy' AND count_of_reviews IS NOT NULL AND count_of_reviews != '' AND count_of_reviews NOT IN ({no_review_texts}) AND CAST(REPLACE(count_of_reviews, ',', '') AS INTEGER) >= 20 AND (top_mentions IS NULL OR top_mentions = '' OR top_mentions IN ({no_review_texts}))"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 24,
+    "query": "SELECT id, item, account_name, page_type, crawl_strdatetime, \n       count_of_reviews, count_of_star_ratings, detailed_review_content, product_url \nFROM {table} \nWHERE DATE({date_col}) = %s \nAND CASE WHEN account_name ILIKE '%amazon%' THEN count_of_star_ratings ELSE count_of_reviews END IS NOT NULL \nAND CASE WHEN account_name ILIKE '%amazon%' THEN count_of_star_ratings ELSE count_of_reviews END != '' \nAND CASE WHEN account_name ILIKE '%amazon%' THEN count_of_star_ratings ELSE count_of_reviews END NOT IN ({no_review_texts}) \nAND CAST(REPLACE(CASE WHEN account_name ILIKE '%amazon%' THEN count_of_star_ratings ELSE count_of_reviews END, ',', '') AS INTEGER) > 0 \nAND detailed_review_content IS NOT NULL \nAND detailed_review_content != '' \nAND detailed_review_content NOT IN ({no_review_texts})"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 23,
+    "query": "SELECT id, item, account_name, page_type, crawl_strdatetime, \n       count_of_reviews, count_of_star_ratings, detailed_review_content, product_url \nFROM {table} \nWHERE DATE({date_col}) = %s \nAND account_name NOT ILIKE '%amazon%'\nAND (\n    (count_of_reviews IS NOT NULL \n     AND count_of_reviews != '' \n     AND count_of_reviews NOT IN ({no_review_texts}) \n     AND CAST(REPLACE(count_of_reviews, ',', '') AS INTEGER) > 0 \n     AND (detailed_review_content IS NULL OR detailed_review_content = '' \n          OR detailed_review_content IN ({no_review_texts})))\n    OR \n    ((count_of_reviews IS NULL \n      OR count_of_reviews = '' \n      OR count_of_reviews = '0' \n      OR count_of_reviews IN ({no_review_texts}) \n      OR CAST(REPLACE(count_of_reviews, ',', '') AS INTEGER) = 0) \n     AND detailed_review_content IS NOT NULL AND detailed_review_content != '' \n     AND detailed_review_content NOT IN ({no_review_texts}))\n)"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 22,
+    "query": "SELECT id, item, account_name, page_type, crawl_strdatetime, count_of_reviews, count_of_star_ratings, product_url\nFROM {table}\nWHERE DATE({date_col}) = %s\nAND (\n  (count_of_reviews IS NOT NULL AND count_of_reviews != '' AND count_of_reviews NOT IN ({no_review_texts})\n   AND count_of_star_ratings IS NOT NULL AND count_of_star_ratings != '' AND count_of_star_ratings NOT IN ({no_review_texts})\n   AND ((account_name IN ('Amazon', 'Walmart') AND CAST(REPLACE(count_of_reviews, ',', '') AS INTEGER) > CAST(REPLACE(count_of_star_ratings, ',', '') AS INTEGER))\n        OR (account_name = 'Bestbuy' AND CAST(REPLACE(count_of_reviews, ',', '') AS INTEGER) != CAST(REPLACE(count_of_star_ratings, ',', '') AS INTEGER))))\n  OR\n  ((count_of_star_ratings IS NULL OR count_of_star_ratings = '' OR count_of_star_ratings IN ({no_review_texts}))\n   AND count_of_reviews IS NOT NULL AND count_of_reviews != '' AND count_of_reviews NOT IN ({no_review_texts})\n   AND CAST(REPLACE(count_of_reviews, ',', '') AS INTEGER) > 0)\n)"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 21,
+    "query": "SELECT id, item, account_name, page_type, crawl_strdatetime, final_sku_price, original_sku_price, product_url FROM {table} WHERE DATE({date_col}) = %s AND final_sku_price IS NOT NULL AND original_sku_price IS NOT NULL AND final_sku_price LIKE '$%' AND original_sku_price LIKE '$%' AND final_sku_price NOT LIKE '%/month%' AND final_sku_price NOT LIKE '%/mo%' AND CAST(REPLACE(REPLACE(SPLIT_PART(original_sku_price, '/', 1), '$', ''), ',', '') AS DECIMAL(10,2)) > 0 AND CAST(REPLACE(REPLACE(SPLIT_PART(final_sku_price, '/', 1), '$', ''), ',', '') AS DECIMAL(10,2)) > 0 AND (CAST(REPLACE(REPLACE(SPLIT_PART(final_sku_price, '/', 1), '$', ''), ',', '') AS DECIMAL(10,2)) > CAST(REPLACE(REPLACE(SPLIT_PART(original_sku_price, '/', 1), '$', ''), ',', '') AS DECIMAL(10,2)) OR (CAST(REPLACE(REPLACE(SPLIT_PART(original_sku_price, '/', 1), '$', ''), ',', '') AS DECIMAL(10,2)) - CAST(REPLACE(REPLACE(SPLIT_PART(final_sku_price, '/', 1), '$', ''), ',', '') AS DECIMAL(10,2))) / CAST(REPLACE(REPLACE(SPLIT_PART(original_sku_price, '/', 1), '$', ''), ',', '') AS DECIMAL(10,2)) * 100 >= 90)"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 20,
+    "query": "SELECT id, item, account_name, page_type, crawl_strdatetime, main_rank, bsr_rank, trend_rank, product_url FROM {table} WHERE DATE({date_col}) = %s AND ((page_type = 'main' AND main_rank IS NULL) OR (page_type = 'bsr' AND bsr_rank IS NULL) OR (page_type = 'trend' AND account_name = 'Bestbuy' AND trend_rank IS NULL))"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 19,
+    "query": "SELECT id, item, account_name, page_type, crawl_strdatetime, star_rating, count_of_star_ratings, product_url FROM {table} WHERE DATE({date_col}) = %s AND ((star_rating IS NOT NULL AND star_rating NOT IN ({no_review_texts}) AND CAST(REPLACE(star_rating, ',', '') AS DECIMAL(3,1)) > 0 AND (count_of_star_ratings IS NULL OR count_of_star_ratings = '' OR count_of_star_ratings IN ({no_review_texts}) OR CAST(REPLACE(count_of_star_ratings, ',', '') AS INTEGER) = 0)) OR (star_rating IN ({no_review_texts}) AND count_of_star_ratings IS NOT NULL AND count_of_star_ratings != '' AND count_of_star_ratings NOT IN ({no_review_texts}) AND CAST(REPLACE(count_of_star_ratings, ',', '') AS INTEGER) > 0))"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 18,
+    "query": "SELECT id, item, account_name, page_type, crawl_datetime, star_rating, count_of_star_ratings, recommendation_intent, product_url FROM {table} WHERE DATE({date_col}) = %s AND account_name = 'Bestbuy' AND star_rating IS NOT NULL AND star_rating != '' AND star_rating NOT IN ({no_review_texts}) AND (recommendation_intent IS NULL OR recommendation_intent = '' OR recommendation_intent IN ({no_review_texts}))"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 17,
+    "query": "SELECT id, item, account_name, page_type, crawl_datetime, count_of_reviews, top_mentions, product_url FROM {table} WHERE DATE({date_col}) = %s AND account_name = 'Bestbuy' AND count_of_reviews IS NOT NULL AND count_of_reviews != '' AND count_of_reviews NOT IN ({no_review_texts}) AND CAST(REPLACE(count_of_reviews, ',', '') AS INTEGER) >= 20 AND (top_mentions IS NULL OR top_mentions = '' OR top_mentions IN ({no_review_texts}))"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 16,
+    "query": "SELECT id, item, account_name, page_type, crawl_datetime, \n       count_of_reviews, count_of_star_ratings, detailed_review_content, product_url \nFROM {table} \nWHERE DATE({date_col}) = %s \nAND CASE WHEN account_name ILIKE '%amazon%' THEN count_of_star_ratings ELSE count_of_reviews END IS NOT NULL \nAND CASE WHEN account_name ILIKE '%amazon%' THEN count_of_star_ratings ELSE count_of_reviews END != '' \nAND CASE WHEN account_name ILIKE '%amazon%' THEN count_of_star_ratings ELSE count_of_reviews END NOT IN ({no_review_texts}) \nAND CAST(REPLACE(CASE WHEN account_name ILIKE '%amazon%' THEN count_of_star_ratings ELSE count_of_reviews END, ',', '') AS INTEGER) > 0 \nAND detailed_review_content IS NOT NULL \nAND detailed_review_content != '' \nAND detailed_review_content NOT IN ({no_review_texts})"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 15,
+    "query": "SELECT id, item, account_name, page_type, crawl_datetime, \n       count_of_reviews, count_of_star_ratings, detailed_review_content, product_url \nFROM {table} \nWHERE DATE({date_col}) = %s \nAND account_name NOT ILIKE '%amazon%'\nAND (\n    (count_of_reviews IS NOT NULL \n     AND count_of_reviews != '' \n     AND count_of_reviews NOT IN ({no_review_texts}) \n     AND CAST(REPLACE(count_of_reviews, ',', '') AS INTEGER) > 0 \n     AND (detailed_review_content IS NULL OR detailed_review_content = '' \n          OR detailed_review_content IN ({no_review_texts})))\n    OR \n    ((count_of_reviews IS NULL \n      OR count_of_reviews = '' \n      OR count_of_reviews = '0' \n      OR count_of_reviews IN ({no_review_texts}) \n      OR CAST(REPLACE(count_of_reviews, ',', '') AS INTEGER) = 0) \n     AND detailed_review_content IS NOT NULL AND detailed_review_content != '' \n     AND detailed_review_content NOT IN ({no_review_texts}))\n)"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 14,
+    "query": "SELECT id, item, account_name, page_type, crawl_datetime, count_of_reviews, count_of_star_ratings, product_url FROM {table} WHERE DATE({date_col}) = %s AND count_of_reviews IS NOT NULL AND count_of_reviews != '' AND count_of_reviews NOT IN ({no_review_texts}) AND count_of_star_ratings IS NOT NULL AND count_of_star_ratings != '' AND count_of_star_ratings NOT IN ({no_review_texts}) AND ((account_name IN ('Amazon', 'Walmart') AND CAST(REPLACE(count_of_reviews, ',', '') AS INTEGER) > CAST(REPLACE(count_of_star_ratings, ',', '') AS INTEGER)) OR (account_name = 'Bestbuy' AND CAST(REPLACE(count_of_reviews, ',', '') AS INTEGER) != CAST(REPLACE(count_of_star_ratings, ',', '') AS INTEGER)))"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 13,
+    "query": "SELECT id, item, account_name, page_type, crawl_datetime, promotion_position, promotion_type, product_url FROM {table} WHERE DATE({date_col}) = %s AND account_name = 'Bestbuy' AND promotion_position IS NOT NULL AND (promotion_type IS NULL OR promotion_type = '')"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 12,
+    "query": "SELECT id, item, account_name, page_type, crawl_datetime, final_sku_price, original_sku_price, product_url FROM {table} WHERE DATE({date_col}) = %s AND final_sku_price IS NOT NULL AND original_sku_price IS NOT NULL AND final_sku_price LIKE '$%' AND original_sku_price LIKE '$%' AND final_sku_price NOT LIKE '%/month%' AND final_sku_price NOT LIKE '%/mo%' AND CAST(REPLACE(REPLACE(SPLIT_PART(original_sku_price, '/', 1), '$', ''), ',', '') AS DECIMAL(10,2)) > 0 AND CAST(REPLACE(REPLACE(SPLIT_PART(final_sku_price, '/', 1), '$', ''), ',', '') AS DECIMAL(10,2)) > 0 AND (CAST(REPLACE(REPLACE(SPLIT_PART(final_sku_price, '/', 1), '$', ''), ',', '') AS DECIMAL(10,2)) >= CAST(REPLACE(REPLACE(SPLIT_PART(original_sku_price, '/', 1), '$', ''), ',', '') AS DECIMAL(10,2)) OR (CAST(REPLACE(REPLACE(SPLIT_PART(original_sku_price, '/', 1), '$', ''), ',', '') AS DECIMAL(10,2)) - CAST(REPLACE(REPLACE(SPLIT_PART(final_sku_price, '/', 1), '$', ''), ',', '') AS DECIMAL(10,2))) / CAST(REPLACE(REPLACE(SPLIT_PART(original_sku_price, '/', 1), '$', ''), ',', '') AS DECIMAL(10,2)) * 100 >= 90)"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 11,
+    "query": "SELECT id, item, account_name, page_type, crawl_datetime, main_rank, bsr_rank, promotion_position, product_url FROM {table} WHERE DATE({date_col}) = %s AND ((page_type = 'main' AND main_rank IS NULL) OR (page_type = 'bsr' AND bsr_rank IS NULL) OR (page_type = 'promotion' AND promotion_position IS NULL))"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 10,
+    "query": "SELECT id, item, account_name, page_type, crawl_datetime, star_rating, count_of_star_ratings, count_of_reviews, product_url FROM {table} WHERE DATE({date_col}) = %s AND (((star_rating IS NOT NULL AND star_rating NOT IN ({no_review_texts}) AND CAST(REPLACE(star_rating, ',', '') AS DECIMAL(3,1)) > 0 AND (count_of_star_ratings IS NULL OR count_of_star_ratings = '' OR count_of_star_ratings IN ({no_review_texts}) OR CAST(REPLACE(count_of_star_ratings, ',', '') AS INTEGER) = 0)) OR (star_rating IN ({no_review_texts}) AND count_of_star_ratings IS NOT NULL AND count_of_star_ratings != '' AND count_of_star_ratings NOT IN ({no_review_texts}) AND CAST(REPLACE(count_of_star_ratings, ',', '') AS INTEGER) > 0)) OR (\r\n        account_name = 'Bestbuy' AND (\r\n            ((CASE WHEN BTRIM(star_rating) ~ '^[0-9,]+([.][0-9]+)?$'\r\n                   THEN REPLACE(BTRIM(star_rating), ',', '')::numeric END = 0)\r\n             <> (CASE WHEN BTRIM(count_of_reviews) ~ '^[0-9,]+([.][0-9]+)?$'\r\n                      THEN REPLACE(BTRIM(count_of_reviews), ',', '')::numeric END = 0))\r\n            OR\r\n            ((CASE WHEN BTRIM(star_rating) ~ '^[0-9,]+([.][0-9]+)?$'\r\n                   THEN REPLACE(BTRIM(star_rating), ',', '')::numeric END = 0)\r\n             <> (CASE WHEN BTRIM(count_of_star_ratings) ~ '^[0-9,]+([.][0-9]+)?$'\r\n                      THEN REPLACE(BTRIM(count_of_star_ratings), ',', '')::numeric END = 0))\r\n        )\r\n    )) /* crossfield-20260910-bestbuy-zero */"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 9,
+    "query": "SELECT id, item, account_name, page_type, crawl_datetime, final_sku_price, product_url FROM {table} WHERE DATE({date_col}) = %s AND final_sku_price IS NOT NULL AND final_sku_price != '' AND final_sku_price LIKE '$%%' AND (CAST(REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') AS NUMERIC) <= 100)"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 8,
+    "query": "SELECT id, item, account_name, page_type, crawl_strdatetime, final_sku_price, product_url FROM {table} WHERE DATE({date_col}) = %s AND final_sku_price IS NOT NULL AND final_sku_price LIKE '$%' AND final_sku_price NOT ILIKE '%/month%' AND final_sku_price NOT ILIKE '%/mo%' AND REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') ~ '^[0-9.]+$' AND CAST(REPLACE(REPLACE(SPLIT_PART(REPLACE(final_sku_price, '$', ''), '/', 1), ',', ''), ' ', '') AS NUMERIC) <= 50"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 7,
+    "query": "SELECT id, item, account_name, sku, product_url FROM {table} WHERE is_product = true AND (sku IS NULL OR sku = '')"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 6,
+    "query": "SELECT id, item, account_name, sku, product_url FROM {table} WHERE is_product = true AND (sku IS NULL OR sku = '')"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 5,
+    "query": "SELECT id, item, account_name, sku, hhp_storage, product_url FROM {table} WHERE is_product = true AND (hhp_storage IS NULL OR hhp_storage = '')"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 4,
+    "query": "SELECT id, item, account_name, sku, screen_size, product_url FROM {table} WHERE is_product = true AND (screen_size IS NULL OR screen_size = '')"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 3,
+    "query": "SELECT product_name, event, metric_type, event_offset, event_value, crawled_at FROM {table} WHERE DATE(crawled_at) = %s AND event_value = 0 ORDER BY product_name, event, event_offset"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 2,
+    "query": "WITH ordered_data AS (SELECT product_name, event, metric_type, event_offset, event_value, crawled_at, LAG(event_offset) OVER (PARTITION BY product_name, event ORDER BY event_offset) as prev_offset FROM {table} WHERE DATE(crawled_at) = %s) SELECT product_name, event, metric_type, event_offset, prev_offset, event_value, crawled_at FROM ordered_data WHERE prev_offset IS NOT NULL AND event_offset - prev_offset > 1 ORDER BY product_name, event, event_offset"
+  },
+  {
+    "table": "monitoring_validation_rules",
+    "id": 1,
+    "query": "SELECT id, item, account_name, page_type, crawl_datetime, screen_size, product_url FROM {table} WHERE DATE({date_col}) = %s AND screen_size IS NOT NULL AND screen_size != '' AND REGEXP_REPLACE(screen_size, '[^0-9.]', '', 'g') != '' AND (CAST(REGEXP_REPLACE(screen_size, '[^0-9.]', '', 'g') AS NUMERIC) < 5 OR CAST(REGEXP_REPLACE(screen_size, '[^0-9.]', '', 'g') AS NUMERIC) > 120)"
+  }
+]

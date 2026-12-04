@@ -1,0 +1,16 @@
+{
+  "sha256": "adedd3208cf49d9b99e178c81e19f14dc00c49bbb9823f6c23b4b445f45e0a3e",
+  "files": {
+    "apps/dx/dx_layer2/null_validation/services.py": "0aaf47efbee68cbdc87e81a4a91e43c4488a4d33fc2b229517f826d577d35d2b",
+    "apps/dx/dx_layer2/null_validation/api.py": "a3c7889e1c21878eff7a750b9db6443767d13d5d2163e47dcd2261601a1e9c0a",
+    "apps/dx/dx_layer2/null_validation/auto_review_scope.py": "63c070504a6073302a29d88b8391e2ee419b224f3a040fa91da1c65edcd285c3",
+    "apps/dx/dx_layer2/static/dx_layer2/js/null_validation.js": "8d5a654197872c2b0951586ac6c7ed686940f141793e5cf54962553b1cdaea9e",
+    "apps/dx/dx_layer2/static/dx_layer2/js/layer2-common.js": "4aec2d7f0010d37ecd9be2a3c6d27907e5ff5b04abdf1c040a55caf5ecc01292",
+    "apps/dx/dx_layer2/static/dx_layer2/js/dashboard.js": "b5cb090c36db56d342ac77cbf5cf6226ed750692c68e71fe97c249c4563ef232",
+    "apps/dx/dx_layer2/null_review_state.py": "6705f2cd66c14294437ca014b52f362a55dcf9a552c4b3d363b4ad2bbb5cbeb1",
+    "apps/common/null_review_evidence.py": "d2353316eadc5d5549f84f429a87c9c5e32ccdef22d6cee61dfb3d07ba263dce",
+    "apps/dx/dx_layer2/templates/layer2_dashboard.html": "e1985e085388d107313ac59a8743c83802f2224579f182980922e43947cccc8f",
+    "apps/dx/dx_layer2/templates/layer2_null_validation.html": "38c3eff156a51b3821e68de31989ae78e438704ba8ec1adf1a84d4636ede5f79",
+    "apps/common/retail_columns.py": "40c348d1d31fd620113be71b70e2a8d397276a983e63fbe5af1bd1e7da95032e"
+  }
+}

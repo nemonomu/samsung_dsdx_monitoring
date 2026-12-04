@@ -1,0 +1,1670 @@
+--- a/apps/dx/dx_layer2/null_validation/services.py
++++ b/apps/dx/dx_layer2/null_validation/services.py
+@@ -18,7 +18,10 @@
+ from apps.common.retail_validation import get_tv_validation_condition
+ from apps.common.monitoring_exclusions import DISABLED_SOURCE_TABLES
+ from apps.common.null_review_evidence import uses_new_policy, is_non_target_metric
+-from apps.dx.dx_layer2.null_review_state import review_state, add_review_totals
++from apps.dx.dx_layer2.null_review_state import review_state
++from apps.common.dx_performance import phase2_enabled
++from apps.dx.dx_layer2.null_validation.fast_rows import null_batch_rows
++from apps.dx.dx_layer2.null_validation.legacy_counts import _legacy_null_counts, add_review_totals
+ from apps.dx.dx_layer2.common.context import get_status
+ from apps.dx.dx_layer2 import seuk_null_validation, sem_validation, seda_null_validation, seda_format_validation, seib_null_validation, seib_format_validation
+ 
+@@ -2522,53 +2525,13 @@
+                 if column not in all_cat_fields:
+                     all_cat_fields.append(column)
+             if not new_review_policy:
+-                query = f"""
+-                    SELECT COUNT(*) as total,
+-                           {', '.join(query_parts['count_parts'])}
+-                    FROM {query_parts['table_name']}
+-                    WHERE {date_where}
+-                """
+-                cursor.execute(query, params)
+-
+-                row = cursor.fetchone()
+-
+-                total = row[0] or 0
+-                fields_detail = {}
+-                total_null_count = 0
+-                for i, col_name in enumerate(query_parts['column_names']):
+-                    null_count = row[i + 1] or 0
+-                    fields_detail[col_name] = null_count
+-                    total_null_count += null_count
++                total, fields_detail, total_null_count = _legacy_null_counts(
++                    cursor, query_parts, date_where, params, target_date, retailer_name,
++                    has_retailer, monitoring_date, optimized=phase2_enabled(),
++                )
++                for col_name in query_parts['column_names']:
+                     if col_name not in all_cat_fields:
+                         all_cat_fields.append(col_name)
+-
+-                # 정상처리(normal) 건 차감
+-                correction_where = "table_name = %s AND crawl_date = %s AND correction_type = 'null_check' AND status = 'normal'"
+-                correction_params = [query_parts['table_name'], str(target_date)]
+-
+-                if has_retailer:
+-                    correction_where += " AND retailer = %s"
+-                    correction_params.append(retailer_name)
+-
+-                if monitoring_date:
+-                    correction_where += (
+-                        f" AND record_id IN ("
+-                        f"SELECT id FROM {query_parts['table_name']} "
+-                        f"WHERE {date_where})"
+-                    )
+-                    correction_params.extend(params)
+-
+-                cursor.execute(f"""
+-                    SELECT column_name, COUNT(*) FROM monitoring_corrections
+-                    WHERE {correction_where}
+-                    GROUP BY column_name
+-                """, correction_params)
+-
+-                for correction_row in cursor.fetchall():
+-                    correction_col, correction_count = correction_row[0], correction_row[1]
+-                    if correction_col in fields_detail:
+-                        fields_detail[correction_col] = max(0, fields_detail[correction_col] - correction_count)
+-                        total_null_count = max(0, total_null_count - correction_count)
+ 
+             review_stats = {}
+             if new_review_policy:
+@@ -2576,29 +2539,32 @@
+                 record_columns = list(dict.fromkeys((
+                     'id', 'item', 'retailer_sku_name', *columns,
+                 )))
+-                cursor.execute(f"""
+-                    SELECT {', '.join(record_columns)}
+-                    FROM {query_parts['table_name']}
+-                    WHERE {date_where}
+-                """, params)
+-                current_rows = [
+-                    dict(zip(record_columns, source_row))
+-                    for source_row in cursor.fetchall()
+-                ]
+-                total = len(current_rows)
++                column_config = get_null_check_config(category, check_name)['columns']
++                optimized_rows = (null_batch_rows(cursor, query_parts['table_name'], date_where,
++                                                 params, columns, column_config)
++                                  if phase2_enabled() else None)
++                if optimized_rows is None:
++                    cursor.execute(f"""
++                        SELECT {', '.join(record_columns)}
++                        FROM {query_parts['table_name']}
++                        WHERE {date_where}
++                    """, params)
++                    current_rows = [dict(zip(record_columns, source_row)) for source_row in cursor.fetchall()]
++                    evidence_records = None
++                    total = len(current_rows)
++                else:
++                    current_rows, evidence_records, total = optimized_rows
+                 manual_reviews = _load_current_null_reviews(
+                     cursor, query_parts['table_name'], target_date,
+                     columns, retailer_name,
+                 )
+-                column_config = get_null_check_config(
+-                    category, check_name,
+-                )['columns']
+                 normal_reviews, review_stats, auto_logs = review_state(
+                     cursor, target_date, current_rows, columns,
+                     manual_reviews, table_name=query_parts['table_name'],
+                     country=review_country,
+                     product_line=review_source['source_key'],
+                     retailer=retailer_name,
++                    **({'evidence_records': evidence_records} if evidence_records is not None else {}),
+                     is_null=lambda value, field: _is_field_null(
+                         value, column_config[field].get('check_type', 'both'),
+                     ),
+--- a/apps/dx/dx_layer2/null_review_state.py
++++ b/apps/dx/dx_layer2/null_review_state.py
+@@ -4,7 +4,7 @@
+ 
+ 
+ def review_state(cursor, inspection_date, records, columns, manual_reviews,
+-                 *, table_name, country, product_line, retailer, is_null):
++                 *, table_name, country, product_line, retailer, is_null, evidence_records=None):
+     """Return merged review metadata and counts for actual current NULL cells.
+ 
+     History rows are intentionally not passed here: an approval for today's
+@@ -19,8 +19,12 @@
+                    product_line=product_line, retailer=retailer)
+     reviews = dict(manual_reviews)
+     enabled = null_review_evidence.uses_new_policy(inspection_date, country)
++    # Keep the original query for all-valid batches so read errors still surface.
++    null_records = [record for record in records
++                    if any(is_null(record.get(column), column) for column in columns)] if enabled else []
++    evidence_input = evidence_records if evidence_records is not None else (null_records or records)
+     evidence = null_review_evidence.load_evidence(
+-        cursor, inspection_date=inspection_date, records=records,
++        cursor, inspection_date=inspection_date, records=evidence_input,
+         columns=columns, **context,
+     ) if enabled else []
+     exact_evidence = {
+@@ -51,7 +55,7 @@
+             raw_fields[column] += 1
+             review = null_review_evidence.match_review(
+                 record, column, inspection_date, evidence, **context,
+-            ) if enabled else None
++            ) if enabled and evidence else None
+             # Keep an exact-day manual approval even if its evidence predates
+             # capture or its reviewer confirmed it after the selected day.
+             if (review and review.get('auto_applied') and key not in exact_evidence
+@@ -66,7 +70,7 @@
+             if review and null_review_evidence.is_non_target_metric(column, review.get('reason')):
+                 reviews.pop(key, None)
+                 review = None
+-            if enabled and (not review or review.get('auto_applied')):
++            if enabled and evidence and (not review or review.get('auto_applied')):
+                 linked_review = null_review_evidence.linked_null_review(
+                     record, column, inspection_date, evidence, **context,
+                 )
+--- a/apps/dx/dx_layer2/seg_validation.py
++++ b/apps/dx/dx_layer2/seg_validation.py
+@@ -1,3 +1,5 @@
++from apps.common.dx_performance import phase2_enabled
++from apps.dx.dx_layer2.null_validation.projection import projection_for_request, selection_sql
+ """Layer 2 NULL and duplicate validation for SEG Germany retail sources."""
+ 
+ from collections import defaultdict
+@@ -138,6 +140,51 @@
+ 
+     cursor.execute(f"""
+         SELECT source.*
++        FROM {table_name} source
++        WHERE {source_date_sql('source.' + date_column)} = %s
++          AND {country_scope(source)}
++          AND LOWER(BTRIM(CAST(source.account_name AS TEXT))) = LOWER(%s)
++          {page_scope(source, retailer)}
++          AND source.batch_id IS NOT DISTINCT FROM %s
++          {row_redirect}
++        ORDER BY source.id
++    """, (source_date, SEG_COUNTRY, retailer, batch_id))
++    columns = [description[0] for description in cursor.description]
++    return [dict(zip(columns, row)) for row in cursor.fetchall()], mapping
++
++
++def _latest_null_rows(cursor, target_date, source, retailer, *, projection=None):
++    mapping = _mapping(target_date, source)
++    table_name = source['table_name']
++    date_column = source['date_column']
++    source_date = mapping['source_date']
++    launch = retailer_start_date(source, retailer)
++    if launch and source_date < str(launch):
++        return [], {**mapping, 'batch_id': None}
++    anchor_redirect = _redirect_scope(source, retailer, 'anchor')
++    row_redirect = _redirect_scope(source, retailer, 'source')
++
++    cursor.execute(f"""
++        SELECT anchor.batch_id
++        FROM {table_name} anchor
++        WHERE {source_date_sql('anchor.' + date_column)} = %s
++          AND {country_scope(source, 'anchor')}
++          AND LOWER(BTRIM(CAST(anchor.account_name AS TEXT))) = LOWER(%s)
++          {page_scope(source, retailer, 'anchor', anchor=True)}
++          {anchor_redirect}
++        ORDER BY anchor.id DESC
++        LIMIT 1
++    """, (source_date, SEG_COUNTRY, retailer))
++    anchor = cursor.fetchone()
++    batch_id = anchor[0] if anchor else None
++    mapping = {**mapping, 'batch_id': batch_id}
++    if not anchor:
++        return [], mapping
++    if callable(projection):
++        projection = projection()
++
++    cursor.execute(f"""
++        SELECT {selection_sql(projection)}
+         FROM {table_name} source
+         WHERE {source_date_sql('source.' + date_column)} = %s
+           AND {country_scope(source)}
+@@ -524,14 +571,23 @@
+         table_issues = 0
+         table_mapping = _mapping(target_date, source)
+ 
++        optimized = phase2_enabled()
++        project = projection_for_request(cursor, source['table_name']) if optimized else None
++        base_reviews = None
+         for retailer in retailers:
+             if review_filter is not None and not review_filter(source['table_name'], retailer):
+                 continue
+-            rows, mapping = _latest_rows(cursor, target_date, source, retailer)
+-            normal_reviews = _load_normal_reviews(
+-                cursor, target_date, product_line, 'null_check'
+-            )
+-            fields = list(get_seg_null_columns(product_line, retailer))
++            if optimized:
++                fields = list(get_seg_null_columns(product_line, retailer))
++                rows, mapping = _latest_null_rows(cursor, target_date, source, retailer,
++                                             projection=lambda fields=fields: project(fields))
++                if base_reviews is None:
++                    base_reviews = _load_normal_reviews(cursor, target_date, product_line, 'null_check')
++                normal_reviews = dict(base_reviews)
++            else:
++                rows, mapping = _latest_rows(cursor, target_date, source, retailer)
++                normal_reviews = _load_normal_reviews(cursor, target_date, product_line, 'null_check')
++                fields = list(get_seg_null_columns(product_line, retailer))
+             review_stats = {}
+             if uses_new_policy(target_date, SEG_COUNTRY):
+                 normal_reviews, review_stats, auto_logs = review_state(
+--- a/apps/dx/dx_layer2/sem_validation.py
++++ b/apps/dx/dx_layer2/sem_validation.py
+@@ -1,3 +1,5 @@
++from apps.common.dx_performance import phase2_enabled
++from apps.dx.dx_layer2.null_validation.projection import projection_for_request, selection_sql
+ """Layer 2 validation for SEM Mexico retailers."""
+ 
+ import re
+@@ -251,6 +253,41 @@
+             LIMIT 1
+         )
+         SELECT source.*
++        FROM {source['table_name']} source
++        CROSS JOIN latest_batch
++        WHERE {row_day} = %s
++          AND {sem_account_key_sql(source['source_key'], 'source.account_name')} =
++              {sem_account_key_sql(source['source_key'], 'latest_batch.account_name')}
++          AND source.batch_id IS NOT DISTINCT FROM latest_batch.batch_id
++        ORDER BY source.id
++    """, (mapping['source_date'], retailer,
++          mapping['source_date']))
++    columns = [description[0] for description in cursor.description]
++    return [dict(zip(columns, row)) for row in cursor.fetchall()], mapping
++
++
++def _latest_null_rows(cursor, target_date, source, retailer=None, *, projection=None):
++    retailer = _validation_retailer(source['source_key'], retailer)
++    mapping = _mapping(target_date, source)
++    launch = sem_start_date(source['source_key'], retailer)
++    if launch and mapping['source_date'] < str(launch):
++        return [], mapping
++    day = _source_day('crawl_datetime', source)
++    row_day = _source_day('source.crawl_datetime', source)
++    batch_filter = "AND NULLIF(BTRIM(batch_id), '') IS NOT NULL" if _new_tv_retailer(source['source_key'], retailer) else ''
++    if callable(projection):
++        projection = projection()
++    cursor.execute(f"""
++        WITH latest_batch AS (
++            SELECT batch_id, account_name
++            FROM {source['table_name']}
++            WHERE {day} = %s
++              AND {sem_account_key_sql(source['source_key'], 'account_name')} = LOWER(%s)
++              {batch_filter}
++            ORDER BY {sem_batch_order(source['source_key'], retailer)}
++            LIMIT 1
++        )
++        SELECT {selection_sql(projection)}
+         FROM {source['table_name']} source
+         CROSS JOIN latest_batch
+         WHERE {row_day} = %s
+@@ -677,11 +714,17 @@
+         fields = list(get_sem_required_columns(product_line, source['retailers'][0]))
+         retailers = []
+         mapping = _mapping(target_date, source)
+-        for retailer in _validation_retailers(product_line, mapping['source_date']):
++        selected = _validation_retailers(product_line, mapping['source_date'])
++        project = projection_for_request(cursor, source['table_name']) if phase2_enabled() else None
++        for retailer in selected:
+             if review_filter is not None and not review_filter(source['table_name'], retailer):
+                 continue
+             retailer_fields = _validation_required_columns(product_line, retailer)
+-            rows, mapping = _latest_rows(cursor, target_date, source, retailer=retailer)
++            if project is None:
++                rows, mapping = _latest_rows(cursor, target_date, source, retailer=retailer)
++            else:
++                rows, mapping = _latest_null_rows(cursor, target_date, source, retailer=retailer,
++                                             projection=lambda fields=retailer_fields: project(fields))
+             reviews = normal_reviews
+             review_stats = {}
+             if uses_new_policy(target_date, SEM_COUNTRY):
+--- /dev/null
++++ b/apps/common/dx_performance.py
+@@ -0,0 +1,5 @@
++import os
++
++
++def phase2_enabled():
++    return os.environ.get('DX_PHASE2_OPTIMIZATIONS') == '1'
+--- /dev/null
++++ b/apps/dx/dx_layer2/null_validation/fast_rows.py
+@@ -0,0 +1,78 @@
++"""Optional, single-snapshot NULL-free batch projection."""
++import re
++
++_MAX_IDENTITY_ROWS = 10000
++_MAX_IDENTITY_BYTES = 4 * 1024 * 1024
++
++
++# Kept in sync with str.strip by the full Unicode regression test.
++_PYTHON_WHITESPACE = (
++    '\t\n\x0b\x0c\r\x1c\x1d\x1e\x1f '
++    '\x85\xa0\u1680\u2000\u2001'
++    '\u2002\u2003\u2004\u2005\u2006\u2007\u2008'
++    '\u2009\u200a\u2028\u2029\u202f\u205f\u3000'
++)
++
++
++def null_batch_rows(cursor, table, date_where, params, columns, column_config):
++    """Return (rows, evidence identities, total), or None for the original path."""
++    record_columns = list(dict.fromkeys(('id', 'item', 'retailer_sku_name', *columns)))
++    if not columns or any(not re.fullmatch(r'[a-z_][a-z0-9_]*', col) for col in record_columns):
++        return None
++    cursor.execute(f"SELECT {', '.join(record_columns)} FROM {table} WHERE FALSE")
++    types = {description[0]: description[1] for description in cursor.description}
++    if (types.get('id') not in (20, 21, 23)
++            or types.get('item') not in (25, 1043)
++            or types.get('retailer_sku_name') not in (25, 1043)):
++        return None
++    conditions, extra_params = [], []
++    for column in columns:
++        check_type = column_config[column].get('check_type', 'both')
++        if check_type == 'null':
++            conditions.append(f'scoped."{column}" IS NULL')
++        else:
++            if types.get(column) not in (25, 1043):  # text and varchar only
++                return None
++            blank = f"OCTET_LENGTH(BTRIM(scoped.\"{column}\", %s)) = 0"
++            extra_params.append(_PYTHON_WHITESPACE)
++            conditions.append(f'(scoped."{column}" IS NOT NULL AND {blank})' if check_type == 'empty'
++                              else f'(scoped."{column}" IS NULL OR {blank})')
++    mixed_columns = ', '.join(f'scoped."{col}"' for col in record_columns)
++    null_columns = ', '.join('NULL' for _ in record_columns)
++    cursor.execute(f"""
++        WITH scoped AS MATERIALIZED (
++            SELECT {', '.join(record_columns)}, ROW_NUMBER() OVER () AS __l2_row_number
++            FROM {table} WHERE {date_where}
++        ), state AS (
++            SELECT COUNT(*) AS total, COALESCE(BOOL_OR({' OR '.join(conditions)}), FALSE) AS has_missing,
++                   COALESCE(SUM(COALESCE(OCTET_LENGTH(scoped.item), 0) +
++                                COALESCE(OCTET_LENGTH(scoped.retailer_sku_name), 0)), 0) AS identity_bytes
++            FROM scoped
++        ), identities AS (
++            SELECT ARRAY_AGG(scoped.id ORDER BY scoped.__l2_row_number) AS ids,
++                   ARRAY_AGG(scoped.item ORDER BY scoped.__l2_row_number) AS items,
++                   ARRAY_AGG(scoped.retailer_sku_name ORDER BY scoped.__l2_row_number) AS names
++            FROM scoped CROSS JOIN state WHERE NOT state.has_missing
++                AND state.total <= {_MAX_IDENTITY_ROWS} AND state.identity_bytes <= {_MAX_IDENTITY_BYTES}
++        )
++        SELECT state.total, FALSE AS has_missing, identities.ids, identities.items, identities.names,
++               {null_columns}, NULL::bigint AS row_order
++        FROM state CROSS JOIN identities WHERE NOT state.has_missing
++            AND state.total <= {_MAX_IDENTITY_ROWS} AND state.identity_bytes <= {_MAX_IDENTITY_BYTES}
++        UNION ALL
++        SELECT state.total, TRUE AS has_missing, NULL, NULL, NULL,
++               {mixed_columns}, scoped.__l2_row_number AS row_order
++        FROM state CROSS JOIN scoped WHERE state.has_missing
++            OR state.total > {_MAX_IDENTITY_ROWS} OR state.identity_bytes > {_MAX_IDENTITY_BYTES}
++        ORDER BY row_order
++    """, [*params, *extra_params])
++    result = cursor.fetchall()
++    total = result[0][0]
++    if result[0][1]:
++        return [dict(zip(record_columns, row[5:-1])) for row in result], None, total
++    ids, items, names = (values or [] for values in result[0][2:5])
++    if len(ids) != total or len(items) != total or len(names) != total:
++        raise ValueError('NULL evidence identity count mismatch')
++    evidence_records = [{'id': row_id, 'item': item, 'retailer_sku_name': name}
++                        for row_id, item, name in zip(ids, items, names)]
++    return [], evidence_records, total
+--- /dev/null
++++ b/apps/dx/dx_layer2/null_validation/projection.py
+@@ -0,0 +1,29 @@
++"""Typed column projection for NULL summary reads only."""
++
++
++def source_columns(cursor, table_name):
++    cursor.execute(f'SELECT source.* FROM {table_name} source WHERE FALSE')
++    return {column[0] for column in cursor.description}
++
++
++def select_columns(available, required):
++    columns = list(dict.fromkeys(('id', 'item', 'retailer_sku_name', 'account_name', 'batch_id', *required)))
++    return [column for column in columns if column in available]
++
++
++def selection_sql(columns):
++    if not columns:
++        return 'source.*'
++    return ', '.join('source."' + column.replace('"', '""') + '"' for column in columns)
++
++
++def projection_for_request(cursor, table_name):
++    cached = None
++
++    def build(required):
++        nonlocal cached
++        if cached is None:
++            cached = source_columns(cursor, table_name)
++        return select_columns(cached, required)
++
++    return build
+--- /dev/null
++++ b/apps/dx/dx_layer2/null_validation/legacy_counts.py
+@@ -0,0 +1,50 @@
++"""NULL summary counts for the existing historical review policy."""
++
++
++def _legacy_null_counts(cursor, query_parts, date_where, params, target_date, retailer_name,
++                        has_retailer, monitoring_date, *, optimized=False):
++    if not optimized:
++        cursor.execute(f"""
++            SELECT COUNT(*) as total, {', '.join(query_parts['count_parts'])}
++            FROM {query_parts['table_name']} WHERE {date_where}
++        """, params)
++        counts = cursor.fetchone()
++        correction_where = "table_name = %s AND crawl_date = %s AND correction_type = 'null_check' AND status = 'normal'"
++        correction_params = [query_parts['table_name'], str(target_date)]
++        if has_retailer:
++            correction_where += ' AND retailer = %s'
++            correction_params.append(retailer_name)
++        if monitoring_date:
++            correction_where += f" AND record_id IN (SELECT id FROM {query_parts['table_name']} WHERE {date_where})"
++            correction_params.extend(params)
++        cursor.execute(f"SELECT column_name, COUNT(*) FROM monitoring_corrections WHERE {correction_where} GROUP BY column_name", correction_params)
++        corrections = dict(cursor.fetchall())
++        row = (*counts, corrections)
++    else:
++        columns = list(dict.fromkeys((['id'] if monitoring_date else []) + query_parts['column_names']))
++        correction_where = "table_name = %s AND crawl_date = %s AND correction_type = 'null_check' AND status = 'normal' AND column_name IS NOT NULL"
++        correction_params = [query_parts['table_name'], str(target_date)]
++        if has_retailer:
++            correction_where += ' AND retailer = %s'
++            correction_params.append(retailer_name)
++        if monitoring_date:
++            correction_where += ' AND record_id IN (SELECT id FROM scoped)'
++        cursor.execute(f"""
++            WITH scoped AS MATERIALIZED (
++                SELECT {', '.join(columns)} FROM {query_parts['table_name']} WHERE {date_where}
++            ), corrections AS (
++                SELECT column_name, COUNT(*) AS amount FROM monitoring_corrections
++                WHERE {correction_where} GROUP BY column_name
++            )
++            SELECT counts.*, COALESCE((SELECT jsonb_object_agg(column_name, amount) FROM corrections), '{{}}'::jsonb)
++            FROM (SELECT COUNT(*) AS total, {', '.join(query_parts['count_parts'])} FROM scoped) counts
++        """, [*params, *correction_params])
++        row = cursor.fetchone()
++    total = row[0] or 0
++    fields = {name: row[i + 1] or 0 for i, name in enumerate(query_parts['column_names'])}
++    total_null_count = sum(fields.values())
++    for column, count in (row[-1] or {}).items():
++        if column in fields:
++            fields[column] = max(0, fields[column] - count)
++            total_null_count = max(0, total_null_count - count)
++    return total, fields, total_null_count
+--- /dev/null
++++ b/tests/unit/test_null_fast_rows_postgres.py
+@@ -0,0 +1,163 @@
++"""NULL projection against a disposable, loopback-only PostgreSQL cluster."""
++import ast
++import json
++import os
++import socket
++import subprocess
++import tempfile
++import unittest
++from pathlib import Path
++from unittest.mock import Mock
++import psycopg2
++from psycopg2.extras import execute_values
++from apps.dx.dx_layer2.null_validation.fast_rows import null_batch_rows
++
++@unittest.skipUnless(os.environ.get('DX_NULL_TEST_PG_BIN'), 'isolated PostgreSQL binaries not provided')
++class NullFastRowsPostgresTests(unittest.TestCase):
++
++    @classmethod
++    def setUpClass(cls):
++        cls.temp = tempfile.TemporaryDirectory(prefix='dx-null-fast-pg-')
++        cls.addClassCleanup(cls.temp.cleanup)
++        root = Path(cls.temp.name)
++        data = root / 'data'
++        bin_path = Path(os.environ['DX_NULL_TEST_PG_BIN'])
++        exe = '.exe' if os.name == 'nt' else ''
++        with socket.socket() as sock:
++            sock.bind(('127.0.0.1', 0))
++            port = sock.getsockname()[1]
++        subprocess.run([str(bin_path / ('initdb' + exe)), '-D', str(data), '-U', 'fixture', '-A', 'trust', '--no-locale', '--encoding=UTF8'], check=True, capture_output=True)
++        pg_ctl = str(bin_path / ('pg_ctl' + exe))
++        subprocess.run([pg_ctl, '-D', str(data), '-l', str(root / 'server.log'), '-o', f'-h 127.0.0.1 -p {port}', '-w', 'start'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++        cls.addClassCleanup(subprocess.run, [pg_ctl, '-D', str(data), '-m', 'fast', '-w', 'stop'], check=True, capture_output=True)
++        cls.conn = psycopg2.connect(host='127.0.0.1', port=port, user='fixture', dbname='postgres')
++        cls.addClassCleanup(cls.conn.close)
++        with cls.conn.cursor() as cursor:
++            cursor.execute('SHOW data_directory')
++            if Path(cursor.fetchone()[0]).resolve() != data.resolve():
++                raise RuntimeError('PostgreSQL is not the disposable fixture')
++            cursor.execute('CREATE TABLE null_fixture (id bigint, item text, retailer_sku_name text, value text, day text)')
++        cls.conn.commit()
++
++    def test_projection_preserves_rows_and_falls_back_at_limits(self):
++        cases = [('empty', [], 'both', False), ('valid', [(1, 'a', 'n', ' x ', '1'), (2, 'b', None, '한글', '1')], 'both', False), ('unicode blank', [(1, 'a', 'n', '\u3000\xa0', '1')], 'both', True), ('null only', [(1, 'a', 'n', ' ', '1'), (2, 'b', 'n', None, '1')], 'null', True), ('empty only', [(1, 'a', 'n', None, '1'), (2, 'b', 'n', '\u2003', '1')], 'empty', True), ('outside scope', [(1, 'a', 'n', None, '2')], 'both', False), ('row limit', [(i, 'a', 'n', 'x', '1') for i in range(10001)], 'both', True), ('byte limit', [(1, '가' * 1400000, 'n', 'x', '1')], 'both', True)]
++        with self.conn.cursor() as cursor:
++            for name, rows, mode, full in cases:
++                with self.subTest(name=name):
++                    cursor.execute('TRUNCATE null_fixture')
++                    if rows:
++                        execute_values(cursor, 'INSERT INTO null_fixture VALUES %s', rows, page_size=500)
++                    cursor.execute('SELECT id,item,retailer_sku_name,value FROM null_fixture WHERE day=%s', ['1'])
++                    baseline = cursor.fetchall()
++                    result, identities, total = null_batch_rows(cursor, 'null_fixture', 'day=%s', ['1'], ['value'], {'value': {'check_type': mode}})
++                    self.assertEqual(total, len(baseline))
++                    self.assertEqual(identities is None, full)
++                    if full:
++                        self.assertEqual([tuple((row[k] for k in ('id', 'item', 'retailer_sku_name', 'value'))) for row in result], baseline)
++                    else:
++                        self.assertEqual([(row['id'], row['item'], row['retailer_sku_name']) for row in identities], [row[:3] for row in baseline])
++    def test_seg_and_sem_null_projection_match_original(self):
++        from datetime import date
++        from unittest.mock import patch
++        from apps.dx.dx_layer2 import seg_validation as seg, sem_validation as sem
++        from apps.dx.dx_layer2.null_validation.projection import projection_for_request
++
++        source = {'table_name': 'null_projection_fixture', 'date_column': 'crawl_datetime',
++                  'source_key': 'tv', 'section_code': 'tv', 'display_name': 'TV', 'retailers': ['Shop']}
++        with self.conn.cursor() as cursor:
++            cursor.execute("""CREATE TEMP TABLE null_projection_fixture
++                (id bigint, item text, retailer_sku_name text, account_name text, batch_id text,
++                 crawl_datetime timestamp, price text, unused text)""")
++            cursor.execute("""INSERT INTO null_projection_fixture VALUES
++                (1,'a','name','Shop','old','2026-12-02 10:00',NULL,'old'),
++                (2,'a','name','Shop','new','2026-12-02 11:00',NULL,'extra'),
++                (3,'b','name2','Shop','new','2026-12-02 12:00','12','extra')""")
++            common = {'_mapping': lambda *_: {'source_date': '2026-12-02'},
++                      '_load_normal_reviews': lambda *_: {}, 'uses_new_policy': lambda *_: False,
++                      '_missing': lambda value: value is None or str(value).strip() == '',
++                      'add_review_totals': lambda *_: None}
++            cases = [
++                (seg, dict(common, SEG_SOURCE_CONFIG={'tv': source}, active_retailers=lambda *_: ['Shop'],
++                    retailer_start_date=lambda *_: None, _redirect_scope=lambda *_: '',
++                    source_date_sql=lambda col: 'DATE(' + col + ')',
++                    country_scope=lambda *_: '%s IS NOT NULL', page_scope=lambda *a, **kw: '',
++                    get_seg_null_columns=lambda *_: ['price'])),
++                (sem, dict(common, SEM_SOURCE_CONFIG={'tv': source},
++                    _validation_retailer=lambda _key, retailer: retailer,
++                    sem_start_date=lambda *_: None, _source_day=lambda col, source: 'DATE(' + col + ')',
++                    _new_tv_retailer=lambda *_: False, sem_account_key_sql=lambda key, col: 'LOWER(CAST(' + col + ' AS TEXT))',
++                    sem_batch_order=lambda *_: 'id DESC', get_sem_required_columns=lambda *_: ['price'],
++                    _validation_retailers=lambda *_: ['Shop'], _validation_required_columns=lambda *_: ['price'],
++                    _new_tv_card_state=lambda *_: {})),
++            ]
++            for module, values in cases:
++                with self.subTest(module=module.__name__), patch.multiple(module, **values):
++                    before = {'tables': []}
++                    with patch.object(module, 'phase2_enabled', return_value=False):
++                        count_before = module.append_null_stats(cursor, date(2026,12,2), before)
++                    after = {'tables': []}
++                    with patch.object(module, 'phase2_enabled', return_value=True):
++                        count_after = module.append_null_stats(cursor, date(2026,12,2), after)
++                    self.assertEqual((count_before, before), (count_after, after))
++                    self.assertEqual(count_after, 1)
++                    rows, mapping = module._latest_null_rows(cursor, date(2026,12,2), source, 'Shop',
++                        projection=lambda: projection_for_request(cursor, source['table_name'])(['price']))
++                    self.assertEqual([row['id'] for row in rows], [2,3])
++                    self.assertNotIn('unused', rows[0])
++
++
++    def test_legacy_null_counts_match_with_duplicate_and_out_of_scope_reviews(self):
++        from apps.dx.dx_layer2.null_validation.legacy_counts import _legacy_null_counts
++        parts = {'table_name': 'null_fixture', 'column_names': ['value'],
++                 'count_parts': ['COUNT(CASE WHEN value IS NULL THEN 1 END)']}
++        with self.conn.cursor() as cursor:
++            cursor.execute('TRUNCATE null_fixture')
++            cursor.execute("INSERT INTO null_fixture VALUES (1,'a','n',NULL,'1'), (2,'b','n',NULL,'1'), (3,'c','n',NULL,'2'), (4,'d','n',NULL,'1')")
++            cursor.execute('CREATE TEMP TABLE monitoring_corrections (table_name text, crawl_date text, correction_type text, status text, retailer text, record_id bigint, column_name text)')
++            cursor.execute("""INSERT INTO monitoring_corrections VALUES
++                ('null_fixture','2026-12-02','null_check','normal','Shop',1,'value'),
++                ('null_fixture','2026-12-02','null_check','normal','Shop',1,'value'),
++                ('null_fixture','2026-12-02','null_check','normal','Shop',3,'value'),
++                ('null_fixture','2026-12-02','null_check','normal','Other',2,'value'),
++                ('null_fixture','2026-12-02','null_check','normal','Shop',2,NULL)""")
++            for scoped in (False, True):
++                with self.subTest(scoped=scoped):
++                    args = (cursor, parts, 'day=%s', ['1'], '2026-12-02', 'Shop', True, scoped)
++                    before = _legacy_null_counts(*args)
++                    after = _legacy_null_counts(*args, optimized=True)
++                    self.assertEqual(after, before)
++                    self.assertEqual(after, (3, {'value': 1 if scoped else 0}, 1 if scoped else 0))
++
++
++class NullEvidenceReplayTests(unittest.TestCase):
++    def test_optimized_rows_keep_auto_history_and_raise_load_errors(self):
++        from unittest.mock import patch
++        from apps.common import null_review_evidence as evidence
++        from apps.dx.dx_layer2.null_review_state import review_state
++        from apps.dx.dx_layer2.null_validation.fast_rows import null_batch_rows
++
++        cursor = Mock()
++        cursor.description = [('id', 23), ('item', 25), ('retailer_sku_name', 25), ('price', 25)]
++        cursor.fetchall.return_value = [(2, True, None, None, None, 7, 'item', 'name', None, 1),
++                                         (2, True, None, None, None, 8, 'item2', 'name2', '10', 2)]
++        rows, identities, total = null_batch_rows(cursor, 'source', 'TRUE', [], ['price'],
++                                                    {'price': {'check_type': 'both'}})
++        baseline = [{'id': 7, 'item': 'item', 'retailer_sku_name': 'name', 'price': None},
++                    {'id': 8, 'item': 'item2', 'retailer_sku_name': 'name2', 'price': '10'}]
++        self.assertEqual((rows, identities, total), (baseline, None, 2))
++        def run(records):
++            return review_state(None, '2026-12-02', records, ['price'], {}, table_name='source',
++                country='SEA', product_line='TV', retailer='Shop',
++                is_null=lambda value, field: value is None or str(value).strip() == '')
++        with patch.object(evidence, 'load_evidence', return_value=[{}]), \
++             patch.object(evidence, 'match_review', return_value={'auto_applied': True, 'reason': '확인'}), \
++             patch.object(evidence, 'linked_null_review', return_value=None):
++            self.assertEqual(run(rows), run(baseline))
++            self.assertEqual(len(run(rows)[2]), 1)
++        with patch.object(evidence, 'load_evidence', side_effect=TimeoutError('fixture')):
++            with self.assertRaises(TimeoutError):
++                run(rows)
++
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/apps/dx/dx_layer3/dashboard/api.py b/apps/dx/dx_layer3/dashboard/api.py
+--- a/apps/dx/dx_layer3/dashboard/api.py
++++ b/apps/dx/dx_layer3/dashboard/api.py
+@@ -5,4 +5,7 @@
+ from datetime import date, datetime, timedelta
++from threading import Lock
++from time import monotonic
++import os
+ from django.http import JsonResponse
+-from apps.common.monitoring_cache import cached_monitoring_stats
++from apps.common.monitoring_cache import cached_monitoring_stats, monitoring_cache_generation
+ from apps.common.db import dx_connection
+@@ -41,26 +44,61 @@
+ _TIMESERIES_SAVEPOINT = 'layer3_timeseries_rule'
+-
+-
+-def _count_timeseries_anomalies(cursor, count_sql, params):
+-    """느린 저장 쿼리가 전체 Layer 3 응답을 막지 않도록 규칙별 제한."""
++_TIMESERIES_TIMEOUT_TTL = 300
++_timeseries_timeouts = {}
++_timeseries_timeouts_lock = Lock()
++
++
++def _count_timeseries_anomalies(cursor, count_sql, params, refresh=False):
++    try:
++        generation = monitoring_cache_generation() if os.environ.get('DX_PHASE2_OPTIMIZATIONS') == '1' else None
++    except OSError:
++        generation = None
++    key = (generation, count_sql, tuple(params))
++    cached_timeout = None
++    if generation is not None:
++        with _timeseries_timeouts_lock:
++            cached_timeout = _timeseries_timeouts.get(key)
++            if not refresh and cached_timeout is not None and cached_timeout > monotonic():
++                raise TimeoutError('시계열 규칙 조회 시간 초과')
+     cursor.execute(f'SAVEPOINT {_TIMESERIES_SAVEPOINT}')
+     try:
+-        cursor.execute(
+-            "SELECT set_config('statement_timeout', %s, true)",
+-            (_TIMESERIES_QUERY_TIMEOUT,),
+-        )
++        cursor.execute("SELECT set_config('statement_timeout', %s, true)", (_TIMESERIES_QUERY_TIMEOUT,))
+         cursor.execute(count_sql, params)
+         anomaly_count = cursor.fetchone()[0] or 0
+-    except Exception:
+-        # statement_timeout은 현재 트랜잭션을 aborted 상태로 만들므로
+-        # 저장점까지 되돌려야 다음 규칙과 다른 검사들이 계속 실행된다.
++    except Exception as exc:
+         cursor.execute(f'ROLLBACK TO SAVEPOINT {_TIMESERIES_SAVEPOINT}')
+         cursor.execute(f'RELEASE SAVEPOINT {_TIMESERIES_SAVEPOINT}')
++        if generation is not None and (isinstance(exc, TimeoutError) or getattr(exc, 'pgcode', None) == '57014'):
++            with _timeseries_timeouts_lock:
++                if len(_timeseries_timeouts) >= 512:
++                    _timeseries_timeouts.clear()
++                _timeseries_timeouts[key] = monotonic() + _TIMESERIES_TIMEOUT_TTL
+         raise
+-
+-    # 조회 쿼리는 읽기 전용이다. 저장점으로 되돌려 이 규칙에만 적용한
+-    # statement_timeout 설정도 함께 원래 상태로 복원한다.
+     cursor.execute(f'ROLLBACK TO SAVEPOINT {_TIMESERIES_SAVEPOINT}')
+     cursor.execute(f'RELEASE SAVEPOINT {_TIMESERIES_SAVEPOINT}')
++    if cached_timeout is not None:
++        with _timeseries_timeouts_lock:
++            if _timeseries_timeouts.get(key) == cached_timeout:
++                _timeseries_timeouts.pop(key, None)
+     return anomaly_count
++
++
++def _cross_error(name, detail_code=''):
++    return {'category': '크로스 필드 검증', 'name': name, 'detail_code': detail_code,
++            'description': '검사 결과를 불러오지 못했습니다.', 'checked': 0,
++            'passed': 0, 'failed': 0, 'status': 'ERROR', 'error': 'query_failed'}
++
++
++def _cross_check(conn, cursor, function, *args):
++    try:
++        cursor.execute('SAVEPOINT crossfield_dashboard_check')
++        result = function(cursor, *args)
++        cursor.execute('RELEASE SAVEPOINT crossfield_dashboard_check')
++        return result
++    except Exception:
++        try:
++            cursor.execute('ROLLBACK TO SAVEPOINT crossfield_dashboard_check')
++            cursor.execute('RELEASE SAVEPOINT crossfield_dashboard_check')
++        except Exception:
++            conn.rollback()
++        raise
+ 
+@@ -114,3 +152,12 @@
+ 
+-            timeseries_rules = load_timeseries_rules() if run_timeseries else []
++            timeseries_rules = []
++            if run_timeseries:
++                try:
++                    timeseries_rules = load_timeseries_rules(strict=True)
++                except Exception as e:
++                    log_error(e)
++                    results['checks'].append({
++                        'category': '시계열 이상치', 'name': '데이터 로딩 실패',
++                        'checked': 0, 'passed': 0, 'failed': 0, 'status': 'ERROR',
++                    })
+ 
+@@ -149,3 +196,4 @@
+                                 log_error(e)
+-                                table_totals[table_name] = 0
++                                (hhp_conn if pl == 'hhp' else conn).rollback()
++                                table_totals[table_name] = None
+ 
+@@ -154,6 +202,9 @@
+                         anomaly_count = 0
+-                        rule_error = False
++                        rule_error = table_total is None
++                        table_total = table_total or 0
+                         try:
+                             stored_query = rule.get('query', '')
+-                            if stored_query:
++                            if not stored_query:
++                                raise ValueError('시계열 검사 쿼리가 없습니다')
++                            if not rule_error:
+                                 stored_query = apply_tv_retail_am_filter(stored_query, table_name, date_column)
+@@ -164,2 +215,3 @@
+                                     (target_date, target_date, prev_date),
++                                    request.GET.get('refresh') == '1',
+                                 )
+@@ -225,3 +277,4 @@
+                             log_error(e)
+-                            table_totals[table_name] = 0
++                            conn.rollback()
++                            table_totals[table_name] = None
+ 
+@@ -230,6 +283,9 @@
+                     anomaly_count = 0
+-                    rule_error = False
++                    rule_error = table_total is None
++                    table_total = table_total or 0
+                     try:
+                         stored_query = rule.get('query', '')
+-                        if stored_query:
++                        if not stored_query:
++                            raise ValueError('시계열 검사 쿼리가 없습니다')
++                        if not rule_error:
+                             stored_query = apply_tv_retail_am_filter(stored_query, table_name, date_column)
+@@ -240,2 +296,3 @@
+                                 (target_date, target_date, prev_date),
++                                request.GET.get('refresh') == '1',
+                             )
+@@ -280,2 +337,3 @@
+ 
++            tv_count_error = False
+             if run_crossfield:
+@@ -292,2 +350,4 @@
+                         log_error(e)
++                        conn.rollback()
++                        tv_count_error = True
+                         tv_total = 0
+@@ -308,5 +368,8 @@
+                 tv_cross_total = tv_total
++                tv_cross_error = False
+                 try:
++                    if tv_count_error:
++                        raise RuntimeError('TV 원천 건수 조회 실패')
+                     tv_crossfield_result = validate_crossfield(
+-                        sea_tv_source_date, 'tv_retail'
++                        sea_tv_source_date, 'tv_retail', strict=True
+                     )
+@@ -329,3 +392,3 @@
+                     tv_normal = get_crossfield_normal_counts(
+-                        target_date, 'tv_retail_com', excluded_ids,
++                        target_date, 'tv_retail_com', excluded_ids, strict=True,
+                     )
+@@ -336,3 +399,5 @@
+                     log_error(e)
++                    conn.rollback()
+                     tv_cross_errors = 0
++                    tv_cross_error = True
+ 
+@@ -349,3 +414,4 @@
+                     'failed': tv_cross_errors,
+-                    'status': get_status(tv_cross_errors, tv_cross_total)
++                    **({'error': 'query_failed'} if tv_cross_error else {}),
++                    'status': 'ERROR' if tv_cross_error else get_status(tv_cross_errors, tv_cross_total)
+                 })
+@@ -364,4 +430,5 @@
+                     try:
+-                        sea_result = sea_services.get_sea_cross_field_summary(
+-                            cursor, target_date, sea_product_line,
++                        sea_result = _cross_check(
++                            conn, cursor, sea_services.get_sea_cross_field_summary,
++                            target_date, sea_product_line,
+                         )
+@@ -381,2 +448,3 @@
+                         log_error(e)
++                        results['checks'].append(_cross_error(sea_product_line, sea_product_line))
+                         continue
+@@ -414,4 +482,5 @@
+                     try:
+-                        seuk_result = seuk_services.get_seuk_cross_field_summary(
+-                            cursor, target_date, seuk_product_line,
++                        seuk_result = _cross_check(
++                            conn, cursor, seuk_services.get_seuk_cross_field_summary,
++                            target_date, seuk_product_line,
+                         )
+@@ -421,2 +490,3 @@
+                         log_error(e)
++                        results['checks'].append(_cross_error(seuk_product_line, seuk_product_line))
+                         continue
+@@ -444,4 +514,5 @@
+                     try:
+-                        seib_result = seib_services.get_seib_cross_field_summary(
+-                            cursor, target_date, seib_product_line,
++                        seib_result = _cross_check(
++                            conn, cursor, seib_services.get_seib_cross_field_summary,
++                            target_date, seib_product_line,
+                         )
+@@ -451,2 +522,3 @@
+                         log_error(e)
++                        results['checks'].append(_cross_error(seib_product_line, seib_product_line))
+                         continue
+@@ -479,6 +551,5 @@
+                     try:
+-                        siel_result = (
+-                            siel_services.get_siel_cross_field_summary(
+-                                cursor, target_date, siel_product_line,
+-                            )
++                        siel_result = _cross_check(
++                            conn, cursor, siel_services.get_siel_cross_field_summary,
++                            target_date, siel_product_line,
+                         )
+@@ -495,2 +566,3 @@
+                         log_error(e)
++                        results['checks'].append(_cross_error(siel_product_line, siel_product_line))
+                         continue
+@@ -526,4 +598,5 @@
+                     try:
+-                        seg_result = seg_services.get_seg_cross_field_summary(
+-                            cursor, target_date, seg_product_line,
++                        seg_result = _cross_check(
++                            conn, cursor, seg_services.get_seg_cross_field_summary,
++                            target_date, seg_product_line,
+                         )
+@@ -540,2 +613,3 @@
+                         log_error(e)
++                        results['checks'].append(_cross_error(seg_product_line, seg_product_line))
+                         continue
+@@ -593,6 +667,12 @@
+                 for seda_product_line in seda_product_lines:
+-                    seda_result = seda_services.get_seda_cross_field_summary(
+-                        cursor, target_date, seda_product_line,
+-                    )
+-                    if not seda_result['configured']:
++                    try:
++                        seda_result = _cross_check(
++                            conn, cursor, seda_services.get_seda_cross_field_summary,
++                            target_date, seda_product_line,
++                        )
++                        if not seda_result['configured']:
++                            continue
++                    except Exception as e:
++                        log_error(e)
++                        results['checks'].append(_cross_error(seda_product_line, seda_product_line))
+                         continue
+@@ -627,4 +707,5 @@
+                     try:
+-                        sem_result = sem_services.get_sem_cross_field_summary(
+-                            cursor, target_date, sem_product_line,
++                        sem_result = _cross_check(
++                            conn, cursor, sem_services.get_sem_cross_field_summary,
++                            target_date, sem_product_line,
+                         )
+@@ -635,2 +716,3 @@
+                         log_error(e)
++                        results['checks'].append(_cross_error(sem_product_line, sem_product_line))
+                         continue
+@@ -670,4 +752,5 @@
+                     try:
+-                        tse_result = tse_services.get_tse_cross_field_summary(
+-                            cursor, target_date, tse_product_line,
++                        tse_result = _cross_check(
++                            conn, cursor, tse_services.get_tse_cross_field_summary,
++                            target_date, tse_product_line,
+                         )
+@@ -680,8 +763,4 @@
+                         log_error(e)
+-                        tse_result = {
+-                            'label': TSE_SOURCE_CONFIG[tse_product_line]['display_name'],
+-                        }
+-                        tse_total = 0
+-                        tse_failed = 0
+-                        tse_findings = 0
++                        results['checks'].append(_cross_error(tse_product_line, tse_product_line))
++                        continue
+ 
+@@ -704,2 +783,3 @@
+                 tv_sentiment_cross_anomaly = 0
++                tv_sentiment_error = False
+                 try:
+@@ -736,2 +816,3 @@
+                     log_error(e)
++                    tv_sentiment_error = True
+ 
+@@ -747,3 +828,4 @@
+                     'failed': tv_sentiment_cross_anomaly,
+-                    'status': get_status(tv_sentiment_cross_anomaly, tv_sentiment_cross_total)
++                    **({'error': 'query_failed'} if tv_sentiment_error else {}),
++                    'status': 'ERROR' if tv_sentiment_error else get_status(tv_sentiment_cross_anomaly, tv_sentiment_cross_total)
+                 })
+@@ -844,2 +926,3 @@
+                     comp_product_batch_id = None
++                    comp_product_error = False
+                     try:
+@@ -871,2 +954,3 @@
+                         log_error(e)
++                        comp_product_error = True
+ 
+@@ -881,3 +965,4 @@
+                         'failed': comp_product_cross_anomaly,
+-                        'status': get_status(comp_product_cross_anomaly, comp_product_total)
++                        **({'error': 'query_failed'} if comp_product_error else {}),
++                        'status': 'ERROR' if comp_product_error else get_status(comp_product_cross_anomaly, comp_product_total)
+                     })
+@@ -885,10 +970,13 @@
+     except Exception as e:
+-        results['error'] = log_error(e)
+-
+-    summary_checked = sum(check.get('checked', 0) for check in results['checks'])
+-    summary_failed = sum(check.get('failed', 0) for check in results['checks'])
+-    summary_review_needed = sum(check.get('review_needed', 0) for check in results['checks'])
++        results['error'] = log_error(e) or '데이터 로딩 실패'
++        if section == 'cross_field':
++            results['checks'].append(_cross_error('데이터 로딩 실패'))
++
++    successful_checks = [check for check in results['checks'] if check.get('status') != 'ERROR']
++    summary_checked = sum(check.get('checked', 0) for check in successful_checks)
++    summary_failed = sum(check.get('failed', 0) for check in successful_checks)
++    summary_review_needed = sum(check.get('review_needed', 0) for check in successful_checks)
+     summary_passed = sum(
+         check.get('passed', check.get('checked', 0) - check.get('failed', 0))
+-        for check in results['checks']
++        for check in successful_checks
+     )
+@@ -901,5 +989,7 @@
+         'pass_rate': round((summary_passed / summary_checked * 100), 2) if summary_checked > 0 else 0,
+-        'status': (
+-            'WARNING' if summary_failed < summary_checked * 0.05 else 'CRITICAL'
+-        ) if summary_failed else 'REVIEW_NEEDED' if summary_review_needed else 'OK'
++        **({'partial': True} if len(successful_checks) != len(results['checks']) else {}),
++        'status': ('PARTIAL' if successful_checks else 'ERROR') if len(successful_checks) != len(results['checks']) else (
++            ('WARNING' if summary_failed < summary_checked * 0.05 else 'CRITICAL')
++            if summary_failed else 'REVIEW_NEEDED' if summary_review_needed else 'OK'
++        )
+     }
+diff --git a/apps/dx/dx_layer3/dashboard/services.py b/apps/dx/dx_layer3/dashboard/services.py
+--- a/apps/dx/dx_layer3/dashboard/services.py
++++ b/apps/dx/dx_layer3/dashboard/services.py
+@@ -92,3 +92,3 @@
+ 
+-def load_timeseries_rules():
++def load_timeseries_rules(*, strict=False):
+     """DB에서 시계열 이상치 검증 규칙 로드 (monitoring_timeseries_rules 테이블)"""
+@@ -96,2 +96,3 @@
+     table = dx_table('monitoring_timeseries_rules')
++    conn = cursor = None
+     try:
+@@ -119,6 +120,13 @@
+             rules.append(rule)
+-        cursor.close()
+-        conn.close()
+     except Exception as e:
+         log_error(e)
++        if strict:
++            raise
++    finally:
++        for resource in (cursor, conn):
++            if resource is not None:
++                try:
++                    resource.close()
++                except Exception as close_error:
++                    log_error(close_error)
+ 
+@@ -143,3 +151,3 @@
+ 
+-def load_crossfield_rules(cursor=None):
++def load_crossfield_rules(cursor=None, *, strict=False):
+     """DB에서 크로스필드 검증 규칙 로드 (monitoring_validation_rules 테이블)"""
+@@ -151,2 +159,4 @@
+         log_error(e)
++        if strict:
++            raise
+     return rules
+@@ -412,3 +422,3 @@
+ def execute_crossfield_query(rule, table_name, date_col, target_date, product_line='tv',
+-                            page_exclusions=None, cursor=None):
++                            page_exclusions=None, cursor=None, *, strict=False):
+     """규칙의 쿼리를 실행하고 결과 건수 반환"""
+@@ -418,2 +428,4 @@
+     if not query_template:
++        if strict:
++            raise ValueError('크로스필드 쿼리가 없습니다')
+         return 0, []
+@@ -421,2 +433,4 @@
+     if not query_template.strip().upper().startswith('SELECT'):
++        if strict:
++            raise ValueError('지원하지 않는 크로스필드 쿼리')
+         return 0, []
+@@ -433,2 +447,4 @@
+     if not validate_select_query(query):
++        if strict:
++            raise ValueError('유효하지 않은 크로스필드 쿼리')
+         return 0, []
+@@ -466,2 +482,4 @@
+         log_error(e)
++        if strict:
++            raise
+         return 0, []
+@@ -469,10 +487,10 @@
+ 
+-def validate_crossfield(target_date, section='tv_retail', cursor=None, rule_id=None):
++def validate_crossfield(target_date, section='tv_retail', cursor=None, rule_id=None, *, strict=False):
+     """DB 기반 크로스필드 검증 실행"""
+     with _crossfield_cursor(cursor) as cursor:
+-        return _validate_crossfield(cursor, target_date, section, rule_id)
+-
+-
+-def _validate_crossfield(cursor, target_date, section, rule_id):
+-    rules = load_crossfield_rules(cursor)
++        return _validate_crossfield(cursor, target_date, section, rule_id, strict=strict)
++
++
++def _validate_crossfield(cursor, target_date, section, rule_id, *, strict=False):
++    rules = load_crossfield_rules(cursor, strict=strict)
+     results = {
+@@ -505,3 +523,3 @@
+             rule, table_name, date_col, target_date, section, page_exclusions,
+-            cursor=cursor,
++            cursor=cursor, strict=strict,
+         )
+@@ -546,9 +564,9 @@
+ 
+-def get_crossfield_normal_counts(target_date, table_name=None, excluded_record_ids=None, cursor=None):
++def get_crossfield_normal_counts(target_date, table_name=None, excluded_record_ids=None, cursor=None, *, strict=False):
+     """크로스필드 정상 처리 건수를 rule_id별로 반환."""
+     with _crossfield_cursor(cursor) as cursor:
+-        return _read_crossfield_normal_counts(cursor, target_date, table_name, excluded_record_ids)
+-
+-
+-def _read_crossfield_normal_counts(cursor, target_date, table_name, excluded_record_ids):
++        return _read_crossfield_normal_counts(cursor, target_date, table_name, excluded_record_ids, strict=strict)
++
++
++def _read_crossfield_normal_counts(cursor, target_date, table_name, excluded_record_ids, *, strict=False):
+     try:
+@@ -573,2 +591,4 @@
+     except Exception:
++        if strict:
++            raise
+         return {}
+diff --git a/apps/dx/dx_layer3/static/dx_layer3/js/common.js b/apps/dx/dx_layer3/static/dx_layer3/js/common.js
+--- a/apps/dx/dx_layer3/static/dx_layer3/js/common.js
++++ b/apps/dx/dx_layer3/static/dx_layer3/js/common.js
+@@ -89,3 +89,4 @@
+     if ((window.LAYER3?.section || 'dashboard') !== 'dashboard'
+-        || dashboardTimeSeriesState !== 'idle' || !currentData) return;
++        || !['idle', 'error'].includes(dashboardTimeSeriesState) || !currentData) return;
++    const retry = dashboardTimeSeriesState === 'error';
+     const requestId = layer3StatsRequestId;
+@@ -96,5 +97,8 @@
+     try {
+-        const data = await fetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=all&section=time_series`);
++        const data = await fetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=all&section=time_series${retry ? '&refresh=1' : ''}`);
+         if (requestId !== layer3StatsRequestId) return;
+         mergeLayer3Stats(state, data, 'time_series');
++        dashboardTimeSeriesState = ['ERROR', 'PARTIAL'].includes(data.summary?.status) ||
++            (data.checks || []).some(check => check.load_error || check.status === 'ERROR')
++            ? 'error' : 'complete';
+     } catch (error) {
+@@ -102,5 +106,5 @@
+         markLayer3SectionError(state, 'time_series');
++        dashboardTimeSeriesState = 'error';
+     }
+     if (requestId !== layer3StatsRequestId) return;
+-    dashboardTimeSeriesState = 'complete';
+     renderData(state);
+@@ -293,5 +297,6 @@
+         const checks = (data.checks || []).filter(function(check) {
+-            return check.category === categoryName && !check.load_error;
++            return check.category === categoryName && !check.load_error && check.status !== 'ERROR';
+         });
+         if (!(data.checks || []).some(check => check.category === categoryName)) return;
++        const hasError = (data.checks || []).some(check => check.category === categoryName && (check.load_error || check.status === 'ERROR'));
+ 
+@@ -315,2 +320,5 @@
+             LAYER3_CROSSFIELD_SIDEBAR_REGIONS.forEach(function(region) {
++                if ((data.checks || []).some(check => check.category === categoryName
++                    && (check.load_error || check.status === 'ERROR')
++                    && (!check.detail_code || region.detailCodes.includes(String(check.detail_code).toLowerCase())))) return;
+                 const regionCount = checks.reduce(function(total, check) {
+@@ -329,2 +337,18 @@
+         updateSidebarIssueBadges(groupKey, totalCount, itemCounts);
++        if (hasError) {
++            const group = document.querySelector(`.sidebar-group[data-sidebar-group="${groupKey}"]`);
++            const row = group?.querySelector(':scope > .sidebar-item-row');
++            if (row) {
++                let badge = row.querySelector(':scope > .sidebar-issue-badge');
++                if (!badge) {
++                    badge = document.createElement('span');
++                    badge.className = 'sidebar-issue-badge';
++                    row.appendChild(badge);
++                }
++                badge.textContent = totalCount ? `부분 ${totalCount.toLocaleString()}` : '조회 실패';
++                badge.setAttribute('aria-label', totalCount
++                    ? `일부 검사 조회 실패, 확인된 이상치 ${totalCount.toLocaleString()}건`
++                    : '검사 조회 실패');
++            }
++        }
+     });
+@@ -334,4 +358,5 @@
+     const checks = (data.checks || []).filter(function(check) {
+-        return !check.load_error;
++        return !check.load_error && check.status !== 'ERROR';
+     });
++    const hasError = (data.checks || []).some(check => check.load_error || check.status === 'ERROR');
+     const totalChecked = checks.reduce(function(sum, check) {
+@@ -348,3 +373,5 @@
+         pass_rate: totalChecked > 0 ? Math.round((passed / totalChecked) * 10000) / 100 : 0,
+-        status: totalFailed === 0 ? 'OK' : 'WARNING'
++        status: hasError ? 'PARTIAL' : (totalFailed === 0 ? 'OK' : 'WARNING'),
++        has_error: hasError,
++        has_results: checks.length > 0
+     };
+@@ -485,2 +512,3 @@
+         const sections = ['cross_field', 'category_spec'];
++        state.pending_sections = sections.length;
+         renderData(state);
+@@ -500,2 +528,3 @@
+             if (requestId === layer3StatsRequestId) {
++                state.pending_sections--;
+                 currentData = state;
+@@ -544,6 +573,9 @@
+         const elRate = document.getElementById('pass-rate');
+-        if (elChecked) elChecked.textContent = (data.summary.total_checked || 0).toLocaleString();
+-        if (elPassed) elPassed.textContent = (data.summary.passed || 0).toLocaleString();
+-        if (elFailed) elFailed.textContent = (data.summary.failed || 0).toLocaleString();
+-        if (elRate) elRate.textContent = (data.summary.pass_rate || 0) + '%';
++        const incomplete = data.summary.has_error || data.pending_sections > 0;
++        const noResults = incomplete && !data.summary.has_results;
++        const prefix = incomplete && !noResults ? '부분 ' : '';
++        if (elChecked) elChecked.textContent = noResults ? '-' : prefix + (data.summary.total_checked || 0).toLocaleString();
++        if (elPassed) elPassed.textContent = noResults ? '-' : prefix + (data.summary.passed || 0).toLocaleString();
++        if (elFailed) elFailed.textContent = noResults ? '-' : prefix + (data.summary.failed || 0).toLocaleString();
++        if (elRate) elRate.textContent = noResults ? '-' : prefix + (data.summary.pass_rate || 0) + '%';
+     }
+@@ -575,2 +607,4 @@
+         if (status === 'REVIEW_NEEDED') return '확인 필요';
++        if (status === 'ERROR') return '조회 실패';
++        if (status === 'LOADING') return '계산 중';
+         return status;
+@@ -578,2 +612,5 @@
+ 
++    const partialValue = (value, hasError, hasResults) =>
++        hasError && !hasResults ? '-' : (hasError ? '부분 ' : '') + value.toLocaleString();
++
+     let html = '';
+@@ -582,2 +619,7 @@
+         const pending = dashboardTimeSeriesState === 'loading';
++        const retry = dashboardTimeSeriesState === 'error' ||
++            (pending && (data.checks || []).some(check => check.category === '시계열 이상치'));
++        if (retry) {
++            html += `<div class="category-summary"><button type="button" class="btn btn-outline" onclick="loadDashboardTimeSeries()" ${pending ? 'disabled' : ''}>${pending ? '조회 중…' : '시계열 다시 조회'}</button></div>`;
++        } else {
+         html += `<div class="category-section"><div class="category-header">
+@@ -587,2 +629,3 @@
+             </div></div></div>`;
++        }
+     }
+@@ -591,5 +634,6 @@
+         const config = categoryConfig[categoryName] || { icon: '📋', class: 'time-series' };
+-        const totalChecked = checks.reduce((sum, c) => sum + (c.checked || 0), 0);
+-        const totalFailed = checks.reduce((sum, c) => sum + (c.failed || 0), 0);
+-        const totalReviewNeeded = checks.reduce((sum, c) => sum + (c.review_needed || 0), 0);
++        const successfulChecks = checks.filter(c => !c.load_error && c.status !== 'ERROR');
++        const totalChecked = successfulChecks.reduce((sum, c) => sum + (c.checked || 0), 0);
++        const totalFailed = successfulChecks.reduce((sum, c) => sum + (c.failed || 0), 0);
++        const totalReviewNeeded = successfulChecks.reduce((sum, c) => sum + (c.review_needed || 0), 0);
+         const hasReviewNeeded = totalReviewNeeded > 0 || checks.some(c => c.status === 'REVIEW_NEEDED');
+@@ -597,3 +641,3 @@
+         const catStatus = hasLoadError
+-            ? 'critical'
++            ? 'error'
+             : (totalFailed > 0
+@@ -617,3 +661,3 @@
+                         <div class="category-stat">
+-                            <div class="value">${totalChecked.toLocaleString()}</div>
++                            <div class="value">${partialValue(totalChecked, hasLoadError, successfulChecks.length)}</div>
+                             <div class="label">검사</div>
+@@ -621,3 +665,3 @@
+                         <div class="category-stat">
+-                            <div class="value" style="color: var(--color-critical);">${totalFailed.toLocaleString()}</div>
++                            <div class="value" style="color: var(--color-critical);">${partialValue(totalFailed, hasLoadError, successfulChecks.length)}</div>
+                             <div class="label">이상치</div>
+@@ -625,6 +669,6 @@
+                         ${totalReviewNeeded > 0 ? `<div class="category-stat">
+-                            <div class="value review-needed-value">${totalReviewNeeded.toLocaleString()}</div>
++                            <div class="value review-needed-value">${partialValue(totalReviewNeeded, hasLoadError, successfulChecks.length)}</div>
+                             <div class="label">확인 필요</div>
+                         </div>` : ''}
+-                        <span class="status-badge ${catStatus}">${statusText(catStatus.toUpperCase())}</span>
++                        <span class="status-badge ${catStatus === 'error' ? 'critical' : catStatus === 'loading' ? 'warning' : catStatus}">${statusText(catStatus.toUpperCase())}</span>
+                     </div>
+@@ -636,4 +680,5 @@
+         const renderCheckItem = (check, childLabel) => {
+-            const status = (check.status || 'OK').toLowerCase();
+-            const reviewNeeded = check.review_needed || 0;
++            const status = (check.load_error ? 'ERROR' : (check.status || 'OK')).toLowerCase();
++            const checkError = status === 'error';
++            const reviewNeeded = checkError ? 0 : (check.review_needed || 0);
+             const displayName = getLayer3DisplayName(check.name, check.detail_code || '');
+@@ -651,5 +696,5 @@
+ 
+-            let rowClass = check.load_error ? 'check-item' : 'check-item clickable-row';
++            let rowClass = checkError ? 'check-item' : 'check-item clickable-row';
+             if (childLabel) rowClass += ' crossfield-region-child';
+-            const rowAction = check.load_error ? '' : `onclick="showDetail('${escJs(categoryName)}', '${escJs(check.name)}', '${escJs(check.detail_code || '')}')"`;
++            const rowAction = checkError ? '' : `onclick="showDetail('${escJs(categoryName)}', '${escJs(check.name)}', '${escJs(check.detail_code || '')}')"`;
+ 
+@@ -667,3 +712,3 @@
+                         <div class="check-stat">
+-                            <div class="value">${(check.checked || 0).toLocaleString()}</div>
++                            <div class="value">${checkError ? '-' : (check.checked || 0).toLocaleString()}</div>
+                             <div class="label">검사</div>
+@@ -671,3 +716,3 @@
+                         <div class="check-stat">
+-                            <div class="value" style="color: var(--color-ok);">${(check.passed || 0).toLocaleString()}</div>
++                            <div class="value" style="color: var(--color-ok);">${checkError ? '-' : (check.passed || 0).toLocaleString()}</div>
+                             <div class="label">정상</div>
+@@ -675,3 +720,3 @@
+                         <div class="check-stat">
+-                            <div class="value" style="color: var(--color-critical);">${(check.failed || 0).toLocaleString()}</div>
++                            <div class="value" style="color: var(--color-critical);">${checkError ? '-' : (check.failed || 0).toLocaleString()}</div>
+                             <div class="label">이상치</div>
+@@ -682,3 +727,3 @@
+                         </div>` : ''}
+-                        <span class="status-badge ${status}">${statusText(status.toUpperCase())}</span>
++                        <span class="status-badge ${checkError ? 'critical' : status}">${statusText(status.toUpperCase())}</span>
+                     </div>
+@@ -736,6 +781,7 @@
+ 
+-                const groupChecked = groupChecks.reduce((sum, check) => sum + (check.checked || 0), 0);
+-                const groupPassed = groupChecks.reduce((sum, check) => sum + (check.passed || 0), 0);
+-                const groupFailed = groupChecks.reduce((sum, check) => sum + (check.failed || 0), 0);
+-                const groupReviewNeeded = groupChecks.reduce((sum, check) => sum + (check.review_needed || 0), 0);
++                const groupResults = groupChecks.filter(check => !check.load_error && check.status !== 'ERROR');
++                const groupChecked = groupResults.reduce((sum, check) => sum + (check.checked || 0), 0);
++                const groupPassed = groupResults.reduce((sum, check) => sum + (check.passed || 0), 0);
++                const groupFailed = groupResults.reduce((sum, check) => sum + (check.failed || 0), 0);
++                const groupReviewNeeded = groupResults.reduce((sum, check) => sum + (check.review_needed || 0), 0);
+                 const groupHasReview = groupReviewNeeded > 0 || groupChecks.some(check => check.status === 'REVIEW_NEEDED');
+@@ -743,3 +789,3 @@
+                 const groupStatus = groupHasError
+-                    ? 'critical'
++                    ? 'error'
+                     : (groupFailed > 0
+@@ -763,3 +809,3 @@
+                                 <div class="check-stat">
+-                                    <div class="value">${groupChecked.toLocaleString()}</div>
++                                    <div class="value">${partialValue(groupChecked, groupHasError, groupResults.length)}</div>
+                                     <div class="label">검사</div>
+@@ -767,3 +813,3 @@
+                                 <div class="check-stat">
+-                                    <div class="value" style="color: var(--color-ok);">${groupPassed.toLocaleString()}</div>
++                                    <div class="value" style="color: var(--color-ok);">${partialValue(groupPassed, groupHasError, groupResults.length)}</div>
+                                     <div class="label">정상</div>
+@@ -771,3 +817,3 @@
+                                 <div class="check-stat">
+-                                    <div class="value" style="color: var(--color-critical);">${groupFailed.toLocaleString()}</div>
++                                    <div class="value" style="color: var(--color-critical);">${partialValue(groupFailed, groupHasError, groupResults.length)}</div>
+                                     <div class="label">이상치</div>
+@@ -775,6 +821,6 @@
+                                 ${groupReviewNeeded > 0 ? `<div class="check-stat">
+-                                    <div class="value review-needed-value">${groupReviewNeeded.toLocaleString()}</div>
++                                    <div class="value review-needed-value">${partialValue(groupReviewNeeded, groupHasError, groupResults.length)}</div>
+                                     <div class="label">확인 필요</div>
+                                 </div>` : ''}
+-                                <span class="status-badge ${groupStatus}">${statusText(groupStatus.toUpperCase())}</span>
++                                <span class="status-badge ${groupHasError ? 'critical' : groupStatus}">${statusText(groupStatus.toUpperCase())}</span>
+                             </div>
+diff --git a/apps/dx/dx_layer3/cross_field/sea_services.py b/apps/dx/dx_layer3/cross_field/sea_services.py
+--- a/apps/dx/dx_layer3/cross_field/sea_services.py
++++ b/apps/dx/dx_layer3/cross_field/sea_services.py
+@@ -7,2 +7,3 @@
+ """
++import os
+ 
+@@ -712,3 +713,3 @@
+ def build_sea_crossfield_result(
+-        cursor, inspection_date, product_line, from_date=None):
++        cursor, inspection_date, product_line, from_date=None, rule_id=None):
+     key = normalize_sea_product_line(product_line)
+@@ -717,2 +718,4 @@
+     rules = load_active_sea_rules(cursor, key)
++    if rule_id is not None and os.environ.get('DX_PHASE2_OPTIMIZATIONS') == '1':
++        rules = [rule for rule in rules if str(rule['rule_id']) == str(rule_id)]
+     rows = load_latest_sea_rows(
+@@ -1091,4 +1094,3 @@
+     result = build_sea_crossfield_result(
+-        cursor, inspection_date, product_line, from_date=from_date,
+-    )
++        cursor, inspection_date, product_line, from_date=from_date, rule_id=rule_id)
+     selected = next((
+diff --git a/apps/dx/dx_layer3/cross_field/seuk_services.py b/apps/dx/dx_layer3/cross_field/seuk_services.py
+--- a/apps/dx/dx_layer3/cross_field/seuk_services.py
++++ b/apps/dx/dx_layer3/cross_field/seuk_services.py
+@@ -1,2 +1,3 @@
+ """UK retail cross-field checks on the original collection date."""
++import os
+ 
+@@ -115,13 +116,17 @@
+ 
+-def _evaluate_amazon(row):
++def _evaluate_amazon(row, rule_key=None):
+     errors = set()
+-    rating_text = str(row.get('star_rating') or '').strip().casefold()
+-    count = row.get('count_of_star_ratings')
+-    rating = _number(row.get('star_rating'))
+-    stars = _number(count)
+-    no_stars = (count is None or not str(count).strip() or stars == 0
+-                or str(count).strip().casefold() in AMAZON_NO_RATING_TEXTS)
+-    if ((rating is not None and rating > 0 and no_stars)
+-            or (rating_text in AMAZON_NO_RATING_TEXTS and stars is not None and stars > 0)):
+-        errors.add('rating_count_presence')
++    if rule_key is None or rule_key == 'rating_count_presence':
++        rating_text = str(row.get('star_rating') or '').strip().casefold()
++        count = row.get('count_of_star_ratings')
++        rating = _number(row.get('star_rating'))
++        stars = _number(count)
++        no_stars = (count is None or not str(count).strip() or stars == 0
++                    or str(count).strip().casefold() in AMAZON_NO_RATING_TEXTS)
++        if ((rating is not None and rating > 0 and no_stars)
++                or (rating_text in AMAZON_NO_RATING_TEXTS and stars is not None and stars > 0)):
++            errors.add('rating_count_presence')
++
++        if rule_key is not None:
++            return errors
+ 
+@@ -157,3 +162,3 @@
+ 
+-def evaluate_seuk_row(row):
++def evaluate_seuk_row(row, rule_key=None):
+     """Invalid formats are left to Layer 2; dependent checks never cascade."""
+@@ -161,15 +166,19 @@
+     if retailer == 'amazon':
+-        return _evaluate_amazon(row)
++        return _evaluate_amazon(row, rule_key)
+ 
+     errors = set()
+-    reviews = _number(row.get('count_of_reviews'))
+-    stars = _number(row.get('count_of_star_ratings'))
+-    rating = _number(row.get('star_rating'))
+-    if reviews is not None and stars is not None and reviews != stars:
+-        errors.add('review_count_match')
+-    if rating is not None:
+-        if stars is not None and (rating == 0) != (stars == 0):
+-            errors.add('rating_count_presence')
+-        if reviews is not None and (rating == 0) != (reviews == 0):
+-            errors.add('rating_count_presence')
++    if rule_key is None or rule_key in ('review_count_match', 'rating_count_presence'):
++        reviews = _number(row.get('count_of_reviews'))
++        stars = _number(row.get('count_of_star_ratings'))
++        rating = _number(row.get('star_rating'))
++        if reviews is not None and stars is not None and reviews != stars:
++            errors.add('review_count_match')
++        if rating is not None:
++            if stars is not None and (rating == 0) != (stars == 0):
++                errors.add('rating_count_presence')
++            if reviews is not None and (rating == 0) != (reviews == 0):
++                errors.add('rating_count_presence')
++
++        if rule_key is not None:
++            return errors & {rule_key}
+ 
+@@ -358,3 +367,3 @@
+ 
+-def _result(cursor, inspection_date, product_line, from_date=None):
++def _result(cursor, inspection_date, product_line, from_date=None, rule_id=None):
+     key = product_line_for(product_line)
+@@ -368,2 +377,4 @@
+              or day_is_active(source, mapping['source_date'], rule['retailers'][0])]
++    if rule_id is not None and os.environ.get('DX_PHASE2_OPTIMIZATIONS') == '1':
++        rules = [rule for rule in rules if str(rule['rule_id']) == str(rule_id)]
+     result = {
+@@ -399,3 +410,4 @@
+         row['account_name'] = normalize_retailer(source, row['account_name'])
+-    evaluated = {str(row['id']): evaluate_seuk_row(row) for row in rows}
++    selected_key = rules[0]['rule_key'] if rule_id is not None and os.environ.get('DX_PHASE2_OPTIMIZATIONS') == '1' and rules else None
++    evaluated = {str(row['id']): evaluate_seuk_row(row, selected_key) for row in rows}
+     for rule in rules:
+@@ -452,3 +464,3 @@
+     result = _result(cursor, inspection_date, product_line,
+-                     from_date=inspection_date - timedelta(days=days - 1))
++                     from_date=inspection_date - timedelta(days=days - 1), rule_id=rule_id)
+     rule = next((rule for rule in result['rules'] if str(rule['rule_id']) == str(rule_id)), None)
+diff --git a/apps/dx/dx_layer3/cross_field/seib_services.py b/apps/dx/dx_layer3/cross_field/seib_services.py
+--- a/apps/dx/dx_layer3/cross_field/seib_services.py
++++ b/apps/dx/dx_layer3/cross_field/seib_services.py
+@@ -1,2 +1,3 @@
+ """Spain retail cross-field checks on the original collection date."""
++import os
+ 
+@@ -89,15 +90,19 @@
+ 
+-def evaluate_seib_row(row):
++def evaluate_seib_row(row, rule_key=None):
+     """Invalid formats are left to Layer 2; dependent checks never cascade."""
+     errors = set()
+-    reviews = _number(row.get('count_of_reviews'))
+-    stars = _number(row.get('count_of_star_ratings'))
+-    rating = _number(row.get('star_rating'))
+-    if reviews is not None and stars is not None and reviews != stars:
+-        errors.add('review_count_match')
+-    if rating is not None:
+-        if stars is not None and (rating == 0) != (stars == 0):
+-            errors.add('rating_count_presence')
+-        if reviews is not None and (rating == 0) != (reviews == 0):
+-            errors.add('rating_count_presence')
++    if rule_key is None or rule_key in ('review_count_match', 'rating_count_presence'):
++        reviews = _number(row.get('count_of_reviews'))
++        stars = _number(row.get('count_of_star_ratings'))
++        rating = _number(row.get('star_rating'))
++        if reviews is not None and stars is not None and reviews != stars:
++            errors.add('review_count_match')
++        if rating is not None:
++            if stars is not None and (rating == 0) != (stars == 0):
++                errors.add('rating_count_presence')
++            if reviews is not None and (rating == 0) != (reviews == 0):
++                errors.add('rating_count_presence')
++
++        if rule_key is not None:
++            return errors & {rule_key}
+ 
+@@ -162,6 +167,6 @@
+ 
+-def evaluate_eci_row(row):
++def evaluate_eci_row(row, rule_key=None):
+     # ECI does not collect savings; it must not affect either predicates or findings.
+     candidate = {**row, 'savings': None}
+-    return evaluate_seib_row(candidate) & set(rule_definitions('ECI'))
++    return evaluate_seib_row(candidate, rule_key) & set(rule_definitions('ECI'))
+ 
+@@ -234,3 +239,3 @@
+ 
+-def _result(cursor, inspection_date, product_line, from_date=None):
++def _result(cursor, inspection_date, product_line, from_date=None, rule_id=None):
+     source = get_seib_source(product_line)
+@@ -245,2 +250,4 @@
+              or mapping['source_date'] >= str(ECI_APPLIANCE_START)]
++    if rule_id is not None and os.environ.get('DX_PHASE2_OPTIMIZATIONS') == '1':
++        rules = [rule for rule in rules if str(rule['rule_id']) == str(rule_id)]
+     result = {
+@@ -282,3 +289,4 @@
+         row['account_name'] = normalize_retailer(source, row['account_name'])
+-    evaluated = {str(row['id']): (evaluate_eci_row(row) if row['account_name'] == 'ECI' else evaluate_seib_row(row)) for row in rows}
++    selected_key = rules[0]['rule_key'] if rule_id is not None and os.environ.get('DX_PHASE2_OPTIMIZATIONS') == '1' and rules else None
++    evaluated = {str(row['id']): (evaluate_eci_row(row, selected_key) if row['account_name'] == 'ECI' else evaluate_seib_row(row, selected_key)) for row in rows}
+     for rule in rules:
+@@ -340,3 +348,3 @@
+     result = _result(cursor, inspection_date, product_line,
+-                     from_date=inspection_date - timedelta(days=days - 1))
++                     from_date=inspection_date - timedelta(days=days - 1), rule_id=rule_id)
+     rule = next((rule for rule in result['rules'] if str(rule['rule_id']) == str(rule_id)), None)
+diff --git a/apps/dx/dx_layer3/cross_field/siel_services.py b/apps/dx/dx_layer3/cross_field/siel_services.py
+--- a/apps/dx/dx_layer3/cross_field/siel_services.py
++++ b/apps/dx/dx_layer3/cross_field/siel_services.py
+@@ -5,2 +5,3 @@
+ """
++import os
+ 
+@@ -697,3 +698,3 @@
+ def build_siel_crossfield_result(
+-        cursor, inspection_date, product_line, from_date=None):
++        cursor, inspection_date, product_line, from_date=None, rule_id=None):
+     key = normalize_siel_product_line(product_line)
+@@ -702,2 +703,4 @@
+     rules = load_active_siel_rules(cursor, key)
++    if rule_id is not None and os.environ.get('DX_PHASE2_OPTIMIZATIONS') == '1':
++        rules = [rule for rule in rules if str(rule['rule_id']) == str(rule_id)]
+     if contract['source_date_value'] < jiomart.START:
+@@ -1067,4 +1070,3 @@
+     result = build_siel_crossfield_result(
+-        cursor, inspection_date, product_line, from_date=from_date,
+-    )
++        cursor, inspection_date, product_line, from_date=from_date, rule_id=rule_id)
+     selected = next((
+diff --git a/apps/dx/dx_layer3/cross_field/seda_services.py b/apps/dx/dx_layer3/cross_field/seda_services.py
+--- a/apps/dx/dx_layer3/cross_field/seda_services.py
++++ b/apps/dx/dx_layer3/cross_field/seda_services.py
+@@ -1,2 +1,3 @@
+ """SEDA cross-field checks on D-1 latest MAIN batches; history is display-only."""
++import os
+ 
+@@ -167,3 +168,3 @@
+ 
+-def _result(cursor, inspection_date, product_line):
++def _result(cursor, inspection_date, product_line, rule_id=None):
+     source = get_seda_source(product_line)
+@@ -171,2 +172,4 @@
+     rules = load_active_rules(cursor, source)
++    if rule_id is not None and os.environ.get('DX_PHASE2_OPTIMIZATIONS') == '1':
++        rules = [rule for rule in rules if str(rule['rule_id']) == str(rule_id)]
+     result = {
+@@ -276,3 +279,3 @@
+ def get_seda_cross_field_rule_detail(cursor, inspection_date, product_line, rule_id, days=3):
+-    result = _result(cursor, inspection_date, product_line)
++    result = _result(cursor, inspection_date, product_line, rule_id=rule_id)
+     rule = next((rule for rule in result['rules'] if str(rule['rule_id']) == str(rule_id)), None)
+diff --git a/apps/dx/dx_layer3/cross_field/sem_services.py b/apps/dx/dx_layer3/cross_field/sem_services.py
+--- a/apps/dx/dx_layer3/cross_field/sem_services.py
++++ b/apps/dx/dx_layer3/cross_field/sem_services.py
+@@ -1,2 +1,3 @@
+ """SEM cross-field validation for each retailer's latest daily batch."""
++import os
+ 
+@@ -243,3 +244,3 @@
+ 
+-def _result(cursor, target_date, product_line):
++def _result(cursor, target_date, product_line, rule_id=None):
+     key = product_line_for(product_line)
+@@ -261,2 +262,6 @@
+     ) + (sem_tv_rules.RULES if new_tv_retailers else ())
++    if rule_id is not None and os.environ.get('DX_PHASE2_OPTIMIZATIONS') == '1':
++        definitions = tuple(rule for rule in definitions if str(rule_id) in (
++            str(registered_rules.get(rule[0], f'{key}:{rule[0]}')), f'{key}:{rule[0]}',
++        ))
+     rows = []
+@@ -424,4 +429,3 @@
+     source, _, failures, _, rules, mapping, _, _, corrections = _result(
+-        cursor, target_date, product_line
+-    )
++        cursor, target_date, product_line, rule_id=rule_id)
+     rule = next((item for item in rules if str(rule_id) in (
+diff --git a/apps/dx/dx_layer3/cross_field/tse_services.py b/apps/dx/dx_layer3/cross_field/tse_services.py
+--- a/apps/dx/dx_layer3/cross_field/tse_services.py
++++ b/apps/dx/dx_layer3/cross_field/tse_services.py
+@@ -8,2 +8,3 @@
+ """
++import os
+ 
+@@ -623,3 +624,3 @@
+ 
+-def build_tse_crossfield_result(cursor, target_date, product_line, from_date=None):
++def build_tse_crossfield_result(cursor, target_date, product_line, from_date=None, rule_id=None):
+     """Return summary and detail material for one TSE product line."""
+@@ -628,2 +629,4 @@
+     rules = load_active_tse_rules(cursor, key)
++    if rule_id is not None and os.environ.get('DX_PHASE2_OPTIMIZATIONS') == '1':
++        rules = [rule for rule in rules if str(rule['rule_id']) == str(rule_id)]
+     rows = load_latest_tse_rows(cursor, target_date, key, from_date=from_date)
+@@ -850,4 +853,3 @@
+     result = build_tse_crossfield_result(
+-        cursor, target_date, product_line, from_date=from_date,
+-    )
++        cursor, target_date, product_line, from_date=from_date, rule_id=rule_id)
+     selected = next((
+diff --git a/apps/dx/dx_layer3/templates/layer3_dashboard.html b/apps/dx/dx_layer3/templates/layer3_dashboard.html
+--- a/apps/dx/dx_layer3/templates/layer3_dashboard.html
++++ b/apps/dx/dx_layer3/templates/layer3_dashboard.html
+@@ -119,3 +119,3 @@
+ {% block layer3_js %}
+-<script src="{% static 'dx_layer3/js/common.js' %}?v=20261127-sem-tv-edit"></script>
++<script src="{% static 'dx_layer3/js/common.js' %}?v=20261203-timeseries-retry"></script>
+ <script src="{% static 'dx_layer3/js/time-series.js' %}"></script>
+diff --git a/apps/dx/dx_layer3/templates/layer3_category_spec.html b/apps/dx/dx_layer3/templates/layer3_category_spec.html
+--- a/apps/dx/dx_layer3/templates/layer3_category_spec.html
++++ b/apps/dx/dx_layer3/templates/layer3_category_spec.html
+@@ -13,3 +13,3 @@
+ {% block layer3_js %}
+-<script src="{% static 'dx_layer3/js/common.js' %}?v=20261127-sem-tv-edit"></script>
++<script src="{% static 'dx_layer3/js/common.js' %}?v=20261203-timeseries-retry"></script>
+ <script src="{% static 'dx_layer3/js/category-spec.js' %}?v=20261030-inspection-date"></script>
+diff --git a/apps/dx/dx_layer3/templates/layer3_cross_field.html b/apps/dx/dx_layer3/templates/layer3_cross_field.html
+--- a/apps/dx/dx_layer3/templates/layer3_cross_field.html
++++ b/apps/dx/dx_layer3/templates/layer3_cross_field.html
+@@ -13,3 +13,3 @@
+ {% block layer3_js %}
+-<script src="{% static 'dx_layer3/js/common.js' %}?v=20261127-sem-tv-edit"></script>
++<script src="{% static 'dx_layer3/js/common.js' %}?v=20261203-timeseries-retry"></script>
+ <script src="{% static 'dx_layer3/js/cross-field.js' %}?v=20261127-sem-tv-edit"></script>
+diff --git a/apps/dx/dx_layer3/templates/layer3_field_missing.html b/apps/dx/dx_layer3/templates/layer3_field_missing.html
+--- a/apps/dx/dx_layer3/templates/layer3_field_missing.html
++++ b/apps/dx/dx_layer3/templates/layer3_field_missing.html
+@@ -93,3 +93,3 @@
+ {% block layer3_js %}
+-<script src="{% static 'dx_layer3/js/common.js' %}?v=20261127-sem-tv-edit"></script>
++<script src="{% static 'dx_layer3/js/common.js' %}?v=20261203-timeseries-retry"></script>
+ <script src="{% static 'dx_layer3/js/field-missing.js' %}?v=20261127-sem-tv"></script>
+diff --git a/apps/dx/dx_layer3/templates/layer3_index.html b/apps/dx/dx_layer3/templates/layer3_index.html
+--- a/apps/dx/dx_layer3/templates/layer3_index.html
++++ b/apps/dx/dx_layer3/templates/layer3_index.html
+@@ -93,3 +93,3 @@
+ {% block layer3_js %}
+-<script src="{% static 'dx_layer3/js/common.js' %}?v=20261127-sem-tv-edit"></script>
++<script src="{% static 'dx_layer3/js/common.js' %}?v=20261203-timeseries-retry"></script>
+ <script src="{% static 'dx_layer3/js/cross-field.js' %}?v=20261127-sem-tv-edit"></script>
+diff --git a/apps/dx/dx_layer3/templates/layer3_time_series.html b/apps/dx/dx_layer3/templates/layer3_time_series.html
+--- a/apps/dx/dx_layer3/templates/layer3_time_series.html
++++ b/apps/dx/dx_layer3/templates/layer3_time_series.html
+@@ -13,3 +13,3 @@
+ {% block layer3_js %}
+-<script src="{% static 'dx_layer3/js/common.js' %}?v=20261127-sem-tv-edit"></script>
++<script src="{% static 'dx_layer3/js/common.js' %}?v=20261203-timeseries-retry"></script>
+ <script src="{% static 'dx_layer3/js/time-series.js' %}"></script>

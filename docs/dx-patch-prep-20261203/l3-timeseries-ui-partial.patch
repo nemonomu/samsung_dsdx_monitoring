@@ -1,0 +1,543 @@
+diff --git a/apps/dx/dx_layer3/dashboard/api.py b/apps/dx/dx_layer3/dashboard/api.py
+--- a/apps/dx/dx_layer3/dashboard/api.py
++++ b/apps/dx/dx_layer3/dashboard/api.py
+@@ -3,8 +3,11 @@
+ """
+ 
+ from datetime import date, datetime, timedelta
++from threading import Lock
++from time import monotonic
++import os
+ from django.http import JsonResponse
+-from apps.common.monitoring_cache import cached_monitoring_stats
++from apps.common.monitoring_cache import cached_monitoring_stats, monitoring_cache_generation
+ from apps.common.db import dx_connection
+ from apps.common.inspection_dates import resolve_monitoring_date
+ from apps.common.monitoring_exclusions import DISABLED_SOURCE_TABLES
+@@ -39,29 +42,43 @@
+ 
+ _TIMESERIES_QUERY_TIMEOUT = '12000ms'
+ _TIMESERIES_SAVEPOINT = 'layer3_timeseries_rule'
+-
+-
+-def _count_timeseries_anomalies(cursor, count_sql, params):
+-    """느린 저장 쿼리가 전체 Layer 3 응답을 막지 않도록 규칙별 제한."""
++_TIMESERIES_TIMEOUT_TTL = 300
++_timeseries_timeouts = {}
++_timeseries_timeouts_lock = Lock()
++
++
++def _count_timeseries_anomalies(cursor, count_sql, params, refresh=False):
++    try:
++        generation = monitoring_cache_generation() if os.environ.get('DX_PHASE2_OPTIMIZATIONS') == '1' else None
++    except OSError:
++        generation = None
++    key = (generation, count_sql, tuple(params))
++    cached_timeout = None
++    if generation is not None:
++        with _timeseries_timeouts_lock:
++            cached_timeout = _timeseries_timeouts.get(key)
++            if not refresh and cached_timeout is not None and cached_timeout > monotonic():
++                raise TimeoutError('시계열 규칙 조회 시간 초과')
+     cursor.execute(f'SAVEPOINT {_TIMESERIES_SAVEPOINT}')
+     try:
+-        cursor.execute(
+-            "SELECT set_config('statement_timeout', %s, true)",
+-            (_TIMESERIES_QUERY_TIMEOUT,),
+-        )
++        cursor.execute("SELECT set_config('statement_timeout', %s, true)", (_TIMESERIES_QUERY_TIMEOUT,))
+         cursor.execute(count_sql, params)
+         anomaly_count = cursor.fetchone()[0] or 0
+-    except Exception:
+-        # statement_timeout은 현재 트랜잭션을 aborted 상태로 만들므로
+-        # 저장점까지 되돌려야 다음 규칙과 다른 검사들이 계속 실행된다.
++    except Exception as exc:
+         cursor.execute(f'ROLLBACK TO SAVEPOINT {_TIMESERIES_SAVEPOINT}')
+         cursor.execute(f'RELEASE SAVEPOINT {_TIMESERIES_SAVEPOINT}')
++        if generation is not None and (isinstance(exc, TimeoutError) or getattr(exc, 'pgcode', None) == '57014'):
++            with _timeseries_timeouts_lock:
++                if len(_timeseries_timeouts) >= 512:
++                    _timeseries_timeouts.clear()
++                _timeseries_timeouts[key] = monotonic() + _TIMESERIES_TIMEOUT_TTL
+         raise
+-
+-    # 조회 쿼리는 읽기 전용이다. 저장점으로 되돌려 이 규칙에만 적용한
+-    # statement_timeout 설정도 함께 원래 상태로 복원한다.
+     cursor.execute(f'ROLLBACK TO SAVEPOINT {_TIMESERIES_SAVEPOINT}')
+     cursor.execute(f'RELEASE SAVEPOINT {_TIMESERIES_SAVEPOINT}')
++    if cached_timeout is not None:
++        with _timeseries_timeouts_lock:
++            if _timeseries_timeouts.get(key) == cached_timeout:
++                _timeseries_timeouts.pop(key, None)
+     return anomaly_count
+ 
+ 
+@@ -112,7 +129,16 @@
+             run_catspec = section in ('', 'category_spec')
+             run_market = section in ('', 'category_spec', 'cross_field')
+ 
+-            timeseries_rules = load_timeseries_rules() if run_timeseries else []
++            timeseries_rules = []
++            if run_timeseries:
++                try:
++                    timeseries_rules = load_timeseries_rules(strict=True)
++                except Exception as e:
++                    log_error(e)
++                    results['checks'].append({
++                        'category': '시계열 이상치', 'name': '데이터 로딩 실패',
++                        'checked': 0, 'passed': 0, 'failed': 0, 'status': 'ERROR',
++                    })
+ 
+             if product_line != 'all':
+                 timeseries_rules = [r for r in timeseries_rules if r['product_line'] == product_line]
+@@ -147,21 +173,26 @@
+                                 table_totals[table_name] = curr_cursor.fetchone()[0] or 0
+                             except Exception as e:
+                                 log_error(e)
+-                                table_totals[table_name] = 0
++                                (hhp_conn if pl == 'hhp' else conn).rollback()
++                                table_totals[table_name] = None
+ 
+                         table_total = table_totals[table_name]
+ 
+                         anomaly_count = 0
+-                        rule_error = False
++                        rule_error = table_total is None
++                        table_total = table_total or 0
+                         try:
+                             stored_query = rule.get('query', '')
+-                            if stored_query:
++                            if not stored_query:
++                                raise ValueError('시계열 검사 쿼리가 없습니다')
++                            if not rule_error:
+                                 stored_query = apply_tv_retail_am_filter(stored_query, table_name, date_column)
+                                 count_sql = f"SELECT COUNT(*) FROM ({stored_query}) _sub"
+                                 anomaly_count = _count_timeseries_anomalies(
+                                     curr_cursor,
+                                     count_sql,
+                                     (target_date, target_date, prev_date),
++                                    request.GET.get('refresh') == '1',
+                                 )
+                         except Exception as e:
+                             log_error(e)
+@@ -223,21 +254,26 @@
+                             table_totals[table_name] = cursor.fetchone()[0] or 0
+                         except Exception as e:
+                             log_error(e)
+-                            table_totals[table_name] = 0
++                            conn.rollback()
++                            table_totals[table_name] = None
+ 
+                     table_total = table_totals[table_name]
+ 
+                     anomaly_count = 0
+-                    rule_error = False
++                    rule_error = table_total is None
++                    table_total = table_total or 0
+                     try:
+                         stored_query = rule.get('query', '')
+-                        if stored_query:
++                        if not stored_query:
++                            raise ValueError('시계열 검사 쿼리가 없습니다')
++                        if not rule_error:
+                             stored_query = apply_tv_retail_am_filter(stored_query, table_name, date_column)
+                             count_sql = f"SELECT COUNT(*) FROM ({stored_query}) _sub"
+                             anomaly_count = _count_timeseries_anomalies(
+                                 cursor,
+                                 count_sql,
+                                 (target_date, target_date, prev_date),
++                                request.GET.get('refresh') == '1',
+                             )
+                     except Exception as e:
+                         log_error(e)
+diff --git a/apps/dx/dx_layer3/dashboard/services.py b/apps/dx/dx_layer3/dashboard/services.py
+--- a/apps/dx/dx_layer3/dashboard/services.py
++++ b/apps/dx/dx_layer3/dashboard/services.py
+@@ -90,10 +90,11 @@
+     return True
+ 
+ 
+-def load_timeseries_rules():
++def load_timeseries_rules(*, strict=False):
+     """DB에서 시계열 이상치 검증 규칙 로드 (monitoring_timeseries_rules 테이블)"""
+     rules = []
+     table = dx_table('monitoring_timeseries_rules')
++    conn = cursor = None
+     try:
+         conn = get_dx_connection()
+         cursor = conn.cursor()
+@@ -117,10 +118,17 @@
+             if is_excluded_retail_rule(rule):
+                 continue
+             rules.append(rule)
+-        cursor.close()
+-        conn.close()
+     except Exception as e:
+         log_error(e)
++        if strict:
++            raise
++    finally:
++        for resource in (cursor, conn):
++            if resource is not None:
++                try:
++                    resource.close()
++                except Exception as close_error:
++                    log_error(close_error)
+ 
+     return rules
+ 
+diff --git a/apps/dx/dx_layer3/static/dx_layer3/js/common.js b/apps/dx/dx_layer3/static/dx_layer3/js/common.js
+--- a/apps/dx/dx_layer3/static/dx_layer3/js/common.js
++++ b/apps/dx/dx_layer3/static/dx_layer3/js/common.js
+@@ -87,22 +87,26 @@
+ // Time-series queries are expensive and must only run after explicit selection.
+ async function loadDashboardTimeSeries() {
+     if ((window.LAYER3?.section || 'dashboard') !== 'dashboard'
+-        || dashboardTimeSeriesState !== 'idle' || !currentData) return;
++        || !['idle', 'error'].includes(dashboardTimeSeriesState) || !currentData) return;
++    const retry = dashboardTimeSeriesState === 'error';
+     const requestId = layer3StatsRequestId;
+     const state = currentData;
+     const date = getSelectedDate();
+     dashboardTimeSeriesState = 'loading';
+     renderData(state);
+     try {
+-        const data = await fetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=all&section=time_series`);
++        const data = await fetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=all&section=time_series${retry ? '&refresh=1' : ''}`);
+         if (requestId !== layer3StatsRequestId) return;
+         mergeLayer3Stats(state, data, 'time_series');
++        dashboardTimeSeriesState = ['ERROR', 'PARTIAL'].includes(data.summary?.status) ||
++            (data.checks || []).some(check => check.load_error || check.status === 'ERROR')
++            ? 'error' : 'complete';
+     } catch (error) {
+         if (requestId !== layer3StatsRequestId) return;
+         markLayer3SectionError(state, 'time_series');
++        dashboardTimeSeriesState = 'error';
+     }
+     if (requestId !== layer3StatsRequestId) return;
+-    dashboardTimeSeriesState = 'complete';
+     renderData(state);
+ }
+ 
+@@ -291,9 +295,10 @@
+         const categoryName = entry[0];
+         const groupKey = entry[1];
+         const checks = (data.checks || []).filter(function(check) {
+-            return check.category === categoryName && !check.load_error;
++            return check.category === categoryName && !check.load_error && check.status !== 'ERROR';
+         });
+         if (!(data.checks || []).some(check => check.category === categoryName)) return;
++        const hasError = (data.checks || []).some(check => check.category === categoryName && (check.load_error || check.status === 'ERROR'));
+ 
+         const itemCounts = checks.map(function(check) {
+             return {
+@@ -313,6 +318,9 @@
+ 
+         if (groupKey === 'cross_field') {
+             LAYER3_CROSSFIELD_SIDEBAR_REGIONS.forEach(function(region) {
++                if ((data.checks || []).some(check => check.category === categoryName
++                    && (check.load_error || check.status === 'ERROR')
++                    && (!check.detail_code || region.detailCodes.includes(String(check.detail_code).toLowerCase())))) return;
+                 const regionCount = checks.reduce(function(total, check) {
+                     const detailCode = String(check.detail_code || '').toLowerCase();
+                     return region.detailCodes.includes(detailCode)
+@@ -326,14 +334,15 @@
+         const totalCount = checks.reduce(function(total, check) {
+             return total + Number(check.failed || 0);
+         }, 0);
+-        updateSidebarIssueBadges(groupKey, totalCount, itemCounts);
++        updateSidebarIssueBadges(groupKey, hasError ? 0 : totalCount, itemCounts);
+     });
+ }
+ 
+ function refreshLayer3Summary(data) {
+     const checks = (data.checks || []).filter(function(check) {
+-        return !check.load_error;
++        return !check.load_error && check.status !== 'ERROR';
+     });
++    const hasError = (data.checks || []).some(check => check.load_error || check.status === 'ERROR');
+     const totalChecked = checks.reduce(function(sum, check) {
+         return sum + Number(check.checked || 0);
+     }, 0);
+@@ -346,7 +355,9 @@
+         passed: passed,
+         failed: totalFailed,
+         pass_rate: totalChecked > 0 ? Math.round((passed / totalChecked) * 10000) / 100 : 0,
+-        status: totalFailed === 0 ? 'OK' : 'WARNING'
++        status: hasError ? 'PARTIAL' : (totalFailed === 0 ? 'OK' : 'WARNING'),
++        has_error: hasError,
++        has_results: checks.length > 0
+     };
+ }
+ 
+@@ -483,6 +494,7 @@
+         const state = createLayer3StatsState(date);
+         currentData = state;
+         const sections = ['cross_field', 'category_spec'];
++        state.pending_sections = sections.length;
+         renderData(state);
+ 
+         await Promise.allSettled(sections.map(async function(statsSection) {
+@@ -498,6 +510,7 @@
+                 markLayer3SectionError(state, statsSection);
+             }
+             if (requestId === layer3StatsRequestId) {
++                state.pending_sections--;
+                 currentData = state;
+                 renderData(state);
+             }
+@@ -542,10 +555,13 @@
+         const elPassed = document.getElementById('total-passed');
+         const elFailed = document.getElementById('total-failed');
+         const elRate = document.getElementById('pass-rate');
+-        if (elChecked) elChecked.textContent = (data.summary.total_checked || 0).toLocaleString();
+-        if (elPassed) elPassed.textContent = (data.summary.passed || 0).toLocaleString();
+-        if (elFailed) elFailed.textContent = (data.summary.failed || 0).toLocaleString();
+-        if (elRate) elRate.textContent = (data.summary.pass_rate || 0) + '%';
++        const incomplete = data.summary.has_error || data.pending_sections > 0;
++        const noResults = incomplete && !data.summary.has_results;
++        const prefix = incomplete && !noResults ? '부분 ' : '';
++        if (elChecked) elChecked.textContent = noResults ? '-' : prefix + (data.summary.total_checked || 0).toLocaleString();
++        if (elPassed) elPassed.textContent = noResults ? '-' : prefix + (data.summary.passed || 0).toLocaleString();
++        if (elFailed) elFailed.textContent = noResults ? '-' : prefix + (data.summary.failed || 0).toLocaleString();
++        if (elRate) elRate.textContent = noResults ? '-' : prefix + (data.summary.pass_rate || 0) + '%';
+     }
+ 
+     // 카테고리별 그룹화
+@@ -573,29 +589,41 @@
+     // 상태 표시 텍스트 변환
+     const statusText = (status) => {
+         if (status === 'REVIEW_NEEDED') return '확인 필요';
++        if (status === 'ERROR') return '조회 실패';
++        if (status === 'LOADING') return '계산 중';
+         return status;
+     };
+ 
++    const partialValue = (value, hasError, hasResults) =>
++        hasError && !hasResults ? '-' : (hasError ? '부분 ' : '') + value.toLocaleString();
++
+     let html = '';
+ 
+     if (section === 'dashboard' && dashboardTimeSeriesState !== 'complete') {
+         const pending = dashboardTimeSeriesState === 'loading';
++        const retry = dashboardTimeSeriesState === 'error' ||
++            (pending && (data.checks || []).some(check => check.category === '시계열 이상치'));
++        if (retry) {
++            html += `<div class="category-summary"><button type="button" class="btn btn-outline" onclick="loadDashboardTimeSeries()" ${pending ? 'disabled' : ''}>${pending ? '조회 중…' : '시계열 다시 조회'}</button></div>`;
++        } else {
+         html += `<div class="category-section"><div class="category-header">
+             <div class="category-title"><div class="category-icon time-series">📈</div><span>시계열 이상치</span></div>
+             <div class="category-summary"><span>${pending ? '조회 중' : '선택 시 조회 · 현재 합계에서 제외'}</span>
+                 <button type="button" class="btn btn-outline" onclick="loadDashboardTimeSeries()" ${pending ? 'disabled' : ''}>${pending ? '조회 중…' : '시계열 검증 조회'}</button>
+             </div></div></div>`;
++        }
+     }
+ 
+     Object.entries(categories).forEach(([categoryName, checks], catIdx) => {
+         const config = categoryConfig[categoryName] || { icon: '📋', class: 'time-series' };
+-        const totalChecked = checks.reduce((sum, c) => sum + (c.checked || 0), 0);
+-        const totalFailed = checks.reduce((sum, c) => sum + (c.failed || 0), 0);
+-        const totalReviewNeeded = checks.reduce((sum, c) => sum + (c.review_needed || 0), 0);
++        const successfulChecks = checks.filter(c => !c.load_error && c.status !== 'ERROR');
++        const totalChecked = successfulChecks.reduce((sum, c) => sum + (c.checked || 0), 0);
++        const totalFailed = successfulChecks.reduce((sum, c) => sum + (c.failed || 0), 0);
++        const totalReviewNeeded = successfulChecks.reduce((sum, c) => sum + (c.review_needed || 0), 0);
+         const hasReviewNeeded = totalReviewNeeded > 0 || checks.some(c => c.status === 'REVIEW_NEEDED');
+         const hasLoadError = checks.some(c => c.load_error || c.status === 'ERROR');
+         const catStatus = hasLoadError
+-            ? 'critical'
++            ? 'error'
+             : (totalFailed > 0
+                 ? (totalFailed < 10 ? 'warning' : 'critical')
+                 : (hasReviewNeeded ? 'review_needed' : 'ok'));
+@@ -615,18 +643,18 @@
+                     </div>
+                     <div class="category-summary">
+                         <div class="category-stat">
+-                            <div class="value">${totalChecked.toLocaleString()}</div>
++                            <div class="value">${partialValue(totalChecked, hasLoadError, successfulChecks.length)}</div>
+                             <div class="label">검사</div>
+                         </div>
+                         <div class="category-stat">
+-                            <div class="value" style="color: var(--color-critical);">${totalFailed.toLocaleString()}</div>
++                            <div class="value" style="color: var(--color-critical);">${partialValue(totalFailed, hasLoadError, successfulChecks.length)}</div>
+                             <div class="label">이상치</div>
+                         </div>
+                         ${totalReviewNeeded > 0 ? `<div class="category-stat">
+-                            <div class="value review-needed-value">${totalReviewNeeded.toLocaleString()}</div>
++                            <div class="value review-needed-value">${partialValue(totalReviewNeeded, hasLoadError, successfulChecks.length)}</div>
+                             <div class="label">확인 필요</div>
+                         </div>` : ''}
+-                        <span class="status-badge ${catStatus}">${statusText(catStatus.toUpperCase())}</span>
++                        <span class="status-badge ${catStatus === 'error' ? 'critical' : catStatus === 'loading' ? 'warning' : catStatus}">${statusText(catStatus.toUpperCase())}</span>
+                     </div>
+                 </div>
+                 <div class="category-content" id="cat-content-${catIdx}">
+@@ -634,8 +662,9 @@
+         }
+ 
+         const renderCheckItem = (check, childLabel) => {
+-            const status = (check.status || 'OK').toLowerCase();
+-            const reviewNeeded = check.review_needed || 0;
++            const status = (check.load_error ? 'ERROR' : (check.status || 'OK')).toLowerCase();
++            const checkError = status === 'error';
++            const reviewNeeded = checkError ? 0 : (check.review_needed || 0);
+             const displayName = getLayer3DisplayName(check.name, check.detail_code || '');
+             const renderedDisplayName = childLabel || displayName;
+             // 카테고리별 특성은 모두 검증 규칙 버튼 표시, 크로스 필드는 특정 항목만
+@@ -649,9 +678,9 @@
+                 || /^TSE (TV|REF|LDY) 논리적 일관성$/.test(check.name || '');
+             const rulesBtn = hasRules ? `<button class="btn-rules" onclick="event.stopPropagation(); showRulesModal('${escJs(check.name)}')">검증 규칙</button>` : '';
+ 
+-            let rowClass = check.load_error ? 'check-item' : 'check-item clickable-row';
++            let rowClass = checkError ? 'check-item' : 'check-item clickable-row';
+             if (childLabel) rowClass += ' crossfield-region-child';
+-            const rowAction = check.load_error ? '' : `onclick="showDetail('${escJs(categoryName)}', '${escJs(check.name)}', '${escJs(check.detail_code || '')}')"`;
++            const rowAction = checkError ? '' : `onclick="showDetail('${escJs(categoryName)}', '${escJs(check.name)}', '${escJs(check.detail_code || '')}')"`;
+ 
+             return `
+                 <div class="${rowClass}" ${rowAction}>
+@@ -665,22 +694,22 @@
+                     </div>
+                     <div class="check-stats">
+                         <div class="check-stat">
+-                            <div class="value">${(check.checked || 0).toLocaleString()}</div>
++                            <div class="value">${checkError ? '-' : (check.checked || 0).toLocaleString()}</div>
+                             <div class="label">검사</div>
+                         </div>
+                         <div class="check-stat">
+-                            <div class="value" style="color: var(--color-ok);">${(check.passed || 0).toLocaleString()}</div>
++                            <div class="value" style="color: var(--color-ok);">${checkError ? '-' : (check.passed || 0).toLocaleString()}</div>
+                             <div class="label">정상</div>
+                         </div>
+                         <div class="check-stat">
+-                            <div class="value" style="color: var(--color-critical);">${(check.failed || 0).toLocaleString()}</div>
++                            <div class="value" style="color: var(--color-critical);">${checkError ? '-' : (check.failed || 0).toLocaleString()}</div>
+                             <div class="label">이상치</div>
+                         </div>
+                         ${reviewNeeded > 0 ? `<div class="check-stat">
+                             <div class="value review-needed-value">${reviewNeeded.toLocaleString()}</div>
+                             <div class="label">확인 필요</div>
+                         </div>` : ''}
+-                        <span class="status-badge ${status}">${statusText(status.toUpperCase())}</span>
++                        <span class="status-badge ${checkError ? 'critical' : status}">${statusText(status.toUpperCase())}</span>
+                     </div>
+                 </div>
+             `;
+@@ -734,14 +763,15 @@
+                 const groupChecks = regionGroups[region.key];
+                 if (groupChecks.length === 0) return;
+ 
+-                const groupChecked = groupChecks.reduce((sum, check) => sum + (check.checked || 0), 0);
+-                const groupPassed = groupChecks.reduce((sum, check) => sum + (check.passed || 0), 0);
+-                const groupFailed = groupChecks.reduce((sum, check) => sum + (check.failed || 0), 0);
+-                const groupReviewNeeded = groupChecks.reduce((sum, check) => sum + (check.review_needed || 0), 0);
++                const groupResults = groupChecks.filter(check => !check.load_error && check.status !== 'ERROR');
++                const groupChecked = groupResults.reduce((sum, check) => sum + (check.checked || 0), 0);
++                const groupPassed = groupResults.reduce((sum, check) => sum + (check.passed || 0), 0);
++                const groupFailed = groupResults.reduce((sum, check) => sum + (check.failed || 0), 0);
++                const groupReviewNeeded = groupResults.reduce((sum, check) => sum + (check.review_needed || 0), 0);
+                 const groupHasReview = groupReviewNeeded > 0 || groupChecks.some(check => check.status === 'REVIEW_NEEDED');
+                 const groupHasError = groupChecks.some(check => check.load_error || check.status === 'ERROR');
+                 const groupStatus = groupHasError
+-                    ? 'critical'
++                    ? 'error'
+                     : (groupFailed > 0
+                         ? (groupFailed < 10 ? 'warning' : 'critical')
+                         : (groupHasReview ? 'review_needed' : 'ok'));
+@@ -761,22 +791,22 @@
+                             </div>
+                             <div class="check-stats">
+                                 <div class="check-stat">
+-                                    <div class="value">${groupChecked.toLocaleString()}</div>
++                                    <div class="value">${partialValue(groupChecked, groupHasError, groupResults.length)}</div>
+                                     <div class="label">검사</div>
+                                 </div>
+                                 <div class="check-stat">
+-                                    <div class="value" style="color: var(--color-ok);">${groupPassed.toLocaleString()}</div>
++                                    <div class="value" style="color: var(--color-ok);">${partialValue(groupPassed, groupHasError, groupResults.length)}</div>
+                                     <div class="label">정상</div>
+                                 </div>
+                                 <div class="check-stat">
+-                                    <div class="value" style="color: var(--color-critical);">${groupFailed.toLocaleString()}</div>
++                                    <div class="value" style="color: var(--color-critical);">${partialValue(groupFailed, groupHasError, groupResults.length)}</div>
+                                     <div class="label">이상치</div>
+                                 </div>
+                                 ${groupReviewNeeded > 0 ? `<div class="check-stat">
+-                                    <div class="value review-needed-value">${groupReviewNeeded.toLocaleString()}</div>
++                                    <div class="value review-needed-value">${partialValue(groupReviewNeeded, groupHasError, groupResults.length)}</div>
+                                     <div class="label">확인 필요</div>
+                                 </div>` : ''}
+-                                <span class="status-badge ${groupStatus}">${statusText(groupStatus.toUpperCase())}</span>
++                                <span class="status-badge ${groupHasError ? 'critical' : groupStatus}">${statusText(groupStatus.toUpperCase())}</span>
+                             </div>
+                         </button>
+                         <div class="crossfield-region-children" id="${groupId}">
+diff --git a/apps/dx/dx_layer3/templates/layer3_dashboard.html b/apps/dx/dx_layer3/templates/layer3_dashboard.html
+--- a/apps/dx/dx_layer3/templates/layer3_dashboard.html
++++ b/apps/dx/dx_layer3/templates/layer3_dashboard.html
+@@ -117,7 +117,7 @@
+ {% endblock %}
+ 
+ {% block layer3_js %}
+-<script src="{% static 'dx_layer3/js/common.js' %}?v=20261127-sem-tv-edit"></script>
++<script src="{% static 'dx_layer3/js/common.js' %}?v=20261203-timeseries-retry"></script>
+ <script src="{% static 'dx_layer3/js/time-series.js' %}"></script>
+ <script src="{% static 'dx_layer3/js/cross-field.js' %}?v=20261127-sem-tv-edit"></script>
+ <script src="{% static 'dx_layer3/js/category-spec.js' %}?v=20261030-inspection-date"></script>
+diff --git a/apps/dx/dx_layer3/templates/layer3_category_spec.html b/apps/dx/dx_layer3/templates/layer3_category_spec.html
+--- a/apps/dx/dx_layer3/templates/layer3_category_spec.html
++++ b/apps/dx/dx_layer3/templates/layer3_category_spec.html
+@@ -11,6 +11,6 @@
+ {% endblock %}
+ 
+ {% block layer3_js %}
+-<script src="{% static 'dx_layer3/js/common.js' %}?v=20261127-sem-tv-edit"></script>
++<script src="{% static 'dx_layer3/js/common.js' %}?v=20261203-timeseries-retry"></script>
+ <script src="{% static 'dx_layer3/js/category-spec.js' %}?v=20261030-inspection-date"></script>
+ {% endblock %}
+diff --git a/apps/dx/dx_layer3/templates/layer3_cross_field.html b/apps/dx/dx_layer3/templates/layer3_cross_field.html
+--- a/apps/dx/dx_layer3/templates/layer3_cross_field.html
++++ b/apps/dx/dx_layer3/templates/layer3_cross_field.html
+@@ -11,6 +11,6 @@
+ {% endblock %}
+ 
+ {% block layer3_js %}
+-<script src="{% static 'dx_layer3/js/common.js' %}?v=20261127-sem-tv-edit"></script>
++<script src="{% static 'dx_layer3/js/common.js' %}?v=20261203-timeseries-retry"></script>
+ <script src="{% static 'dx_layer3/js/cross-field.js' %}?v=20261127-sem-tv-edit"></script>
+ {% endblock %}
+diff --git a/apps/dx/dx_layer3/templates/layer3_field_missing.html b/apps/dx/dx_layer3/templates/layer3_field_missing.html
+--- a/apps/dx/dx_layer3/templates/layer3_field_missing.html
++++ b/apps/dx/dx_layer3/templates/layer3_field_missing.html
+@@ -91,6 +91,6 @@
+ {% endblock %}
+ 
+ {% block layer3_js %}
+-<script src="{% static 'dx_layer3/js/common.js' %}?v=20261127-sem-tv-edit"></script>
++<script src="{% static 'dx_layer3/js/common.js' %}?v=20261203-timeseries-retry"></script>
+ <script src="{% static 'dx_layer3/js/field-missing.js' %}?v=20261127-sem-tv"></script>
+ {% endblock %}
+diff --git a/apps/dx/dx_layer3/templates/layer3_index.html b/apps/dx/dx_layer3/templates/layer3_index.html
+--- a/apps/dx/dx_layer3/templates/layer3_index.html
++++ b/apps/dx/dx_layer3/templates/layer3_index.html
+@@ -91,7 +91,7 @@
+ {% endblock %}
+ 
+ {% block layer3_js %}
+-<script src="{% static 'dx_layer3/js/common.js' %}?v=20261127-sem-tv-edit"></script>
++<script src="{% static 'dx_layer3/js/common.js' %}?v=20261203-timeseries-retry"></script>
+ <script src="{% static 'dx_layer3/js/cross-field.js' %}?v=20261127-sem-tv-edit"></script>
+ <script src="{% static 'dx_layer3/js/category-spec.js' %}?v=20261030-inspection-date"></script>
+ <script src="{% static 'dx_layer3/js/field-missing.js' %}?v=20261127-sem-tv"></script>
+diff --git a/apps/dx/dx_layer3/templates/layer3_time_series.html b/apps/dx/dx_layer3/templates/layer3_time_series.html
+--- a/apps/dx/dx_layer3/templates/layer3_time_series.html
++++ b/apps/dx/dx_layer3/templates/layer3_time_series.html
+@@ -11,6 +11,6 @@
+ {% endblock %}
+ 
+ {% block layer3_js %}
+-<script src="{% static 'dx_layer3/js/common.js' %}?v=20261127-sem-tv-edit"></script>
++<script src="{% static 'dx_layer3/js/common.js' %}?v=20261203-timeseries-retry"></script>
+ <script src="{% static 'dx_layer3/js/time-series.js' %}"></script>
+ {% endblock %}

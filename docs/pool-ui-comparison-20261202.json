@@ -1,0 +1,3715 @@
+{
+  "status": "complete",
+  "source_sha256": "97733ddd65ad6f7c0eaff0d4d16117b5da68374a71ab6456d56f408c2a791a21",
+  "fixture_sha256": "687248b8fb69d3f6619adc54ea737c1b23e2a0f3b20395fe4ccc9d5f036a79db",
+  "conditions": "fresh Django process, local app cache, browser cache disabled, PostgreSQL restart; OS cache uncontrolled",
+  "runs": [
+    {
+      "run": "off1",
+      "pool_size": 0,
+      "records": [
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5011,
+          "marks": [
+            {
+              "name": "total",
+              "ms": 1283,
+              "text": "-"
+            },
+            {
+              "name": "null",
+              "ms": 1284,
+              "text": "-"
+            },
+            {
+              "name": "format",
+              "ms": 1284,
+              "text": "-"
+            },
+            {
+              "name": "duplicate",
+              "ms": 1284,
+              "text": "-"
+            },
+            {
+              "name": "body",
+              "ms": 1284,
+              "text": "데이터 로딩 중..."
+            },
+            {
+              "name": "body",
+              "ms": 1635,
+              "text": "검증 데이터를 불러오는 중..."
+            },
+            {
+              "name": "total",
+              "ms": 1975,
+              "text": "0"
+            },
+            {
+              "name": "null",
+              "ms": 1975,
+              "text": "0"
+            },
+            {
+              "name": "format",
+              "ms": 1975,
+              "text": "0"
+            },
+            {
+              "name": "duplicate",
+              "ms": 1975,
+              "text": "0"
+            },
+            {
+              "name": "body",
+              "ms": 1975,
+              "text": "📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶"
+            },
+            {
+              "name": "body",
+              "ms": 1980,
+              "text": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶"
+            },
+            {
+              "name": "body",
+              "ms": 1990,
+              "text": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 1585,
+              "status": 200,
+              "end": 1639
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 1601,
+              "status": 200,
+              "end": 1937
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 1602,
+              "status": 200,
+              "end": 1976,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_issues": 0,
+                  "null_issues": 0,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "ERROR"
+                },
+                "types": []
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "format_validation",
+              "retailer": null,
+              "start": 1603,
+              "status": 200,
+              "end": 1955
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "anomaly_validation",
+              "retailer": null,
+              "start": 1603,
+              "status": 200,
+              "end": 1987
+            }
+          ],
+          "display": {
+            "total": "0",
+            "null": "0",
+            "format": "0",
+            "duplicate": "0",
+            "body": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+          },
+          "name": "l2_dashboard",
+          "settled": true,
+          "physicalConnections": [
+            {
+              "timestamp": 1796180071.1273797,
+              "ms": 26.779,
+              "success": true
+            },
+            {
+              "timestamp": 1796180071.160856,
+              "ms": 27.007,
+              "success": true
+            },
+            {
+              "timestamp": 1796180071.7185543,
+              "ms": 41.247,
+              "success": true
+            },
+            {
+              "timestamp": 1796180071.7292447,
+              "ms": 42.461,
+              "success": true
+            },
+            {
+              "timestamp": 1796180071.7292447,
+              "ms": 49.72,
+              "success": true
+            },
+            {
+              "timestamp": 1796180071.7292447,
+              "ms": 53.196,
+              "success": true
+            },
+            {
+              "timestamp": 1796180071.7724063,
+              "ms": 30.917,
+              "success": true
+            },
+            {
+              "timestamp": 1796180072.0133905,
+              "ms": 25.587,
+              "success": true
+            }
+          ]
+        },
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5110,
+          "marks": [
+            {
+              "name": "body",
+              "ms": 34,
+              "text": "데이터 로딩 중..."
+            },
+            {
+              "name": "body",
+              "ms": 125,
+              "text": "검증 데이터를 불러오는 중..."
+            },
+            {
+              "name": "body",
+              "ms": 207,
+              "text": "Fixture\n2건 검사 | 1건 오류\nFixture\n1건\n총 2건 중 필수값 NULL 레코드\nsku: 1"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 89,
+              "status": 200,
+              "end": 139
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 118,
+              "status": 200,
+              "end": 188
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 119,
+              "status": 200,
+              "end": 199,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_issues": 1,
+                  "null_issues": 1,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "CRITICAL"
+                },
+                "types": [
+                  {
+                    "type": "null",
+                    "status": "CRITICAL",
+                    "tables": [
+                      {
+                        "table": "fixture",
+                        "status": "CRITICAL",
+                        "total_records": 2,
+                        "total_issues": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 207,
+              "status": 200,
+              "end": 266,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_issues": 0,
+                  "null_issues": 0,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "ERROR"
+                },
+                "types": []
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "format_validation",
+              "retailer": null,
+              "start": 267,
+              "status": 200,
+              "end": 318
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "anomaly_validation",
+              "retailer": null,
+              "start": 318,
+              "status": 200,
+              "end": 439
+            }
+          ],
+          "display": {
+            "body": "Fixture\n2건 검사 | 1건 오류\nFixture\n1건\n총 2건 중 필수값 NULL 레코드\nsku: 1"
+          },
+          "name": "l2_null_fixture",
+          "settled": true,
+          "physicalConnections": [
+            {
+              "timestamp": 1796180075.2606492,
+              "ms": 35.745,
+              "success": true
+            },
+            {
+              "timestamp": 1796180075.2606492,
+              "ms": 36.223,
+              "success": true
+            },
+            {
+              "timestamp": 1796180075.3411932,
+              "ms": 27.669,
+              "success": true
+            },
+            {
+              "timestamp": 1796180075.3983712,
+              "ms": 25.86,
+              "success": true
+            },
+            {
+              "timestamp": 1796180075.444005,
+              "ms": 24.761,
+              "success": true
+            },
+            {
+              "timestamp": 1796180075.471313,
+              "ms": 22.681,
+              "success": true
+            },
+            {
+              "timestamp": 1796180075.5069542,
+              "ms": 23.561,
+              "success": true
+            }
+          ]
+        },
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5067,
+          "marks": [
+            {
+              "name": "total",
+              "ms": 239,
+              "text": "-"
+            },
+            {
+              "name": "passed",
+              "ms": 239,
+              "text": "-"
+            },
+            {
+              "name": "failed",
+              "ms": 239,
+              "text": "-"
+            },
+            {
+              "name": "rate",
+              "ms": 239,
+              "text": "-"
+            },
+            {
+              "name": "missing",
+              "ms": 239,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교) ▶\n-\n누락 케이스\n-\n문제 필드\n-\nTV REF LDY SEM TV\nTV_Amazon -\n누락분 보기 3일치 보기\nTV_Bestbuy -\n누락분 보기 3일치 보기\nTV_Walmart -\n누락분 보기 3일치 보기"
+            },
+            {
+              "name": "body",
+              "ms": 239,
+              "text": "데이터를 불러오는 중..."
+            },
+            {
+              "name": "missing",
+              "ms": 295,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n-\n누락 케이스\n-\n문제 필드\n-"
+            },
+            {
+              "name": "total",
+              "ms": 337,
+              "text": "0"
+            },
+            {
+              "name": "passed",
+              "ms": 338,
+              "text": "0"
+            },
+            {
+              "name": "failed",
+              "ms": 338,
+              "text": "0"
+            },
+            {
+              "name": "rate",
+              "ms": 338,
+              "text": "0%"
+            },
+            {
+              "name": "body",
+              "ms": 338,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회"
+            },
+            {
+              "name": "missing",
+              "ms": 522,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1\n누락 케이스\n1\n문제 필드\nWARNING"
+            },
+            {
+              "name": "total",
+              "ms": 577,
+              "text": "1"
+            },
+            {
+              "name": "passed",
+              "ms": 577,
+              "text": "1"
+            },
+            {
+              "name": "rate",
+              "ms": 577,
+              "text": "100%"
+            },
+            {
+              "name": "body",
+              "ms": 577,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n1\n검사\n0\n이상치\nOK"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 297,
+              "status": 200,
+              "end": 350
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 327,
+              "status": 200,
+              "end": 402
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Amazon",
+              "start": 328,
+              "status": 200,
+              "end": 412,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 1,
+                  "fields_with_issues": 1,
+                  "status": "WARNING"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/stats/",
+              "section": "cross_field",
+              "retailer": null,
+              "start": 329,
+              "status": 200,
+              "end": 570,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_checked": 1,
+                  "passed": 1,
+                  "failed": 0,
+                  "review_needed": 0,
+                  "pass_rate": 100,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/stats/",
+              "section": "category_spec",
+              "retailer": null,
+              "start": 330,
+              "status": 200,
+              "end": 459
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Bestbuy",
+              "start": 413,
+              "status": 200,
+              "end": 476,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Walmart",
+              "start": 477,
+              "status": 200,
+              "end": 520,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Amazon",
+              "start": 848,
+              "status": 200,
+              "end": 890,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 1,
+                  "fields_with_issues": 1,
+                  "status": "WARNING"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Bestbuy",
+              "start": 891,
+              "status": 200,
+              "end": 933,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Walmart",
+              "start": 933,
+              "status": 200,
+              "end": 973,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            }
+          ],
+          "display": {
+            "total": "1",
+            "passed": "1",
+            "failed": "0",
+            "rate": "100%",
+            "missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1\n누락 케이스\n1\n문제 필드\nWARNING",
+            "body": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n1\n검사\n0\n이상치\nOK"
+          },
+          "name": "l3_dashboard",
+          "settled": true,
+          "physicalConnections": [
+            {
+              "timestamp": 1796180080.2840028,
+              "ms": 38.223,
+              "success": true
+            },
+            {
+              "timestamp": 1796180080.3106086,
+              "ms": 22.895,
+              "success": true
+            },
+            {
+              "timestamp": 1796180080.3436403,
+              "ms": 26.771,
+              "success": true
+            },
+            {
+              "timestamp": 1796180080.3769875,
+              "ms": 29.223,
+              "success": true
+            },
+            {
+              "timestamp": 1796180080.4105937,
+              "ms": 27.068,
+              "success": true
+            },
+            {
+              "timestamp": 1796180080.4437938,
+              "ms": 28.69,
+              "success": true
+            },
+            {
+              "timestamp": 1796180080.6172931,
+              "ms": 33.906,
+              "success": true
+            },
+            {
+              "timestamp": 1796180080.6269042,
+              "ms": 46.51,
+              "success": true
+            },
+            {
+              "timestamp": 1796180080.6269042,
+              "ms": 46.571,
+              "success": true
+            },
+            {
+              "timestamp": 1796180080.641552,
+              "ms": 52.377,
+              "success": true
+            },
+            {
+              "timestamp": 1796180080.6649163,
+              "ms": 31.56,
+              "success": true
+            },
+            {
+              "timestamp": 1796180080.6649163,
+              "ms": 29.834,
+              "success": true
+            },
+            {
+              "timestamp": 1796180080.6829252,
+              "ms": 25.815,
+              "success": true
+            },
+            {
+              "timestamp": 1796180080.7093117,
+              "ms": 27.812,
+              "success": true
+            },
+            {
+              "timestamp": 1796180080.7456892,
+              "ms": 24.715,
+              "success": true
+            },
+            {
+              "timestamp": 1796180081.1141737,
+              "ms": 21.876,
+              "success": true
+            },
+            {
+              "timestamp": 1796180081.160223,
+              "ms": 25.146,
+              "success": true
+            },
+            {
+              "timestamp": 1796180081.1999567,
+              "ms": 22.483,
+              "success": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "on1",
+      "pool_size": 4,
+      "records": [
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5021,
+          "marks": [
+            {
+              "name": "total",
+              "ms": 1271,
+              "text": "-"
+            },
+            {
+              "name": "null",
+              "ms": 1271,
+              "text": "-"
+            },
+            {
+              "name": "format",
+              "ms": 1271,
+              "text": "-"
+            },
+            {
+              "name": "duplicate",
+              "ms": 1271,
+              "text": "-"
+            },
+            {
+              "name": "body",
+              "ms": 1271,
+              "text": "데이터 로딩 중..."
+            },
+            {
+              "name": "body",
+              "ms": 1648,
+              "text": "검증 데이터를 불러오는 중..."
+            },
+            {
+              "name": "total",
+              "ms": 1987,
+              "text": "0"
+            },
+            {
+              "name": "null",
+              "ms": 1987,
+              "text": "0"
+            },
+            {
+              "name": "format",
+              "ms": 1987,
+              "text": "0"
+            },
+            {
+              "name": "duplicate",
+              "ms": 1987,
+              "text": "0"
+            },
+            {
+              "name": "body",
+              "ms": 1987,
+              "text": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶"
+            },
+            {
+              "name": "body",
+              "ms": 1991,
+              "text": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶"
+            },
+            {
+              "name": "body",
+              "ms": 2024,
+              "text": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 1607,
+              "status": 200,
+              "end": 1652
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 1617,
+              "status": 200,
+              "end": 2003
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 1619,
+              "status": 200,
+              "end": 1966,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_issues": 0,
+                  "null_issues": 0,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "ERROR"
+                },
+                "types": []
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "format_validation",
+              "retailer": null,
+              "start": 1619,
+              "status": 200,
+              "end": 1988
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "anomaly_validation",
+              "retailer": null,
+              "start": 1620,
+              "status": 200,
+              "end": 2021
+            }
+          ],
+          "display": {
+            "total": "0",
+            "null": "0",
+            "format": "0",
+            "duplicate": "0",
+            "body": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+          },
+          "name": "l2_dashboard",
+          "settled": true,
+          "physicalConnections": [
+            {
+              "timestamp": 1796180089.1929283,
+              "ms": 23.76,
+              "success": true
+            },
+            {
+              "timestamp": 1796180089.8097463,
+              "ms": 45.42,
+              "success": true
+            },
+            {
+              "timestamp": 1796180089.8150716,
+              "ms": 49.96,
+              "success": true
+            },
+            {
+              "timestamp": 1796180089.8285575,
+              "ms": 63.104,
+              "success": true
+            }
+          ]
+        },
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5026,
+          "marks": [
+            {
+              "name": "body",
+              "ms": 36,
+              "text": "데이터 로딩 중..."
+            },
+            {
+              "name": "body",
+              "ms": 144,
+              "text": "검증 데이터를 불러오는 중..."
+            },
+            {
+              "name": "body",
+              "ms": 185,
+              "text": "Fixture\n2건 검사 | 1건 오류\nFixture\n1건\n총 2건 중 필수값 NULL 레코드\nsku: 1"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 104,
+              "status": 200,
+              "end": 150
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 136,
+              "status": 200,
+              "end": 196
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 137,
+              "status": 200,
+              "end": 177,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_issues": 1,
+                  "null_issues": 1,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "CRITICAL"
+                },
+                "types": [
+                  {
+                    "type": "null",
+                    "status": "CRITICAL",
+                    "tables": [
+                      {
+                        "table": "fixture",
+                        "status": "CRITICAL",
+                        "total_records": 2,
+                        "total_issues": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 185,
+              "status": 200,
+              "end": 218,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_issues": 0,
+                  "null_issues": 0,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "ERROR"
+                },
+                "types": []
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "format_validation",
+              "retailer": null,
+              "start": 219,
+              "status": 200,
+              "end": 254
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "anomaly_validation",
+              "retailer": null,
+              "start": 254,
+              "status": 200,
+              "end": 311
+            }
+          ],
+          "display": {
+            "body": "Fixture\n2건 검사 | 1건 오류\nFixture\n1건\n총 2건 중 필수값 NULL 레코드\nsku: 1"
+          },
+          "name": "l2_null_fixture",
+          "settled": true,
+          "physicalConnections": []
+        },
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5032,
+          "marks": [
+            {
+              "name": "total",
+              "ms": 86,
+              "text": "-"
+            },
+            {
+              "name": "passed",
+              "ms": 86,
+              "text": "-"
+            },
+            {
+              "name": "failed",
+              "ms": 86,
+              "text": "-"
+            },
+            {
+              "name": "rate",
+              "ms": 86,
+              "text": "-"
+            },
+            {
+              "name": "missing",
+              "ms": 86,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교) ▶\n-\n누락 케이스\n-\n문제 필드\n-\nTV REF LDY SEM TV\nTV_Amazon -\n누락분 보기 3일치 보기\nTV_Bestbuy -\n누락분 보기 3일치 보기\nTV_Walmart -\n누락분 보기 3일치 보기"
+            },
+            {
+              "name": "body",
+              "ms": 86,
+              "text": "데이터를 불러오는 중..."
+            },
+            {
+              "name": "missing",
+              "ms": 128,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n-\n누락 케이스\n-\n문제 필드\n-"
+            },
+            {
+              "name": "total",
+              "ms": 178,
+              "text": "0"
+            },
+            {
+              "name": "passed",
+              "ms": 178,
+              "text": "0"
+            },
+            {
+              "name": "failed",
+              "ms": 178,
+              "text": "0"
+            },
+            {
+              "name": "rate",
+              "ms": 178,
+              "text": "0%"
+            },
+            {
+              "name": "body",
+              "ms": 178,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회"
+            },
+            {
+              "name": "missing",
+              "ms": 266,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1\n누락 케이스\n1\n문제 필드\nWARNING"
+            },
+            {
+              "name": "total",
+              "ms": 349,
+              "text": "1"
+            },
+            {
+              "name": "passed",
+              "ms": 349,
+              "text": "1"
+            },
+            {
+              "name": "rate",
+              "ms": 349,
+              "text": "100%"
+            },
+            {
+              "name": "body",
+              "ms": 349,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n1\n검사\n0\n이상치\nOK"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 138,
+              "status": 200,
+              "end": 181
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 167,
+              "status": 200,
+              "end": 221
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Amazon",
+              "start": 168,
+              "status": 200,
+              "end": 199,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 1,
+                  "fields_with_issues": 1,
+                  "status": "WARNING"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/stats/",
+              "section": "cross_field",
+              "retailer": null,
+              "start": 169,
+              "status": 200,
+              "end": 343,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_checked": 1,
+                  "passed": 1,
+                  "failed": 0,
+                  "review_needed": 0,
+                  "pass_rate": 100,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/stats/",
+              "section": "category_spec",
+              "retailer": null,
+              "start": 170,
+              "status": 200,
+              "end": 251
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Bestbuy",
+              "start": 200,
+              "status": 200,
+              "end": 239,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Walmart",
+              "start": 239,
+              "status": 200,
+              "end": 264,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Amazon",
+              "start": 693,
+              "status": 200,
+              "end": 709,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 1,
+                  "fields_with_issues": 1,
+                  "status": "WARNING"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Bestbuy",
+              "start": 710,
+              "status": 200,
+              "end": 725,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Walmart",
+              "start": 726,
+              "status": 200,
+              "end": 742,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            }
+          ],
+          "display": {
+            "total": "1",
+            "passed": "1",
+            "failed": "0",
+            "rate": "100%",
+            "missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1\n누락 케이스\n1\n문제 필드\nWARNING",
+            "body": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n1\n검사\n0\n이상치\nOK"
+          },
+          "name": "l3_dashboard",
+          "settled": true,
+          "physicalConnections": []
+        }
+      ]
+    },
+    {
+      "run": "off2",
+      "pool_size": 0,
+      "records": [
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5096,
+          "marks": [
+            {
+              "name": "total",
+              "ms": 1213,
+              "text": "-"
+            },
+            {
+              "name": "null",
+              "ms": 1213,
+              "text": "-"
+            },
+            {
+              "name": "format",
+              "ms": 1213,
+              "text": "-"
+            },
+            {
+              "name": "duplicate",
+              "ms": 1213,
+              "text": "-"
+            },
+            {
+              "name": "body",
+              "ms": 1213,
+              "text": "데이터 로딩 중..."
+            },
+            {
+              "name": "body",
+              "ms": 1518,
+              "text": "검증 데이터를 불러오는 중..."
+            },
+            {
+              "name": "total",
+              "ms": 1881,
+              "text": "0"
+            },
+            {
+              "name": "null",
+              "ms": 1881,
+              "text": "0"
+            },
+            {
+              "name": "format",
+              "ms": 1881,
+              "text": "0"
+            },
+            {
+              "name": "duplicate",
+              "ms": 1881,
+              "text": "0"
+            },
+            {
+              "name": "body",
+              "ms": 1881,
+              "text": "🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+            },
+            {
+              "name": "body",
+              "ms": 1886,
+              "text": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+            },
+            {
+              "name": "body",
+              "ms": 1901,
+              "text": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 1480,
+              "status": 200,
+              "end": 1521
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 1487,
+              "status": 200,
+              "end": 1848
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 1488,
+              "status": 200,
+              "end": 1883,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_issues": 0,
+                  "null_issues": 0,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "ERROR"
+                },
+                "types": []
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "format_validation",
+              "retailer": null,
+              "start": 1489,
+              "status": 200,
+              "end": 1898
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "anomaly_validation",
+              "retailer": null,
+              "start": 1489,
+              "status": 200,
+              "end": 1865
+            }
+          ],
+          "display": {
+            "total": "0",
+            "null": "0",
+            "format": "0",
+            "duplicate": "0",
+            "body": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+          },
+          "name": "l2_dashboard",
+          "settled": true,
+          "physicalConnections": [
+            {
+              "timestamp": 1796180106.8038375,
+              "ms": 25.441,
+              "success": true
+            },
+            {
+              "timestamp": 1796180106.8427598,
+              "ms": 23.887,
+              "success": true
+            },
+            {
+              "timestamp": 1796180107.3417513,
+              "ms": 50.198,
+              "success": true
+            },
+            {
+              "timestamp": 1796180107.354119,
+              "ms": 44.281,
+              "success": true
+            },
+            {
+              "timestamp": 1796180107.3595023,
+              "ms": 51.894,
+              "success": true
+            },
+            {
+              "timestamp": 1796180107.453621,
+              "ms": 144.557,
+              "success": true
+            },
+            {
+              "timestamp": 1796180107.478598,
+              "ms": 24.294,
+              "success": true
+            },
+            {
+              "timestamp": 1796180107.6388803,
+              "ms": 23.139,
+              "success": true
+            }
+          ]
+        },
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5109,
+          "marks": [
+            {
+              "name": "body",
+              "ms": 34,
+              "text": "데이터 로딩 중..."
+            },
+            {
+              "name": "body",
+              "ms": 122,
+              "text": "검증 데이터를 불러오는 중..."
+            },
+            {
+              "name": "body",
+              "ms": 205,
+              "text": "Fixture\n2건 검사 | 1건 오류\nFixture\n1건\n총 2건 중 필수값 NULL 레코드\nsku: 1"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 87,
+              "status": 200,
+              "end": 125
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 115,
+              "status": 200,
+              "end": 185
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 116,
+              "status": 200,
+              "end": 198,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_issues": 1,
+                  "null_issues": 1,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "CRITICAL"
+                },
+                "types": [
+                  {
+                    "type": "null",
+                    "status": "CRITICAL",
+                    "tables": [
+                      {
+                        "table": "fixture",
+                        "status": "CRITICAL",
+                        "total_records": 2,
+                        "total_issues": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 205,
+              "status": 200,
+              "end": 262,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_issues": 0,
+                  "null_issues": 0,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "ERROR"
+                },
+                "types": []
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "format_validation",
+              "retailer": null,
+              "start": 263,
+              "status": 200,
+              "end": 312
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "anomaly_validation",
+              "retailer": null,
+              "start": 312,
+              "status": 200,
+              "end": 427
+            }
+          ],
+          "display": {
+            "body": "Fixture\n2건 검사 | 1건 오류\nFixture\n1건\n총 2건 중 필수값 NULL 레코드\nsku: 1"
+          },
+          "name": "l2_null_fixture",
+          "settled": true,
+          "physicalConnections": [
+            {
+              "timestamp": 1796180111.077293,
+              "ms": 34.299,
+              "success": true
+            },
+            {
+              "timestamp": 1796180111.0823143,
+              "ms": 36.478,
+              "success": true
+            },
+            {
+              "timestamp": 1796180111.1576436,
+              "ms": 26.684,
+              "success": true
+            },
+            {
+              "timestamp": 1796180111.2114701,
+              "ms": 23.496,
+              "success": true
+            },
+            {
+              "timestamp": 1796180111.2606711,
+              "ms": 24.594,
+              "success": true
+            },
+            {
+              "timestamp": 1796180111.2883027,
+              "ms": 27.405,
+              "success": true
+            },
+            {
+              "timestamp": 1796180111.3220172,
+              "ms": 21.608,
+              "success": true
+            }
+          ]
+        },
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5120,
+          "marks": [
+            {
+              "name": "total",
+              "ms": 320,
+              "text": "-"
+            },
+            {
+              "name": "passed",
+              "ms": 320,
+              "text": "-"
+            },
+            {
+              "name": "failed",
+              "ms": 321,
+              "text": "-"
+            },
+            {
+              "name": "rate",
+              "ms": 321,
+              "text": "-"
+            },
+            {
+              "name": "missing",
+              "ms": 321,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교) ▶\n-\n누락 케이스\n-\n문제 필드\n-\nTV REF LDY SEM TV\nTV_Amazon -\n누락분 보기 3일치 보기\nTV_Bestbuy -\n누락분 보기 3일치 보기\nTV_Walmart -\n누락분 보기 3일치 보기"
+            },
+            {
+              "name": "body",
+              "ms": 321,
+              "text": "데이터를 불러오는 중..."
+            },
+            {
+              "name": "missing",
+              "ms": 373,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n-\n누락 케이스\n-\n문제 필드\n-"
+            },
+            {
+              "name": "total",
+              "ms": 411,
+              "text": "0"
+            },
+            {
+              "name": "passed",
+              "ms": 411,
+              "text": "0"
+            },
+            {
+              "name": "failed",
+              "ms": 411,
+              "text": "0"
+            },
+            {
+              "name": "rate",
+              "ms": 411,
+              "text": "0%"
+            },
+            {
+              "name": "body",
+              "ms": 411,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회"
+            },
+            {
+              "name": "missing",
+              "ms": 568,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1\n누락 케이스\n1\n문제 필드\nWARNING"
+            },
+            {
+              "name": "total",
+              "ms": 713,
+              "text": "1"
+            },
+            {
+              "name": "passed",
+              "ms": 713,
+              "text": "1"
+            },
+            {
+              "name": "rate",
+              "ms": 713,
+              "text": "100%"
+            },
+            {
+              "name": "body",
+              "ms": 713,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n1\n검사\n0\n이상치\nOK"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 375,
+              "status": 200,
+              "end": 417
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 398,
+              "status": 200,
+              "end": 489
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Amazon",
+              "start": 401,
+              "status": 200,
+              "end": 469,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 1,
+                  "fields_with_issues": 1,
+                  "status": "WARNING"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/stats/",
+              "section": "cross_field",
+              "retailer": null,
+              "start": 402,
+              "status": 200,
+              "end": 707,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_checked": 1,
+                  "passed": 1,
+                  "failed": 0,
+                  "review_needed": 0,
+                  "pass_rate": 100,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/stats/",
+              "section": "category_spec",
+              "retailer": null,
+              "start": 403,
+              "status": 200,
+              "end": 540
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Bestbuy",
+              "start": 469,
+              "status": 200,
+              "end": 517,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Walmart",
+              "start": 517,
+              "status": 200,
+              "end": 566,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Amazon",
+              "start": 913,
+              "status": 200,
+              "end": 966,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 1,
+                  "fields_with_issues": 1,
+                  "status": "WARNING"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Bestbuy",
+              "start": 967,
+              "status": 200,
+              "end": 1018,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Walmart",
+              "start": 1019,
+              "status": 200,
+              "end": 1063,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            }
+          ],
+          "display": {
+            "total": "1",
+            "passed": "1",
+            "failed": "0",
+            "rate": "100%",
+            "missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1\n누락 케이스\n1\n문제 필드\nWARNING",
+            "body": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n1\n검사\n0\n이상치\nOK"
+          },
+          "name": "l3_dashboard",
+          "settled": true,
+          "physicalConnections": [
+            {
+              "timestamp": 1796180116.204907,
+              "ms": 123.527,
+              "success": true
+            },
+            {
+              "timestamp": 1796180116.2323515,
+              "ms": 22.251,
+              "success": true
+            },
+            {
+              "timestamp": 1796180116.2574425,
+              "ms": 20.914,
+              "success": true
+            },
+            {
+              "timestamp": 1796180116.2830412,
+              "ms": 22.399,
+              "success": true
+            },
+            {
+              "timestamp": 1796180116.309469,
+              "ms": 22.731,
+              "success": true
+            },
+            {
+              "timestamp": 1796180116.3430772,
+              "ms": 29.968,
+              "success": true
+            },
+            {
+              "timestamp": 1796180116.5135272,
+              "ms": 37.775,
+              "success": true
+            },
+            {
+              "timestamp": 1796180116.5135272,
+              "ms": 39.562,
+              "success": true
+            },
+            {
+              "timestamp": 1796180116.5254972,
+              "ms": 51.606,
+              "success": true
+            },
+            {
+              "timestamp": 1796180116.5589242,
+              "ms": 26.849,
+              "success": true
+            },
+            {
+              "timestamp": 1796180116.576092,
+              "ms": 26.658,
+              "success": true
+            },
+            {
+              "timestamp": 1796180116.624841,
+              "ms": 138.259,
+              "success": true
+            },
+            {
+              "timestamp": 1796180116.624841,
+              "ms": 28.557,
+              "success": true
+            },
+            {
+              "timestamp": 1796180116.6543376,
+              "ms": 25.871,
+              "success": true
+            },
+            {
+              "timestamp": 1796180116.686305,
+              "ms": 26.184,
+              "success": true
+            },
+            {
+              "timestamp": 1796180117.0169554,
+              "ms": 21.739,
+              "success": true
+            },
+            {
+              "timestamp": 1796180117.077914,
+              "ms": 31.583,
+              "success": true
+            },
+            {
+              "timestamp": 1796180117.1240005,
+              "ms": 24.711,
+              "success": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "on2",
+      "pool_size": 4,
+      "records": [
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5074,
+          "marks": [
+            {
+              "name": "total",
+              "ms": 1282,
+              "text": "-"
+            },
+            {
+              "name": "null",
+              "ms": 1282,
+              "text": "-"
+            },
+            {
+              "name": "format",
+              "ms": 1282,
+              "text": "-"
+            },
+            {
+              "name": "duplicate",
+              "ms": 1282,
+              "text": "-"
+            },
+            {
+              "name": "body",
+              "ms": 1282,
+              "text": "데이터 로딩 중..."
+            },
+            {
+              "name": "body",
+              "ms": 1611,
+              "text": "검증 데이터를 불러오는 중..."
+            },
+            {
+              "name": "total",
+              "ms": 1923,
+              "text": "0"
+            },
+            {
+              "name": "null",
+              "ms": 1923,
+              "text": "0"
+            },
+            {
+              "name": "format",
+              "ms": 1923,
+              "text": "0"
+            },
+            {
+              "name": "duplicate",
+              "ms": 1923,
+              "text": "0"
+            },
+            {
+              "name": "body",
+              "ms": 1923,
+              "text": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶"
+            },
+            {
+              "name": "body",
+              "ms": 1997,
+              "text": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+            },
+            {
+              "name": "body",
+              "ms": 2009,
+              "text": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 1568,
+              "status": 200,
+              "end": 1614
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 1580,
+              "status": 200,
+              "end": 1942
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 1582,
+              "status": 200,
+              "end": 1905,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_issues": 0,
+                  "null_issues": 0,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "ERROR"
+                },
+                "types": []
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "format_validation",
+              "retailer": null,
+              "start": 1582,
+              "status": 200,
+              "end": 2006
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "anomaly_validation",
+              "retailer": null,
+              "start": 1582,
+              "status": 200,
+              "end": 1994
+            }
+          ],
+          "display": {
+            "total": "0",
+            "null": "0",
+            "format": "0",
+            "duplicate": "0",
+            "body": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+          },
+          "name": "l2_dashboard",
+          "settled": true,
+          "physicalConnections": [
+            {
+              "timestamp": 1796180124.9259634,
+              "ms": 25.817,
+              "success": true
+            },
+            {
+              "timestamp": 1796180125.4920568,
+              "ms": 43.276,
+              "success": true
+            },
+            {
+              "timestamp": 1796180125.5003064,
+              "ms": 50.921,
+              "success": true
+            },
+            {
+              "timestamp": 1796180125.5095406,
+              "ms": 62.849,
+              "success": true
+            }
+          ]
+        },
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5113,
+          "marks": [
+            {
+              "name": "body",
+              "ms": 31,
+              "text": "데이터 로딩 중..."
+            },
+            {
+              "name": "body",
+              "ms": 137,
+              "text": "검증 데이터를 불러오는 중..."
+            },
+            {
+              "name": "body",
+              "ms": 208,
+              "text": "Fixture\n2건 검사 | 1건 오류\nFixture\n1건\n총 2건 중 필수값 NULL 레코드\nsku: 1"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 96,
+              "status": 200,
+              "end": 125
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 130,
+              "status": 200,
+              "end": 218
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 131,
+              "status": 200,
+              "end": 200,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_issues": 1,
+                  "null_issues": 1,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "CRITICAL"
+                },
+                "types": [
+                  {
+                    "type": "null",
+                    "status": "CRITICAL",
+                    "tables": [
+                      {
+                        "table": "fixture",
+                        "status": "CRITICAL",
+                        "total_records": 2,
+                        "total_issues": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 142,
+              "status": 200,
+              "end": 173
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 209,
+              "status": 200,
+              "end": 234,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_issues": 0,
+                  "null_issues": 0,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "ERROR"
+                },
+                "types": []
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "format_validation",
+              "retailer": null,
+              "start": 235,
+              "status": 200,
+              "end": 261
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "anomaly_validation",
+              "retailer": null,
+              "start": 262,
+              "status": 200,
+              "end": 293
+            }
+          ],
+          "display": {
+            "body": "Fixture\n2건 검사 | 1건 오류\nFixture\n1건\n총 2건 중 필수값 NULL 레코드\nsku: 1"
+          },
+          "name": "l2_null_fixture",
+          "settled": true,
+          "physicalConnections": []
+        },
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5086,
+          "marks": [
+            {
+              "name": "total",
+              "ms": 93,
+              "text": "-"
+            },
+            {
+              "name": "passed",
+              "ms": 93,
+              "text": "-"
+            },
+            {
+              "name": "failed",
+              "ms": 93,
+              "text": "-"
+            },
+            {
+              "name": "rate",
+              "ms": 93,
+              "text": "-"
+            },
+            {
+              "name": "missing",
+              "ms": 93,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교) ▶\n-\n누락 케이스\n-\n문제 필드\n-\nTV REF LDY SEM TV\nTV_Amazon -\n누락분 보기 3일치 보기\nTV_Bestbuy -\n누락분 보기 3일치 보기\nTV_Walmart -\n누락분 보기 3일치 보기"
+            },
+            {
+              "name": "body",
+              "ms": 93,
+              "text": "데이터를 불러오는 중..."
+            },
+            {
+              "name": "missing",
+              "ms": 160,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n-\n누락 케이스\n-\n문제 필드\n-"
+            },
+            {
+              "name": "total",
+              "ms": 216,
+              "text": "0"
+            },
+            {
+              "name": "passed",
+              "ms": 216,
+              "text": "0"
+            },
+            {
+              "name": "failed",
+              "ms": 216,
+              "text": "0"
+            },
+            {
+              "name": "rate",
+              "ms": 216,
+              "text": "0%"
+            },
+            {
+              "name": "body",
+              "ms": 216,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회"
+            },
+            {
+              "name": "missing",
+              "ms": 307,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1\n누락 케이스\n1\n문제 필드\nWARNING"
+            },
+            {
+              "name": "total",
+              "ms": 376,
+              "text": "1"
+            },
+            {
+              "name": "passed",
+              "ms": 376,
+              "text": "1"
+            },
+            {
+              "name": "rate",
+              "ms": 376,
+              "text": "100%"
+            },
+            {
+              "name": "body",
+              "ms": 376,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n1\n검사\n0\n이상치\nOK"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 174,
+              "status": 200,
+              "end": 220
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 205,
+              "status": 200,
+              "end": 248
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Amazon",
+              "start": 206,
+              "status": 200,
+              "end": 238,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 1,
+                  "fields_with_issues": 1,
+                  "status": "WARNING"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/stats/",
+              "section": "cross_field",
+              "retailer": null,
+              "start": 208,
+              "status": 200,
+              "end": 370,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_checked": 1,
+                  "passed": 1,
+                  "failed": 0,
+                  "review_needed": 0,
+                  "pass_rate": 100,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/stats/",
+              "section": "category_spec",
+              "retailer": null,
+              "start": 208,
+              "status": 200,
+              "end": 293
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Bestbuy",
+              "start": 239,
+              "status": 200,
+              "end": 273,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Walmart",
+              "start": 274,
+              "status": 200,
+              "end": 305,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Amazon",
+              "start": 727,
+              "status": 200,
+              "end": 755,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 1,
+                  "fields_with_issues": 1,
+                  "status": "WARNING"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Bestbuy",
+              "start": 756,
+              "status": 200,
+              "end": 771,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Walmart",
+              "start": 772,
+              "status": 200,
+              "end": 787,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            }
+          ],
+          "display": {
+            "total": "1",
+            "passed": "1",
+            "failed": "0",
+            "rate": "100%",
+            "missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1\n누락 케이스\n1\n문제 필드\nWARNING",
+            "body": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n1\n검사\n0\n이상치\nOK"
+          },
+          "name": "l3_dashboard",
+          "settled": true,
+          "physicalConnections": []
+        }
+      ]
+    },
+    {
+      "run": "off3",
+      "pool_size": 0,
+      "records": [
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5023,
+          "marks": [
+            {
+              "name": "total",
+              "ms": 1689,
+              "text": "-"
+            },
+            {
+              "name": "null",
+              "ms": 1689,
+              "text": "-"
+            },
+            {
+              "name": "format",
+              "ms": 1689,
+              "text": "-"
+            },
+            {
+              "name": "duplicate",
+              "ms": 1689,
+              "text": "-"
+            },
+            {
+              "name": "body",
+              "ms": 1689,
+              "text": "데이터 로딩 중..."
+            },
+            {
+              "name": "body",
+              "ms": 2049,
+              "text": "검증 데이터를 불러오는 중..."
+            },
+            {
+              "name": "total",
+              "ms": 2393,
+              "text": "0"
+            },
+            {
+              "name": "null",
+              "ms": 2393,
+              "text": "0"
+            },
+            {
+              "name": "format",
+              "ms": 2393,
+              "text": "0"
+            },
+            {
+              "name": "duplicate",
+              "ms": 2393,
+              "text": "0"
+            },
+            {
+              "name": "body",
+              "ms": 2393,
+              "text": "📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶"
+            },
+            {
+              "name": "body",
+              "ms": 2409,
+              "text": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶"
+            },
+            {
+              "name": "body",
+              "ms": 2421,
+              "text": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 2004,
+              "status": 200,
+              "end": 2053
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 2021,
+              "status": 200,
+              "end": 2357
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 2022,
+              "status": 200,
+              "end": 2407,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_issues": 0,
+                  "null_issues": 0,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "ERROR"
+                },
+                "types": []
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "format_validation",
+              "retailer": null,
+              "start": 2023,
+              "status": 200,
+              "end": 2374
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "anomaly_validation",
+              "retailer": null,
+              "start": 2024,
+              "status": 200,
+              "end": 2418
+            }
+          ],
+          "display": {
+            "total": "0",
+            "null": "0",
+            "format": "0",
+            "duplicate": "0",
+            "body": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+          },
+          "name": "l2_dashboard",
+          "settled": true,
+          "physicalConnections": [
+            {
+              "timestamp": 1796180142.82382,
+              "ms": 28.785,
+              "success": true
+            },
+            {
+              "timestamp": 1796180142.8567197,
+              "ms": 23.856,
+              "success": true
+            },
+            {
+              "timestamp": 1796180143.4300516,
+              "ms": 41.698,
+              "success": true
+            },
+            {
+              "timestamp": 1796180143.4300516,
+              "ms": 38.406,
+              "success": true
+            },
+            {
+              "timestamp": 1796180143.4441063,
+              "ms": 46.287,
+              "success": true
+            },
+            {
+              "timestamp": 1796180143.4500942,
+              "ms": 51.402,
+              "success": true
+            },
+            {
+              "timestamp": 1796180143.4670143,
+              "ms": 32.994,
+              "success": true
+            },
+            {
+              "timestamp": 1796180143.6898546,
+              "ms": 25.231,
+              "success": true
+            }
+          ]
+        },
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5028,
+          "marks": [
+            {
+              "name": "body",
+              "ms": 82,
+              "text": "데이터 로딩 중..."
+            },
+            {
+              "name": "body",
+              "ms": 179,
+              "text": "검증 데이터를 불러오는 중..."
+            },
+            {
+              "name": "body",
+              "ms": 263,
+              "text": "Fixture\n2건 검사 | 1건 오류\nFixture\n1건\n총 2건 중 필수값 NULL 레코드\nsku: 1"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 141,
+              "status": 200,
+              "end": 184
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 173,
+              "status": 200,
+              "end": 233
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 173,
+              "status": 200,
+              "end": 254,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_issues": 1,
+                  "null_issues": 1,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "CRITICAL"
+                },
+                "types": [
+                  {
+                    "type": "null",
+                    "status": "CRITICAL",
+                    "tables": [
+                      {
+                        "table": "fixture",
+                        "status": "CRITICAL",
+                        "total_records": 2,
+                        "total_issues": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 263,
+              "status": 200,
+              "end": 318,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_issues": 0,
+                  "null_issues": 0,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "ERROR"
+                },
+                "types": []
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "format_validation",
+              "retailer": null,
+              "start": 319,
+              "status": 200,
+              "end": 365
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "anomaly_validation",
+              "retailer": null,
+              "start": 365,
+              "status": 200,
+              "end": 471
+            }
+          ],
+          "display": {
+            "body": "Fixture\n2건 검사 | 1건 오류\nFixture\n1건\n총 2건 중 필수값 NULL 레코드\nsku: 1"
+          },
+          "name": "l2_null_fixture",
+          "settled": true,
+          "physicalConnections": [
+            {
+              "timestamp": 1796180146.6244812,
+              "ms": 35.727,
+              "success": true
+            },
+            {
+              "timestamp": 1796180146.6244812,
+              "ms": 36.134,
+              "success": true
+            },
+            {
+              "timestamp": 1796180146.7065892,
+              "ms": 26.943,
+              "success": true
+            },
+            {
+              "timestamp": 1796180146.7607734,
+              "ms": 24.025,
+              "success": true
+            },
+            {
+              "timestamp": 1796180146.8068855,
+              "ms": 25.535,
+              "success": true
+            },
+            {
+              "timestamp": 1796180146.8252678,
+              "ms": 20.689,
+              "success": true
+            },
+            {
+              "timestamp": 1796180146.856574,
+              "ms": 24.515,
+              "success": true
+            }
+          ]
+        },
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5006,
+          "marks": [
+            {
+              "name": "total",
+              "ms": 232,
+              "text": "-"
+            },
+            {
+              "name": "passed",
+              "ms": 232,
+              "text": "-"
+            },
+            {
+              "name": "failed",
+              "ms": 232,
+              "text": "-"
+            },
+            {
+              "name": "rate",
+              "ms": 232,
+              "text": "-"
+            },
+            {
+              "name": "missing",
+              "ms": 233,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교) ▶\n-\n누락 케이스\n-\n문제 필드\n-\nTV REF LDY SEM TV\nTV_Amazon -\n누락분 보기 3일치 보기\nTV_Bestbuy -\n누락분 보기 3일치 보기\nTV_Walmart -\n누락분 보기 3일치 보기"
+            },
+            {
+              "name": "body",
+              "ms": 233,
+              "text": "데이터를 불러오는 중..."
+            },
+            {
+              "name": "missing",
+              "ms": 288,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n-\n누락 케이스\n-\n문제 필드\n-"
+            },
+            {
+              "name": "total",
+              "ms": 329,
+              "text": "0"
+            },
+            {
+              "name": "passed",
+              "ms": 329,
+              "text": "0"
+            },
+            {
+              "name": "failed",
+              "ms": 329,
+              "text": "0"
+            },
+            {
+              "name": "rate",
+              "ms": 329,
+              "text": "0%"
+            },
+            {
+              "name": "body",
+              "ms": 329,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회"
+            },
+            {
+              "name": "total",
+              "ms": 583,
+              "text": "1"
+            },
+            {
+              "name": "passed",
+              "ms": 583,
+              "text": "1"
+            },
+            {
+              "name": "rate",
+              "ms": 583,
+              "text": "100%"
+            },
+            {
+              "name": "body",
+              "ms": 583,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n1\n검사\n0\n이상치\nOK"
+            },
+            {
+              "name": "missing",
+              "ms": 654,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1\n누락 케이스\n1\n문제 필드\nWARNING"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 293,
+              "status": 200,
+              "end": 334
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 317,
+              "status": 200,
+              "end": 399
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Amazon",
+              "start": 319,
+              "status": 200,
+              "end": 412,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 1,
+                  "fields_with_issues": 1,
+                  "status": "WARNING"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/stats/",
+              "section": "cross_field",
+              "retailer": null,
+              "start": 321,
+              "status": 200,
+              "end": 575,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_checked": 1,
+                  "passed": 1,
+                  "failed": 0,
+                  "review_needed": 0,
+                  "pass_rate": 100,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/stats/",
+              "section": "category_spec",
+              "retailer": null,
+              "start": 321,
+              "status": 200,
+              "end": 444
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Bestbuy",
+              "start": 413,
+              "status": 200,
+              "end": 461,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Walmart",
+              "start": 462,
+              "status": 200,
+              "end": 652,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Amazon",
+              "start": 835,
+              "status": 200,
+              "end": 884,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 1,
+                  "fields_with_issues": 1,
+                  "status": "WARNING"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Bestbuy",
+              "start": 885,
+              "status": 200,
+              "end": 928,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Walmart",
+              "start": 928,
+              "status": 200,
+              "end": 972,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            }
+          ],
+          "display": {
+            "total": "1",
+            "passed": "1",
+            "failed": "0",
+            "rate": "100%",
+            "missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1\n누락 케이스\n1\n문제 필드\nWARNING",
+            "body": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n1\n검사\n0\n이상치\nOK"
+          },
+          "name": "l3_dashboard",
+          "settled": true,
+          "physicalConnections": [
+            {
+              "timestamp": 1796180151.4894545,
+              "ms": 23.887,
+              "success": true
+            },
+            {
+              "timestamp": 1796180151.5229404,
+              "ms": 23.398,
+              "success": true
+            },
+            {
+              "timestamp": 1796180151.5516107,
+              "ms": 21.859,
+              "success": true
+            },
+            {
+              "timestamp": 1796180151.579029,
+              "ms": 22.293,
+              "success": true
+            },
+            {
+              "timestamp": 1796180151.6078663,
+              "ms": 25.791,
+              "success": true
+            },
+            {
+              "timestamp": 1796180151.6496081,
+              "ms": 37.033,
+              "success": true
+            },
+            {
+              "timestamp": 1796180151.8284545,
+              "ms": 37.287,
+              "success": true
+            },
+            {
+              "timestamp": 1796180151.8284545,
+              "ms": 40.44,
+              "success": true
+            },
+            {
+              "timestamp": 1796180151.843648,
+              "ms": 42.929,
+              "success": true
+            },
+            {
+              "timestamp": 1796180151.8508794,
+              "ms": 50.51,
+              "success": true
+            },
+            {
+              "timestamp": 1796180151.8772645,
+              "ms": 29.364,
+              "success": true
+            },
+            {
+              "timestamp": 1796180151.8813965,
+              "ms": 30.425,
+              "success": true
+            },
+            {
+              "timestamp": 1796180151.9121833,
+              "ms": 27.775,
+              "success": true
+            },
+            {
+              "timestamp": 1796180151.920557,
+              "ms": 26.645,
+              "success": true
+            },
+            {
+              "timestamp": 1796180152.0589788,
+              "ms": 136.103,
+              "success": true
+            },
+            {
+              "timestamp": 1796180152.3309894,
+              "ms": 26.725,
+              "success": true
+            },
+            {
+              "timestamp": 1796180152.3814507,
+              "ms": 24.901,
+              "success": true
+            },
+            {
+              "timestamp": 1796180152.4229078,
+              "ms": 26.118,
+              "success": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "on3",
+      "pool_size": 4,
+      "records": [
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5007,
+          "marks": [
+            {
+              "name": "total",
+              "ms": 1351,
+              "text": "-"
+            },
+            {
+              "name": "null",
+              "ms": 1351,
+              "text": "-"
+            },
+            {
+              "name": "format",
+              "ms": 1351,
+              "text": "-"
+            },
+            {
+              "name": "duplicate",
+              "ms": 1351,
+              "text": "-"
+            },
+            {
+              "name": "body",
+              "ms": 1351,
+              "text": "데이터 로딩 중..."
+            },
+            {
+              "name": "body",
+              "ms": 1669,
+              "text": "검증 데이터를 불러오는 중..."
+            },
+            {
+              "name": "total",
+              "ms": 2010,
+              "text": "0"
+            },
+            {
+              "name": "null",
+              "ms": 2010,
+              "text": "0"
+            },
+            {
+              "name": "format",
+              "ms": 2010,
+              "text": "0"
+            },
+            {
+              "name": "duplicate",
+              "ms": 2010,
+              "text": "0"
+            },
+            {
+              "name": "body",
+              "ms": 2010,
+              "text": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶"
+            },
+            {
+              "name": "body",
+              "ms": 2013,
+              "text": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶"
+            },
+            {
+              "name": "body",
+              "ms": 2028,
+              "text": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 1619,
+              "status": 200,
+              "end": 1673
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 1639,
+              "status": 200,
+              "end": 1960
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 1640,
+              "status": 200,
+              "end": 1994,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_issues": 0,
+                  "null_issues": 0,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "ERROR"
+                },
+                "types": []
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "format_validation",
+              "retailer": null,
+              "start": 1641,
+              "status": 200,
+              "end": 2011
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "anomaly_validation",
+              "retailer": null,
+              "start": 1641,
+              "status": 200,
+              "end": 2025
+            }
+          ],
+          "display": {
+            "total": "0",
+            "null": "0",
+            "format": "0",
+            "duplicate": "0",
+            "body": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+          },
+          "name": "l2_dashboard",
+          "settled": true,
+          "physicalConnections": [
+            {
+              "timestamp": 1796180160.2268732,
+              "ms": 31,
+              "success": true
+            },
+            {
+              "timestamp": 1796180160.7580125,
+              "ms": 40.028,
+              "success": true
+            },
+            {
+              "timestamp": 1796180160.7580125,
+              "ms": 39.613,
+              "success": true
+            },
+            {
+              "timestamp": 1796180160.7715266,
+              "ms": 44.199,
+              "success": true
+            }
+          ]
+        },
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5010,
+          "marks": [
+            {
+              "name": "body",
+              "ms": 50,
+              "text": "데이터 로딩 중..."
+            },
+            {
+              "name": "body",
+              "ms": 143,
+              "text": "검증 데이터를 불러오는 중..."
+            },
+            {
+              "name": "body",
+              "ms": 178,
+              "text": "Fixture\n2건 검사 | 1건 오류\nFixture\n1건\n총 2건 중 필수값 NULL 레코드\nsku: 1"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 108,
+              "status": 200,
+              "end": 148
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 137,
+              "status": 200,
+              "end": 184
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 138,
+              "status": 200,
+              "end": 171,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_issues": 1,
+                  "null_issues": 1,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "CRITICAL"
+                },
+                "types": [
+                  {
+                    "type": "null",
+                    "status": "CRITICAL",
+                    "tables": [
+                      {
+                        "table": "fixture",
+                        "status": "CRITICAL",
+                        "total_records": 2,
+                        "total_issues": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "null_validation",
+              "retailer": null,
+              "start": 179,
+              "status": 200,
+              "end": 210,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_issues": 0,
+                  "null_issues": 0,
+                  "format_issues": 0,
+                  "duplicate_issues": 0,
+                  "overall_status": "ERROR"
+                },
+                "types": []
+              }
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "format_validation",
+              "retailer": null,
+              "start": 210,
+              "status": 200,
+              "end": 235
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "section": "anomaly_validation",
+              "retailer": null,
+              "start": 235,
+              "status": 200,
+              "end": 264
+            }
+          ],
+          "display": {
+            "body": "Fixture\n2건 검사 | 1건 오류\nFixture\n1건\n총 2건 중 필수값 NULL 레코드\nsku: 1"
+          },
+          "name": "l2_null_fixture",
+          "settled": true,
+          "physicalConnections": []
+        },
+        {
+          "date": "2026-12-02",
+          "elapsedMs": 5084,
+          "marks": [
+            {
+              "name": "total",
+              "ms": 68,
+              "text": "-"
+            },
+            {
+              "name": "passed",
+              "ms": 69,
+              "text": "-"
+            },
+            {
+              "name": "failed",
+              "ms": 69,
+              "text": "-"
+            },
+            {
+              "name": "rate",
+              "ms": 69,
+              "text": "-"
+            },
+            {
+              "name": "missing",
+              "ms": 69,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교) ▶\n-\n누락 케이스\n-\n문제 필드\n-\nTV REF LDY SEM TV\nTV_Amazon -\n누락분 보기 3일치 보기\nTV_Bestbuy -\n누락분 보기 3일치 보기\nTV_Walmart -\n누락분 보기 3일치 보기"
+            },
+            {
+              "name": "body",
+              "ms": 69,
+              "text": "데이터를 불러오는 중..."
+            },
+            {
+              "name": "missing",
+              "ms": 123,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n-\n누락 케이스\n-\n문제 필드\n-"
+            },
+            {
+              "name": "total",
+              "ms": 158,
+              "text": "0"
+            },
+            {
+              "name": "passed",
+              "ms": 158,
+              "text": "0"
+            },
+            {
+              "name": "failed",
+              "ms": 158,
+              "text": "0"
+            },
+            {
+              "name": "rate",
+              "ms": 158,
+              "text": "0%"
+            },
+            {
+              "name": "body",
+              "ms": 158,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회"
+            },
+            {
+              "name": "missing",
+              "ms": 252,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1\n누락 케이스\n1\n문제 필드\nWARNING"
+            },
+            {
+              "name": "total",
+              "ms": 320,
+              "text": "1"
+            },
+            {
+              "name": "passed",
+              "ms": 320,
+              "text": "1"
+            },
+            {
+              "name": "rate",
+              "ms": 320,
+              "text": "100%"
+            },
+            {
+              "name": "body",
+              "ms": 320,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n1\n검사\n0\n이상치\nOK"
+            }
+          ],
+          "fetches": [
+            {
+              "path": "/accounts/session-status/",
+              "section": null,
+              "retailer": null,
+              "start": 125,
+              "status": 200,
+              "end": 163
+            },
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "section": null,
+              "retailer": null,
+              "start": 144,
+              "status": 200,
+              "end": 202
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Amazon",
+              "start": 145,
+              "status": 200,
+              "end": 185,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 1,
+                  "fields_with_issues": 1,
+                  "status": "WARNING"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/stats/",
+              "section": "cross_field",
+              "retailer": null,
+              "start": 147,
+              "status": 200,
+              "end": 313,
+              "parsing": false,
+              "payload": {
+                "error": "처리 중 오류가 발생했습니다.",
+                "success": null,
+                "summary": {
+                  "total_checked": 1,
+                  "passed": 1,
+                  "failed": 0,
+                  "review_needed": 0,
+                  "pass_rate": 100,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/stats/",
+              "section": "category_spec",
+              "retailer": null,
+              "start": 147,
+              "status": 200,
+              "end": 214
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Bestbuy",
+              "start": 186,
+              "status": 200,
+              "end": 228,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Walmart",
+              "start": 229,
+              "status": 200,
+              "end": 250,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Amazon",
+              "start": 666,
+              "status": 200,
+              "end": 687,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 1,
+                  "fields_with_issues": 1,
+                  "status": "WARNING"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Bestbuy",
+              "start": 687,
+              "status": 200,
+              "end": 706,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            },
+            {
+              "path": "/layer3/api/field-missing/",
+              "section": null,
+              "retailer": "Walmart",
+              "start": 707,
+              "status": 200,
+              "end": 722,
+              "parsing": false,
+              "payload": {
+                "error": null,
+                "success": null,
+                "summary": {
+                  "total_missing_cases": 0,
+                  "fields_with_issues": 0,
+                  "status": "OK"
+                },
+                "types": null
+              }
+            }
+          ],
+          "display": {
+            "total": "1",
+            "passed": "1",
+            "failed": "0",
+            "rate": "100%",
+            "missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1\n누락 케이스\n1\n문제 필드\nWARNING",
+            "body": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n1\n검사\n0\n이상치\nOK"
+          },
+          "name": "l3_dashboard",
+          "settled": true,
+          "physicalConnections": []
+        }
+      ]
+    }
+  ]
+}

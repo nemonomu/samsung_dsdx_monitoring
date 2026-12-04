@@ -1,0 +1,3929 @@
+{
+  "mode": "local L1 Django view, production PostgreSQL read-only; local SQLite/cache; no browser",
+  "date": "2026-12-02",
+  "seed": "history.sqlite3",
+  "records": [
+    {
+      "scope": "daily",
+      "visit": "first",
+      "path": "/dx/layer1/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "dashboard_scope": "daily"
+      },
+      "status": 200,
+      "request_ms": 14862.283,
+      "bytes": 66062,
+      "query_count": 159,
+      "sql_ms": 29170.036,
+      "top20": [
+        [
+          4841.983,
+          "13294dcb38882d55",
+          "apps/dx/dx_layer1/common/retail_batches.py:120"
+        ],
+        [
+          2958.05,
+          "0c4047904214d25f",
+          "apps/dx/dx_layer1/dashboard/country_revisions.py:60"
+        ],
+        [
+          1550.547,
+          "ab2b8690de81bdc1",
+          "apps/dx/dx_layer1/retail/retail_repositories.py:67"
+        ],
+        [
+          1040.676,
+          "c3b90eea4341d56a",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:106"
+        ],
+        [
+          952.269,
+          "3a4abbd9a437fe33",
+          "apps/dx/dx_layer1/dashboard/country_revisions.py:60"
+        ],
+        [
+          899.377,
+          "3e73adf4835b8756",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:106"
+        ],
+        [
+          796.585,
+          "17277b12e0b1dc01",
+          "apps/dx/dx_layer1/retail/retail_repositories.py:220"
+        ],
+        [
+          713.368,
+          "0d2749bfbbe7de05",
+          "apps/dx/dx_layer1/common/retail_batches.py:120"
+        ],
+        [
+          581.656,
+          "a195e66e985af73d",
+          "apps/dx/dx_layer1/common/retail_batches.py:120"
+        ],
+        [
+          535.576,
+          "eee7a3c98b0138e7",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          477.111,
+          "00ef57f32c3cb7b6",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:106"
+        ],
+        [
+          469.454,
+          "54eb8ab570d629b3",
+          "apps/dx/dx_layer1/seda_retail/seda_retail_repositories.py:76"
+        ],
+        [
+          464.735,
+          "86b84241321adaf5",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          461.487,
+          "2d4c28adea48eea3",
+          "apps/dx/dx_layer1/seda_retail/seda_retail_repositories.py:76"
+        ],
+        [
+          445.927,
+          "a5b433ff19120dc0",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          443.558,
+          "a5b433ff19120dc0",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          399.368,
+          "ec5c8380c53856b2",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:64"
+        ],
+        [
+          380.705,
+          "d06780e48b6b8ee6",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:106"
+        ],
+        [
+          343.753,
+          "eee7a3c98b0138e7",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          339.017,
+          "c1809551ef5e9363",
+          "apps/dx/dx_layer1/seda_retail/seda_retail_repositories.py:76"
+        ]
+      ],
+      "response_keys": [
+        "timestamp",
+        "target_date",
+        "today",
+        "layer",
+        "name",
+        "checks",
+        "failed_items",
+        "thresholds",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 9
+    },
+    {
+      "scope": "daily",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer1/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "dashboard_scope": "daily"
+      },
+      "status": 200,
+      "request_ms": 5119.425,
+      "bytes": 66062,
+      "query_count": 80,
+      "sql_ms": 9404.724,
+      "top20": [
+        [
+          947.346,
+          "00ef57f32c3cb7b6",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:106"
+        ],
+        [
+          864.878,
+          "3e73adf4835b8756",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:106"
+        ],
+        [
+          693.481,
+          "c3b90eea4341d56a",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:106"
+        ],
+        [
+          667.445,
+          "a195e66e985af73d",
+          "apps/dx/dx_layer1/common/retail_batches.py:120"
+        ],
+        [
+          607.137,
+          "eee7a3c98b0138e7",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          531.717,
+          "86b84241321adaf5",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          438.481,
+          "a5b433ff19120dc0",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          380.746,
+          "d06780e48b6b8ee6",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:106"
+        ],
+        [
+          345.037,
+          "eee7a3c98b0138e7",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          322.541,
+          "a5b433ff19120dc0",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          268.45,
+          "eee7a3c98b0138e7",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          264.966,
+          "ec5c8380c53856b2",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:64"
+        ],
+        [
+          262.595,
+          "aed547bbdcf69910",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:64"
+        ],
+        [
+          228.502,
+          "69a81849542a65dd",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:28"
+        ],
+        [
+          195.958,
+          "a5b433ff19120dc0",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          190.241,
+          "7efb4c84ff34f9a8",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:64"
+        ],
+        [
+          164.053,
+          "69a81849542a65dd",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:28"
+        ],
+        [
+          161.123,
+          "0b26dff8ee8f18f9",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:28"
+        ],
+        [
+          143.775,
+          "69a81849542a65dd",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:28"
+        ],
+        [
+          143.134,
+          "0b26dff8ee8f18f9",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:28"
+        ]
+      ],
+      "response_keys": [
+        "timestamp",
+        "target_date",
+        "today",
+        "layer",
+        "name",
+        "checks",
+        "failed_items",
+        "thresholds",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 9
+    },
+    {
+      "scope": "daily",
+      "visit": "refresh",
+      "path": "/dx/layer1/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "dashboard_scope": "daily",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 10240.166,
+      "bytes": 66062,
+      "query_count": 157,
+      "sql_ms": 25396.047,
+      "top20": [
+        [
+          3413.984,
+          "13294dcb38882d55",
+          "apps/dx/dx_layer1/common/retail_batches.py:120"
+        ],
+        [
+          1392.673,
+          "0c4047904214d25f",
+          "apps/dx/dx_layer1/dashboard/country_revisions.py:60"
+        ],
+        [
+          1055.235,
+          "ab2b8690de81bdc1",
+          "apps/dx/dx_layer1/retail/retail_repositories.py:67"
+        ],
+        [
+          920.039,
+          "c3b90eea4341d56a",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:106"
+        ],
+        [
+          918.826,
+          "54eb8ab570d629b3",
+          "apps/dx/dx_layer1/seda_retail/seda_retail_repositories.py:76"
+        ],
+        [
+          878.099,
+          "3a4abbd9a437fe33",
+          "apps/dx/dx_layer1/dashboard/country_revisions.py:60"
+        ],
+        [
+          873.599,
+          "17277b12e0b1dc01",
+          "apps/dx/dx_layer1/retail/retail_repositories.py:220"
+        ],
+        [
+          672.763,
+          "3e73adf4835b8756",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:106"
+        ],
+        [
+          653.749,
+          "0d2749bfbbe7de05",
+          "apps/dx/dx_layer1/common/retail_batches.py:120"
+        ],
+        [
+          635.054,
+          "86b84241321adaf5",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          614.672,
+          "a195e66e985af73d",
+          "apps/dx/dx_layer1/common/retail_batches.py:120"
+        ],
+        [
+          592.824,
+          "eee7a3c98b0138e7",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          518.203,
+          "2d4c28adea48eea3",
+          "apps/dx/dx_layer1/seda_retail/seda_retail_repositories.py:76"
+        ],
+        [
+          508.426,
+          "00ef57f32c3cb7b6",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:106"
+        ],
+        [
+          476.543,
+          "c1809551ef5e9363",
+          "apps/dx/dx_layer1/seda_retail/seda_retail_repositories.py:76"
+        ],
+        [
+          422.254,
+          "a5b433ff19120dc0",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          385.036,
+          "a5b433ff19120dc0",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          368.253,
+          "eee7a3c98b0138e7",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ],
+        [
+          357.272,
+          "d06780e48b6b8ee6",
+          "apps/dx/dx_layer1/seg_retail/seg_retail_repositories.py:106"
+        ],
+        [
+          336.12,
+          "eee7a3c98b0138e7",
+          "apps/dx/dx_layer1/sem_retail/sem_retail_repositories.py:97"
+        ]
+      ],
+      "response_keys": [
+        "timestamp",
+        "target_date",
+        "today",
+        "layer",
+        "name",
+        "checks",
+        "failed_items",
+        "thresholds",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 9
+    },
+    {
+      "scope": "periodic",
+      "visit": "first",
+      "path": "/dx/layer1/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "dashboard_scope": "periodic"
+      },
+      "status": 200,
+      "request_ms": 176.39,
+      "bytes": 10612,
+      "query_count": 0,
+      "sql_ms": 0.0,
+      "top20": [],
+      "response_keys": [
+        "timestamp",
+        "target_date",
+        "today",
+        "layer",
+        "name",
+        "checks",
+        "failed_items",
+        "thresholds",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 1
+    },
+    {
+      "scope": "periodic",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer1/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "dashboard_scope": "periodic"
+      },
+      "status": 200,
+      "request_ms": 15.326,
+      "bytes": 10612,
+      "query_count": 0,
+      "sql_ms": 0.0,
+      "top20": [],
+      "response_keys": [
+        "timestamp",
+        "target_date",
+        "today",
+        "layer",
+        "name",
+        "checks",
+        "failed_items",
+        "thresholds",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 1
+    },
+    {
+      "scope": "periodic",
+      "visit": "refresh",
+      "path": "/dx/layer1/api/stats/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "dashboard_scope": "periodic",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 132.525,
+      "bytes": 10612,
+      "query_count": 0,
+      "sql_ms": 0.0,
+      "top20": [],
+      "response_keys": [
+        "timestamp",
+        "target_date",
+        "today",
+        "layer",
+        "name",
+        "checks",
+        "failed_items",
+        "thresholds",
+        "summary"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 1
+    },
+    {
+      "scope": "D-DAY",
+      "visit": "first",
+      "path": "/dx/layer1/api/collection-status/",
+      "query": {
+        "date": "2026-12-02",
+        "reuse_normal": "1"
+      },
+      "status": 200,
+      "request_ms": 8443.057,
+      "bytes": 11153,
+      "query_count": 20,
+      "sql_ms": 8291.732,
+      "top20": [
+        [
+          1526.945,
+          "b479ce27a2a089a4",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          1509.408,
+          "f413d60067690dc6",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          1401.548,
+          "8c9e86bb7c5fcf44",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          530.991,
+          "fbc9e42660c09dc3",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          457.891,
+          "fbc9e42660c09dc3",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          391.843,
+          "fe1040d669abd201",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          379.883,
+          "fe1040d669abd201",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          365.365,
+          "19626993289ac94b",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          342.675,
+          "d432fe5b798184d3",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          289.133,
+          "19626993289ac94b",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          231.84,
+          "6534c571573a386c",
+          "apps/dx/dx_layer1/dashboard/seda_collection.py:22"
+        ],
+        [
+          173.822,
+          "04f9a77b396a5c92",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          168.198,
+          "b5e848c22f14c67b",
+          "apps/dx/dx_layer1/dashboard/seda_collection.py:22"
+        ],
+        [
+          149.393,
+          "63f353f8788f395e",
+          "apps/dx/dx_layer1/dashboard/seda_collection.py:22"
+        ],
+        [
+          107.703,
+          "4c4ecfcff5129b6e",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          89.634,
+          "a0e128a7c87bee3d",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          86.647,
+          "d432fe5b798184d3",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          81.564,
+          "04f9a77b396a5c92",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          3.736,
+          "eaf5d991ba7a8341",
+          "apps/dx/dx_layer1/dashboard/collection_services.py:119"
+        ],
+        [
+          3.514,
+          "c22a78cc3ae29055",
+          "apps/dx/dx_layer1/dashboard/collection_services.py:118"
+        ]
+      ],
+      "response_keys": [
+        "source_date",
+        "timezone",
+        "checked_at",
+        "retailers",
+        "countries",
+        "revision_reused",
+        "source_reads"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "D-DAY",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer1/api/collection-status/",
+      "query": {
+        "date": "2026-12-02",
+        "reuse_normal": "1"
+      },
+      "status": 200,
+      "request_ms": 7277.49,
+      "bytes": 11153,
+      "query_count": 20,
+      "sql_ms": 7142.452,
+      "top20": [
+        [
+          1527.907,
+          "b479ce27a2a089a4",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          1509.881,
+          "f413d60067690dc6",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          927.291,
+          "8c9e86bb7c5fcf44",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          393.416,
+          "fbc9e42660c09dc3",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          347.03,
+          "fe1040d669abd201",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          317.51,
+          "fbc9e42660c09dc3",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          299.694,
+          "d432fe5b798184d3",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          248.831,
+          "19626993289ac94b",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          230.49,
+          "fe1040d669abd201",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          229.552,
+          "19626993289ac94b",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          218.582,
+          "d432fe5b798184d3",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          209.418,
+          "63f353f8788f395e",
+          "apps/dx/dx_layer1/dashboard/seda_collection.py:22"
+        ],
+        [
+          167.22,
+          "b5e848c22f14c67b",
+          "apps/dx/dx_layer1/dashboard/seda_collection.py:22"
+        ],
+        [
+          156.147,
+          "6534c571573a386c",
+          "apps/dx/dx_layer1/dashboard/seda_collection.py:22"
+        ],
+        [
+          132.447,
+          "4c4ecfcff5129b6e",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          100.669,
+          "a0e128a7c87bee3d",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          69.953,
+          "04f9a77b396a5c92",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          37.966,
+          "04f9a77b396a5c92",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          10.603,
+          "eaf5d991ba7a8341",
+          "apps/dx/dx_layer1/dashboard/collection_services.py:119"
+        ],
+        [
+          7.844,
+          "c22a78cc3ae29055",
+          "apps/dx/dx_layer1/dashboard/collection_services.py:118"
+        ]
+      ],
+      "response_keys": [
+        "source_date",
+        "timezone",
+        "checked_at",
+        "retailers",
+        "countries",
+        "revision_reused",
+        "source_reads"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "D-DAY",
+      "visit": "refresh",
+      "path": "/dx/layer1/api/collection-status/",
+      "query": {
+        "date": "2026-12-02",
+        "reuse_normal": "1",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 5744.425,
+      "bytes": 11223,
+      "query_count": 20,
+      "sql_ms": 5626.749,
+      "top20": [
+        [
+          1408.956,
+          "8c9e86bb7c5fcf44",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          1243.572,
+          "b479ce27a2a089a4",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          588.069,
+          "f413d60067690dc6",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          427.328,
+          "fbc9e42660c09dc3",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          386.708,
+          "fe1040d669abd201",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          230.12,
+          "fe1040d669abd201",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          209.797,
+          "d432fe5b798184d3",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          197.354,
+          "d432fe5b798184d3",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          143.069,
+          "6534c571573a386c",
+          "apps/dx/dx_layer1/dashboard/seda_collection.py:22"
+        ],
+        [
+          124.931,
+          "19626993289ac94b",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          122.93,
+          "63f353f8788f395e",
+          "apps/dx/dx_layer1/dashboard/seda_collection.py:22"
+        ],
+        [
+          121.595,
+          "fbc9e42660c09dc3",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          99.549,
+          "b5e848c22f14c67b",
+          "apps/dx/dx_layer1/dashboard/seda_collection.py:22"
+        ],
+        [
+          91.331,
+          "19626993289ac94b",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          76.986,
+          "4c4ecfcff5129b6e",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          70.896,
+          "a0e128a7c87bee3d",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          33.52,
+          "04f9a77b396a5c92",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          30.61,
+          "04f9a77b396a5c92",
+          "apps/dx/dx_layer1/dashboard/collection_repositories.py:53"
+        ],
+        [
+          9.852,
+          "c22a78cc3ae29055",
+          "apps/dx/dx_layer1/dashboard/collection_services.py:118"
+        ],
+        [
+          9.575,
+          "eaf5d991ba7a8341",
+          "apps/dx/dx_layer1/dashboard/collection_services.py:119"
+        ]
+      ],
+      "response_keys": [
+        "source_date",
+        "timezone",
+        "checked_at",
+        "retailers",
+        "countries"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEA",
+      "visit": "first",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEA"
+      },
+      "status": 200,
+      "request_ms": 16352.98,
+      "bytes": 15468,
+      "query_count": 88,
+      "sql_ms": 57776.859,
+      "top20": [
+        [
+          6188.267,
+          "e056f26ca4e31c81",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          6136.24,
+          "614811ce32bb4fd8",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          5487.08,
+          "33dd62141e42ef44",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          4788.926,
+          "6277bff379ae254c",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          3345.661,
+          "5972f6edb909a95b",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          3058.557,
+          "5991ec7c2b362fe1",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2983.906,
+          "43ecbf7ec05c77bc",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2867.474,
+          "bb9086d82f113e24",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2589.204,
+          "3253482c9cfbce28",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          2378.959,
+          "b2a0db3994ebac92",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          2345.061,
+          "8dffdcd1bab600f5",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2154.963,
+          "33dd62141e42ef44",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          1731.965,
+          "1bc8ec1786536caa",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          1402.816,
+          "f8d1bc1193a19973",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          1045.576,
+          "b2a0db3994ebac92",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          847.397,
+          "b2a0db3994ebac92",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          642.642,
+          "70589e51a70e3661",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          602.395,
+          "5b8ace688f759f3c",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          508.848,
+          "a60e5f31ce6c1cae",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          468.224,
+          "0ae5911a7afff989",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEA",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEA"
+      },
+      "status": 200,
+      "request_ms": 7032.101,
+      "bytes": 15452,
+      "query_count": 73,
+      "sql_ms": 25680.631,
+      "top20": [
+        [
+          3658.143,
+          "614811ce32bb4fd8",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          3419.697,
+          "b2a0db3994ebac92",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          3231.357,
+          "5991ec7c2b362fe1",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2998.514,
+          "e056f26ca4e31c81",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          1870.399,
+          "b2a0db3994ebac92",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          1479.41,
+          "8dffdcd1bab600f5",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          1458.212,
+          "3253482c9cfbce28",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          1182.745,
+          "b2a0db3994ebac92",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          680.939,
+          "5b8ace688f759f3c",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          418.511,
+          "514283ca3a968145",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          367.955,
+          "5972f6edb909a95b",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          311.853,
+          "6277bff379ae254c",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          298.104,
+          "43ecbf7ec05c77bc",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          297.949,
+          "bb9086d82f113e24",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          295.532,
+          "d035f4d1e5f4d153",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          289.542,
+          "f8d1bc1193a19973",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          277.305,
+          "70589e51a70e3661",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          274.27,
+          "a145194bf7836eea",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          261.932,
+          "71edd02e5681ac55",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          255.854,
+          "a145194bf7836eea",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEA",
+      "visit": "refresh",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEA",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 11761.593,
+      "bytes": 15468,
+      "query_count": 73,
+      "sql_ms": 43774.75,
+      "top20": [
+        [
+          5004.465,
+          "e056f26ca4e31c81",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          4387.483,
+          "614811ce32bb4fd8",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          3905.529,
+          "6277bff379ae254c",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          3446.767,
+          "b2a0db3994ebac92",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          3367.32,
+          "5972f6edb909a95b",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          3170.263,
+          "8dffdcd1bab600f5",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2731.846,
+          "bb9086d82f113e24",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2503.432,
+          "43ecbf7ec05c77bc",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2498.476,
+          "5991ec7c2b362fe1",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          1941.896,
+          "3253482c9cfbce28",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          1241.611,
+          "b2a0db3994ebac92",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          1239.446,
+          "b2a0db3994ebac92",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          1155.865,
+          "f8d1bc1193a19973",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          925.528,
+          "a60e5f31ce6c1cae",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          915.061,
+          "514283ca3a968145",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          586.628,
+          "5b8ace688f759f3c",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          553.925,
+          "a60e5f31ce6c1cae",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          455.027,
+          "a60e5f31ce6c1cae",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          447.052,
+          "70589e51a70e3661",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          396.392,
+          "7610238178662ea3",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEDA",
+      "visit": "first",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEDA"
+      },
+      "status": 200,
+      "request_ms": 7003.778,
+      "bytes": 6851,
+      "query_count": 42,
+      "sql_ms": 21349.479,
+      "top20": [
+        [
+          3510.711,
+          "387d9cdd9c85c29a",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2887.967,
+          "666915e1bb1768c4",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2851.743,
+          "92d6f56ad95ffa8e",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2617.77,
+          "7ea6ad3866de7f43",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          1995.783,
+          "9fcf29a83e93da5b",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          1964.538,
+          "476b37fe48740cd1",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          925.261,
+          "23919537b5432f52",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          732.446,
+          "195fcb54b9b73afb",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          555.522,
+          "83f60f4e7f8bef3c",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          554.001,
+          "938e7fe22862c194",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          525.132,
+          "4915eff76f8b691d",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          451.964,
+          "2cca82075d8f1416",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          448.048,
+          "59f09c3d92abfd7e",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          266.792,
+          "e7955c1096d50ea2",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          225.196,
+          "f510688ffcf64aa0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          194.238,
+          "bec4eddf6a7db063",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          174.698,
+          "0f45316fd14071fe",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          167.36,
+          "cfc8e81f7c4f0043",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          36.787,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          26.621,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:90"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEDA",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEDA"
+      },
+      "status": 200,
+      "request_ms": 1299.943,
+      "bytes": 6845,
+      "query_count": 30,
+      "sql_ms": 3213.794,
+      "top20": [
+        [
+          442.981,
+          "92d6f56ad95ffa8e",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          356.421,
+          "666915e1bb1768c4",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          352.108,
+          "387d9cdd9c85c29a",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          245.112,
+          "9fcf29a83e93da5b",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          240.491,
+          "59f09c3d92abfd7e",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          222.391,
+          "476b37fe48740cd1",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          219.55,
+          "cfc8e81f7c4f0043",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          212.501,
+          "7ea6ad3866de7f43",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          196.991,
+          "f510688ffcf64aa0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          189.468,
+          "bec4eddf6a7db063",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          189.13,
+          "0f45316fd14071fe",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          178.342,
+          "e7955c1096d50ea2",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          17.958,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          16.996,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          14.497,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          13.878,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          12.931,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          10.815,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          10.505,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          8.83,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEDA",
+      "visit": "refresh",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEDA",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 4947.046,
+      "bytes": 6851,
+      "query_count": 30,
+      "sql_ms": 14936.006,
+      "top20": [
+        [
+          2646.78,
+          "92d6f56ad95ffa8e",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2400.737,
+          "476b37fe48740cd1",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2267.228,
+          "7ea6ad3866de7f43",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          1929.965,
+          "9fcf29a83e93da5b",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          1920.053,
+          "666915e1bb1768c4",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          1712.145,
+          "387d9cdd9c85c29a",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          418.402,
+          "f510688ffcf64aa0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          405.423,
+          "cfc8e81f7c4f0043",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          305.022,
+          "bec4eddf6a7db063",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          241.151,
+          "0f45316fd14071fe",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          241.147,
+          "59f09c3d92abfd7e",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          180.557,
+          "e7955c1096d50ea2",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          70.493,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          44.523,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          20.205,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          12.778,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          12.294,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          11.007,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          10.028,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          9.51,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEG",
+      "visit": "first",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEG"
+      },
+      "status": 200,
+      "request_ms": 13562.567,
+      "bytes": 13554,
+      "query_count": 80,
+      "sql_ms": 52544.234,
+      "top20": [
+        [
+          5567.056,
+          "f571047c29eb7dc5",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          4958.896,
+          "0edbd232b8788f23",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          4831.904,
+          "65d37c079119dcb3",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          4743.868,
+          "196efb5d13e0c446",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          4507.493,
+          "5ae3bce252526b9b",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          3907.545,
+          "6cbdd24b4d834ab4",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          3636.896,
+          "8d17d54235ff4364",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          3497.052,
+          "4fe235215ff11a2e",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          1514.9,
+          "bee4b81210d053f0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          1430.388,
+          "b0bbaeea49efe2e0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          1290.73,
+          "76ac7ae1992d1765",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          1248.131,
+          "ee00bf08a1b7ccf1",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          885.24,
+          "5a6a3b8fa8af173c",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          778.863,
+          "06bd0104a8f140e9",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          772.44,
+          "31863da05322a59d",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          750.442,
+          "bb77e576e73e1327",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          685.5,
+          "7e54da4c5dddcf13",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          679.819,
+          "49f2fe8192c69bfa",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          623.474,
+          "4075651d0e956a9b",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          588.527,
+          "92458e16fcfcee81",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEG",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEG"
+      },
+      "status": 200,
+      "request_ms": 3158.64,
+      "bytes": 13540,
+      "query_count": 64,
+      "sql_ms": 10326.622,
+      "top20": [
+        [
+          816.204,
+          "6cbdd24b4d834ab4",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          810.405,
+          "bb77e576e73e1327",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          751.61,
+          "0edbd232b8788f23",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          637.159,
+          "196efb5d13e0c446",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          524.694,
+          "65d37c079119dcb3",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          518.163,
+          "49f2fe8192c69bfa",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          475.282,
+          "76ac7ae1992d1765",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          463.671,
+          "5ae3bce252526b9b",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          414.29,
+          "f571047c29eb7dc5",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          376.852,
+          "4fe235215ff11a2e",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          357.135,
+          "ee00bf08a1b7ccf1",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          337.228,
+          "7e54da4c5dddcf13",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          331.539,
+          "bb77e576e73e1327",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          327.837,
+          "5a6a3b8fa8af173c",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          322.865,
+          "7e54da4c5dddcf13",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          308.558,
+          "31863da05322a59d",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          299.656,
+          "5a6a3b8fa8af173c",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          287.415,
+          "9e81fca85937505b",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          275.26,
+          "31863da05322a59d",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          248.454,
+          "8d17d54235ff4364",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEG",
+      "visit": "refresh",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEG",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 7761.144,
+      "bytes": 13554,
+      "query_count": 64,
+      "sql_ms": 28191.977,
+      "top20": [
+        [
+          3691.264,
+          "f571047c29eb7dc5",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          3120.636,
+          "65d37c079119dcb3",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2609.11,
+          "6cbdd24b4d834ab4",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2513.566,
+          "5ae3bce252526b9b",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2446.969,
+          "0edbd232b8788f23",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2359.793,
+          "8d17d54235ff4364",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2285.424,
+          "4fe235215ff11a2e",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2227.82,
+          "196efb5d13e0c446",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          804.906,
+          "ee00bf08a1b7ccf1",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          623.276,
+          "49f2fe8192c69bfa",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          557.112,
+          "76ac7ae1992d1765",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          419.542,
+          "aba023847d0f2d04",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          414.91,
+          "aba023847d0f2d04",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          390.053,
+          "7e54da4c5dddcf13",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          375.4,
+          "31863da05322a59d",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          327.088,
+          "bb77e576e73e1327",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          326.988,
+          "bb77e576e73e1327",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          322.059,
+          "06bd0104a8f140e9",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          319.729,
+          "7e54da4c5dddcf13",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          285.639,
+          "31863da05322a59d",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEM",
+      "visit": "first",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEM"
+      },
+      "status": 200,
+      "request_ms": 2688.919,
+      "bytes": 7260,
+      "query_count": 56,
+      "sql_ms": 4969.421,
+      "top20": [
+        [
+          727.056,
+          "5dc8c031a467572d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          608.87,
+          "3052d3163a77012f",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          347.169,
+          "3052d3163a77012f",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          336.435,
+          "c2120690b2380576",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          332.009,
+          "f6f1348657b230cf",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          295.422,
+          "b446d6a8867852e7",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          234.452,
+          "c2120690b2380576",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          190.322,
+          "b446d6a8867852e7",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          178.466,
+          "f90e80a37d18600a",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          141.432,
+          "94ac0647ffa9ffc6",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          133.09,
+          "94ac0647ffa9ffc6",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          131.925,
+          "f90e80a37d18600a",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          123.341,
+          "9651b5b20a595b0a",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          119.565,
+          "ed9dd946eeaff3ed",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          107.358,
+          "9651b5b20a595b0a",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          79.602,
+          "affc9607113fabc2",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          77.463,
+          "7d7931f16cf7a712",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          75.562,
+          "a46d4e62e72907bd",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          74.488,
+          "38dc5c5805463944",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          71.636,
+          "7d7931f16cf7a712",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEM",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEM"
+      },
+      "status": 200,
+      "request_ms": 974.451,
+      "bytes": 7250,
+      "query_count": 46,
+      "sql_ms": 2342.244,
+      "top20": [
+        [
+          203.052,
+          "9651b5b20a595b0a",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          150.596,
+          "3052d3163a77012f",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          149.0,
+          "c2120690b2380576",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          146.14,
+          "94ac0647ffa9ffc6",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          141.098,
+          "38dc5c5805463944",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          135.876,
+          "94ac0647ffa9ffc6",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          132.267,
+          "3052d3163a77012f",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          127.321,
+          "7d7931f16cf7a712",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          120.731,
+          "c2120690b2380576",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          117.604,
+          "9651b5b20a595b0a",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          115.012,
+          "38dc5c5805463944",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          96.528,
+          "affc9607113fabc2",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          96.106,
+          "7d7931f16cf7a712",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          83.883,
+          "5dc8c031a467572d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          68.766,
+          "460665a4a5170269",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          61.162,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          38.36,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          24.612,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          22.16,
+          "ed9dd946eeaff3ed",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          21.68,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEM",
+      "visit": "refresh",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEM",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 1760.799,
+      "bytes": 7260,
+      "query_count": 46,
+      "sql_ms": 4903.813,
+      "top20": [
+        [
+          1135.448,
+          "3052d3163a77012f",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          529.178,
+          "c2120690b2380576",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          421.78,
+          "c2120690b2380576",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          420.169,
+          "5dc8c031a467572d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          337.922,
+          "3052d3163a77012f",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          291.324,
+          "94ac0647ffa9ffc6",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          190.751,
+          "7d7931f16cf7a712",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          161.561,
+          "38dc5c5805463944",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          141.941,
+          "9651b5b20a595b0a",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          129.244,
+          "38dc5c5805463944",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          123.769,
+          "9651b5b20a595b0a",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          121.444,
+          "affc9607113fabc2",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          104.776,
+          "94ac0647ffa9ffc6",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          96.099,
+          "ed9dd946eeaff3ed",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          89.373,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          75.941,
+          "7d7931f16cf7a712",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          57.547,
+          "460665a4a5170269",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          48.362,
+          "a46d4e62e72907bd",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          44.543,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          43.24,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEUK",
+      "visit": "first",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEUK"
+      },
+      "status": 200,
+      "request_ms": 1778.766,
+      "bytes": 6631,
+      "query_count": 36,
+      "sql_ms": 5510.696,
+      "top20": [
+        [
+          856.469,
+          "6c6075c7d05f200d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          822.135,
+          "fa701fb94ef82a8f",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          813.413,
+          "fa701fb94ef82a8f",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          517.789,
+          "6c6075c7d05f200d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          514.649,
+          "6321191ad2fe6afc",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          413.938,
+          "bc2caf7eb1af2b5e",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          335.213,
+          "bc2caf7eb1af2b5e",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          265.222,
+          "4e1e9ebd2daa57a3",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          256.076,
+          "4e1e9ebd2daa57a3",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          81.063,
+          "abed429b865d9785",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          61.853,
+          "b4b91a33847664d1",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          59.06,
+          "abed429b865d9785",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          52.148,
+          "b4b91a33847664d1",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          50.588,
+          "10e069f902113bc5",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          43.88,
+          "b4b91a33847664d1",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          38.93,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          34.748,
+          "3b83029beaba78c7",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          34.434,
+          "3b83029beaba78c7",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          33.018,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          23.313,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEUK",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEUK"
+      },
+      "status": 200,
+      "request_ms": 779.594,
+      "bytes": 6622,
+      "query_count": 36,
+      "sql_ms": 1263.956,
+      "top20": [
+        [
+          94.922,
+          "4e1e9ebd2daa57a3",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          88.888,
+          "6c6075c7d05f200d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          86.01,
+          "4e1e9ebd2daa57a3",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          78.623,
+          "abed429b865d9785",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          62.162,
+          "6c6075c7d05f200d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          60.585,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          59.867,
+          "fa701fb94ef82a8f",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          58.933,
+          "3b83029beaba78c7",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          55.506,
+          "b4b91a33847664d1",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          49.99,
+          "6321191ad2fe6afc",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          49.113,
+          "fa701fb94ef82a8f",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          41.426,
+          "10e069f902113bc5",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          39.815,
+          "b4b91a33847664d1",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          37.335,
+          "b4b91a33847664d1",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          37.275,
+          "10e069f902113bc5",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          37.113,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          36.209,
+          "3b83029beaba78c7",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          34.281,
+          "abed429b865d9785",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          30.633,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          29.133,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEUK",
+      "visit": "refresh",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEUK",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 1776.831,
+      "bytes": 6631,
+      "query_count": 36,
+      "sql_ms": 5244.073,
+      "top20": [
+        [
+          803.368,
+          "fa701fb94ef82a8f",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          711.794,
+          "6321191ad2fe6afc",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          649.313,
+          "fa701fb94ef82a8f",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          605.021,
+          "6c6075c7d05f200d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          466.359,
+          "6c6075c7d05f200d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          448.369,
+          "bc2caf7eb1af2b5e",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          363.856,
+          "bc2caf7eb1af2b5e",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          234.922,
+          "4e1e9ebd2daa57a3",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          231.633,
+          "4e1e9ebd2daa57a3",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          116.519,
+          "abed429b865d9785",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          64.325,
+          "b4b91a33847664d1",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          60.827,
+          "b4b91a33847664d1",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          56.578,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          54.306,
+          "10e069f902113bc5",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          49.218,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          45.413,
+          "abed429b865d9785",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          35.793,
+          "3b83029beaba78c7",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          35.235,
+          "3b83029beaba78c7",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          26.125,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          21.899,
+          "10e069f902113bc5",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEIB",
+      "visit": "first",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEIB"
+      },
+      "status": 200,
+      "request_ms": 1293.624,
+      "bytes": 5312,
+      "query_count": 28,
+      "sql_ms": 3572.167,
+      "top20": [
+        [
+          920.065,
+          "3b7aa703cb4247af",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          808.253,
+          "7649f042e095394d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          505.192,
+          "4f63b9dfc3862145",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          250.669,
+          "3b7aa703cb4247af",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          187.056,
+          "9ae0432756034ed0",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          182.642,
+          "4f63b9dfc3862145",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          168.155,
+          "9ae0432756034ed0",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          99.774,
+          "4d999ca8dccf4f53",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          52.879,
+          "4b0f604d7de67439",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          52.471,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          49.893,
+          "a069ae69a8c9bd35",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          43.607,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          40.629,
+          "edb52e25e06fa654",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          28.762,
+          "4b0f604d7de67439",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          21.615,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          20.48,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          20.377,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          18.517,
+          "edb52e25e06fa654",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          14.81,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          14.73,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEIB",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEIB"
+      },
+      "status": 200,
+      "request_ms": 518.308,
+      "bytes": 5305,
+      "query_count": 28,
+      "sql_ms": 965.944,
+      "top20": [
+        [
+          101.314,
+          "7649f042e095394d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          89.142,
+          "4f63b9dfc3862145",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          87.832,
+          "3b7aa703cb4247af",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          68.114,
+          "3b7aa703cb4247af",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          61.339,
+          "edb52e25e06fa654",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          55.347,
+          "4b0f604d7de67439",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          55.267,
+          "4b0f604d7de67439",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          50.324,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          46.39,
+          "9ae0432756034ed0",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          45.316,
+          "edb52e25e06fa654",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          39.435,
+          "4f63b9dfc3862145",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          37.225,
+          "4d999ca8dccf4f53",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          35.921,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          26.411,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          17.599,
+          "9ae0432756034ed0",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          17.08,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          16.472,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          15.522,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          15.076,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          14.155,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SEIB",
+      "visit": "refresh",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SEIB",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 1354.23,
+      "bytes": 5312,
+      "query_count": 28,
+      "sql_ms": 3845.484,
+      "top20": [
+        [
+          848.477,
+          "4f63b9dfc3862145",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          843.368,
+          "3b7aa703cb4247af",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          787.146,
+          "7649f042e095394d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          227.618,
+          "3b7aa703cb4247af",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          215.221,
+          "9ae0432756034ed0",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          185.587,
+          "4f63b9dfc3862145",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          181.87,
+          "9ae0432756034ed0",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          80.234,
+          "edb52e25e06fa654",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          66.193,
+          "4b0f604d7de67439",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          61.768,
+          "edb52e25e06fa654",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          60.051,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          53.169,
+          "4b0f604d7de67439",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          52.417,
+          "4d999ca8dccf4f53",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          28.686,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          24.956,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          16.431,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          14.837,
+          "a069ae69a8c9bd35",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          14.465,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          14.288,
+          "a069ae69a8c9bd35",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          13.903,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SIEL",
+      "visit": "first",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SIEL"
+      },
+      "status": 200,
+      "request_ms": 28686.075,
+      "bytes": 9583,
+      "query_count": 54,
+      "sql_ms": 97407.208,
+      "top20": [
+        [
+          16835.639,
+          "4d476d0fc581a337",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          15031.163,
+          "cb438c2d5d793ca0",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          15000.063,
+          "9dbec3bbbfe06f0b",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          10829.907,
+          "046f5c0af3b63c6d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          10096.892,
+          "01be5f7673e2041c",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          9865.79,
+          "0670b357bccdcb16",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          5988.774,
+          "302d09a371347632",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          3981.632,
+          "4bc451f33a7f23fc",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          3565.837,
+          "8e9992a610318b4a",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          2656.922,
+          "0a73ad4bc277ea9b",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          890.859,
+          "8e9992a610318b4a",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          839.934,
+          "4bc451f33a7f23fc",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          800.331,
+          "785accbdd5164183",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          589.387,
+          "0a73ad4bc277ea9b",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          62.768,
+          "65c815139e048293",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          23.065,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:90"
+        ],
+        [
+          18.209,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          17.353,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          16.636,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:90"
+        ],
+        [
+          15.544,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SIEL",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SIEL"
+      },
+      "status": 200,
+      "request_ms": 547.567,
+      "bytes": 9574,
+      "query_count": 42,
+      "sql_ms": 877.214,
+      "top20": [
+        [
+          133.462,
+          "cb438c2d5d793ca0",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          121.683,
+          "9dbec3bbbfe06f0b",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          75.414,
+          "302d09a371347632",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          59.692,
+          "046f5c0af3b63c6d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          43.593,
+          "0670b357bccdcb16",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          31.645,
+          "01be5f7673e2041c",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          29.018,
+          "4d476d0fc581a337",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          27.018,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          22.843,
+          "2e72ddb85540a04b",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          21.832,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:26"
+        ],
+        [
+          19.904,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          16.353,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          16.241,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          16.158,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          15.875,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          15.567,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          14.47,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          14.144,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          13.818,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          13.715,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:SIEL",
+      "visit": "refresh",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "SIEL",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 5728.265,
+      "bytes": 9583,
+      "query_count": 42,
+      "sql_ms": 18097.017,
+      "top20": [
+        [
+          3997.01,
+          "4d476d0fc581a337",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          3460.796,
+          "046f5c0af3b63c6d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2906.828,
+          "9dbec3bbbfe06f0b",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2710.584,
+          "cb438c2d5d793ca0",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          2340.164,
+          "01be5f7673e2041c",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          1740.999,
+          "0670b357bccdcb16",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          227.978,
+          "302d09a371347632",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          142.076,
+          "785accbdd5164183",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          101.823,
+          "65c815139e048293",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          61.515,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:26"
+        ],
+        [
+          38.594,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          28.103,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          26.06,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          22.192,
+          "898dc03accaf4a3a",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          20.594,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          19.581,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          19.417,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          16.88,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          16.252,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          15.834,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:TSE",
+      "visit": "first",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "TSE"
+      },
+      "status": 200,
+      "request_ms": 1969.452,
+      "bytes": 2303,
+      "query_count": 21,
+      "sql_ms": 3184.934,
+      "top20": [
+        [
+          708.14,
+          "216386dd084c4d8f",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          683.123,
+          "ff2a166b2935de8d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          580.901,
+          "d90583284478be75",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          340.514,
+          "05ff01df04474e54",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          249.863,
+          "d03c16cfddedde61",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          236.1,
+          "5dbb662ba6eca816",
+          "apps/dx/dx_layer1/collection_issues/queries.py:91"
+        ],
+        [
+          102.561,
+          "161e172a95834c0b",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          85.023,
+          "ffad0686db98f4d8",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          68.821,
+          "3696f54b5df4f406",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          25.155,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          17.624,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          14.618,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:90"
+        ],
+        [
+          10.739,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          10.637,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          10.414,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:90"
+        ],
+        [
+          8.809,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          8.654,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:90"
+        ],
+        [
+          6.859,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          6.448,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          5.402,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:TSE",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "TSE"
+      },
+      "status": 200,
+      "request_ms": 379.234,
+      "bytes": 2300,
+      "query_count": 15,
+      "sql_ms": 686.417,
+      "top20": [
+        [
+          128.927,
+          "ff2a166b2935de8d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          101.696,
+          "d90583284478be75",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          100.595,
+          "161e172a95834c0b",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          79.441,
+          "ffad0686db98f4d8",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          74.946,
+          "216386dd084c4d8f",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          65.34,
+          "3696f54b5df4f406",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          43.582,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          22.147,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          16.725,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          12.389,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          11.793,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          8.631,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          6.978,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          6.945,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          6.281,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    },
+    {
+      "scope": "columns:TSE",
+      "visit": "refresh",
+      "path": "/dx/layer1/api/column-statistics/overview/",
+      "query": {
+        "date": "2026-12-02",
+        "dashboard": "1",
+        "country": "TSE",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 1005.827,
+      "bytes": 2303,
+      "query_count": 15,
+      "sql_ms": 2508.173,
+      "top20": [
+        [
+          770.436,
+          "ff2a166b2935de8d",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          726.964,
+          "216386dd084c4d8f",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          560.646,
+          "d90583284478be75",
+          "apps/dx/dx_layer1/column_statistics/services.py:185"
+        ],
+        [
+          129.637,
+          "ffad0686db98f4d8",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          128.791,
+          "3696f54b5df4f406",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          87.192,
+          "161e172a95834c0b",
+          "apps/dx/dx_layer1/collection_issues/queries.py:47"
+        ],
+        [
+          24.676,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          13.833,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          13.514,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          11.475,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          10.344,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/column_statistics/services.py:155"
+        ],
+        [
+          8.898,
+          "da53dacd1cbf0da0",
+          "apps/dx/dx_layer1/collection_issues/queries.py:46"
+        ],
+        [
+          8.207,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          7.147,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ],
+        [
+          6.413,
+          "deb98f39296cb97c",
+          "apps/dx/dx_layer4/collection_status/email_services.py:102"
+        ]
+      ],
+      "response_keys": [
+        "rows",
+        "updated_at",
+        "review_error",
+        "country",
+        "product",
+        "retailer",
+        "inspection_date"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0
+    }
+  ]
+}

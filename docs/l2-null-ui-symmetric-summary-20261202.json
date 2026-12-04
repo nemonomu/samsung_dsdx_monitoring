@@ -1,0 +1,463 @@
+{
+  "status": "complete",
+  "source_sha256": "a8f79ddea8980002e454854a73e79e27ab6ec2ffbb0f77b55622c7bf951e4cf2",
+  "fixture_sha256": "b9e75e770a3f2e87fb0690b5276bfda4580d07fab8d2073d2c8dc576514b8ac0",
+  "baseline_manifest_sha256": "eca0c8a4f78f89493643a82c8348a43e288294387ee164d91f64f1ecabacbc5b",
+  "display_equal": {
+    "summary": true,
+    "field_summary": true,
+    "detail": true,
+    "item_list": true,
+    "last_page": true
+  },
+  "expected_fixture_states_match": true,
+  "metrics": {
+    "before": {
+      "summary_ms": {
+        "samples": [
+          1699,
+          1467,
+          2097,
+          1496,
+          1519,
+          1483
+        ],
+        "median": 1507.5,
+        "min": 1467,
+        "max": 2097
+      },
+      "summary_request_start_ms": {
+        "samples": [
+          1488,
+          1372,
+          1984,
+          1398,
+          1423,
+          1391
+        ],
+        "median": 1410.5,
+        "min": 1372,
+        "max": 1984
+      },
+      "summary_request_ms": {
+        "samples": [
+          190,
+          77,
+          92,
+          79,
+          76,
+          74
+        ],
+        "median": 78.0,
+        "min": 74,
+        "max": 190
+      },
+      "summary_request_count": {
+        "samples": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "median": 1.0,
+        "min": 1,
+        "max": 1
+      },
+      "field_summary_ms": {
+        "samples": [
+          6,
+          6,
+          8,
+          5,
+          6,
+          6
+        ],
+        "median": 6.0,
+        "min": 5,
+        "max": 8
+      },
+      "item_label_ms": {
+        "samples": [
+          230,
+          184,
+          256,
+          191,
+          183,
+          171
+        ],
+        "median": 187.5,
+        "min": 171,
+        "max": 256
+      },
+      "first_100_rows_ms": {
+        "samples": [
+          230,
+          184,
+          256,
+          191,
+          183,
+          171
+        ],
+        "median": 187.5,
+        "min": 171,
+        "max": 256
+      },
+      "last_row_mutation_ms": {
+        "samples": [
+          230,
+          184,
+          256,
+          191,
+          183,
+          171
+        ],
+        "median": 187.5,
+        "min": 171,
+        "max": 256
+      },
+      "expand_item_list_ms": {
+        "samples": [
+          3,
+          5,
+          5,
+          3,
+          4,
+          3
+        ],
+        "median": 3.5,
+        "min": 3,
+        "max": 5
+      },
+      "request_ms": {
+        "samples": [
+          152,
+          127,
+          182,
+          129,
+          122,
+          114
+        ],
+        "median": 128.0,
+        "min": 114,
+        "max": 182
+      },
+      "encoded_bytes": {
+        "samples": [
+          85185,
+          85185,
+          85185,
+          85185,
+          85185,
+          85185
+        ],
+        "median": 85185.0,
+        "min": 85185,
+        "max": 85185
+      },
+      "decoded_bytes": {
+        "samples": [
+          85185,
+          85185,
+          85185,
+          85185,
+          85185,
+          85185
+        ],
+        "median": 85185.0,
+        "min": 85185,
+        "max": 85185
+      },
+      "html_response_start_ms": {
+        "samples": [
+          1141,
+          1058,
+          1570,
+          1082,
+          1067,
+          1050
+        ],
+        "median": 1074.5,
+        "min": 1050,
+        "max": 1570
+      },
+      "html_ttfb_ms": {
+        "samples": [
+          1136,
+          1054,
+          1566,
+          1077,
+          1063,
+          1046
+        ],
+        "median": 1070.0,
+        "min": 1046,
+        "max": 1566
+      },
+      "html_response_end_ms": {
+        "samples": [
+          1143,
+          1059,
+          1571,
+          1084,
+          1068,
+          1052
+        ],
+        "median": 1076.0,
+        "min": 1052,
+        "max": 1571
+      },
+      "dom_content_loaded_ms": {
+        "samples": [
+          1488,
+          1373,
+          1984,
+          1398,
+          1423,
+          1391
+        ],
+        "median": 1410.5,
+        "min": 1373,
+        "max": 1984
+      }
+    },
+    "after": {
+      "summary_ms": {
+        "samples": [
+          1452,
+          1643,
+          1939,
+          1552,
+          1456,
+          1703
+        ],
+        "median": 1597.5,
+        "min": 1452,
+        "max": 1939
+      },
+      "summary_request_start_ms": {
+        "samples": [
+          1045,
+          1206,
+          1319,
+          1137,
+          1087,
+          1308
+        ],
+        "median": 1171.5,
+        "min": 1045,
+        "max": 1319
+      },
+      "summary_request_ms": {
+        "samples": [
+          283,
+          229,
+          399,
+          263,
+          185,
+          195
+        ],
+        "median": 246.0,
+        "min": 185,
+        "max": 399
+      },
+      "summary_request_count": {
+        "samples": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "median": 1.0,
+        "min": 1,
+        "max": 1
+      },
+      "field_summary_ms": {
+        "samples": [
+          5,
+          11,
+          8,
+          7,
+          7,
+          6
+        ],
+        "median": 7.0,
+        "min": 5,
+        "max": 11
+      },
+      "item_label_ms": {
+        "samples": [
+          234,
+          171,
+          183,
+          119,
+          127,
+          109
+        ],
+        "median": 149.0,
+        "min": 109,
+        "max": 234
+      },
+      "first_100_rows_ms": {
+        "samples": [
+          234,
+          171,
+          183,
+          120,
+          127,
+          109
+        ],
+        "median": 149.0,
+        "min": 109,
+        "max": 234
+      },
+      "last_row_mutation_ms": {
+        "samples": [
+          234,
+          171,
+          183,
+          119,
+          127,
+          109
+        ],
+        "median": 149.0,
+        "min": 109,
+        "max": 234
+      },
+      "expand_item_list_ms": {
+        "samples": [
+          6,
+          3,
+          5,
+          4,
+          3,
+          5
+        ],
+        "median": 4.5,
+        "min": 3,
+        "max": 6
+      },
+      "request_ms": {
+        "samples": [
+          176,
+          96,
+          83,
+          55,
+          61,
+          53
+        ],
+        "median": 72.0,
+        "min": 53,
+        "max": 176
+      },
+      "encoded_bytes": {
+        "samples": [
+          5212,
+          5222,
+          5212,
+          5290,
+          5214,
+          5285
+        ],
+        "median": 5218.0,
+        "min": 5212,
+        "max": 5290
+      },
+      "decoded_bytes": {
+        "samples": [
+          78810,
+          78810,
+          78810,
+          78810,
+          78810,
+          78810
+        ],
+        "median": 78810.0,
+        "min": 78810,
+        "max": 78810
+      },
+      "html_response_start_ms": {
+        "samples": [
+          1029,
+          1189,
+          1300,
+          1121,
+          1072,
+          1293
+        ],
+        "median": 1155.0,
+        "min": 1029,
+        "max": 1300
+      },
+      "html_ttfb_ms": {
+        "samples": [
+          1025,
+          1184,
+          1296,
+          1117,
+          1067,
+          1288
+        ],
+        "median": 1150.5,
+        "min": 1025,
+        "max": 1296
+      },
+      "html_response_end_ms": {
+        "samples": [
+          1030,
+          1190,
+          1301,
+          1122,
+          1073,
+          1294
+        ],
+        "median": 1156.0,
+        "min": 1030,
+        "max": 1301
+      },
+      "dom_content_loaded_ms": {
+        "samples": [
+          1407,
+          1647,
+          1941,
+          1554,
+          1457,
+          1704
+        ],
+        "median": 1600.5,
+        "min": 1407,
+        "max": 1941
+      }
+    }
+  },
+  "limitations": [
+    "Local synthetic data only; OS cache uncontrolled.",
+    "Background unscoped NULL sidebar request fails because the fixture lacks other country tables.",
+    "Comparison excludes request timing and encoded bytes from displayed-value equality."
+  ],
+  "pair_counts": {
+    "summary_ms": {
+      "after_faster": 3,
+      "equal": 0,
+      "after_slower": 3
+    },
+    "field_summary_ms": {
+      "after_faster": 1,
+      "equal": 2,
+      "after_slower": 3
+    },
+    "item_label_ms": {
+      "after_faster": 5,
+      "equal": 0,
+      "after_slower": 1
+    },
+    "last_row_mutation_ms": {
+      "after_faster": 5,
+      "equal": 0,
+      "after_slower": 1
+    }
+  }
+}

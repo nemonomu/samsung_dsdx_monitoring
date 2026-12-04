@@ -1,0 +1,58 @@
+{
+  "mode": "isolated PostgreSQL; saved rule SQL; session TEMP tables; synthetic data; TV wrapper replayed with public table reference changed to pg_temp; no source/rule table writes",
+  "fixture_data_directory": "dx-pool-ui-0a6dgr2v/pg",
+  "date": "2026-11-30",
+  "items_per_table": 5000,
+  "days": 8,
+  "runs_each": 3,
+  "results": [
+    {
+      "id": 1,
+      "rows_per_source": 40006,
+      "result_count": 273,
+      "same_multiset": true,
+      "original_ms": [
+        1578.074,
+        1385.589,
+        1906.048
+      ],
+      "candidate_ms": [
+        114.091,
+        102.825,
+        105.689
+      ]
+    },
+    {
+      "id": 2,
+      "rows_per_source": 40006,
+      "result_count": 384,
+      "same_multiset": true,
+      "original_ms": [
+        35.111,
+        33.441,
+        33.186
+      ],
+      "candidate_ms": [
+        38.155,
+        38.942,
+        38.743
+      ]
+    },
+    {
+      "id": 3,
+      "rows_per_source": 40006,
+      "result_count": 272,
+      "same_multiset": true,
+      "original_ms": [
+        95470.293,
+        91608.371,
+        84738.049
+      ],
+      "candidate_ms": [
+        9434.265,
+        7640.983,
+        10141.446
+      ]
+    }
+  ]
+}

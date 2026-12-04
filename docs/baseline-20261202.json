@@ -1,0 +1,2864 @@
+{
+  "date": "2026-12-02",
+  "method": "Ego Lite DOM observations; elapsed milliseconds since navigation",
+  "caveats": [
+    "one observation per visit",
+    "browser and server cache not controlled",
+    "response bytes not recorded in these runs",
+    "values may change between visits"
+  ],
+  "visits": [
+    {
+      "layer": 1,
+      "path": "/dx/layer1/",
+      "kind": "first",
+      "events": [
+        {
+          "area": "daily",
+          "ms": 10603,
+          "count": 9,
+          "first_value": 4249,
+          "first_status": "검증 대기"
+        },
+        {
+          "area": "first_status",
+          "ms": 16881,
+          "value": "정상"
+        },
+        {
+          "area": "column",
+          "ms": 29063,
+          "value": 33
+        }
+      ],
+      "complete": false
+    },
+    {
+      "layer": 1,
+      "path": "/dx/layer1/",
+      "kind": "revisit",
+      "events": [
+        {
+          "area": "daily_numbers",
+          "ms": 8480,
+          "count": 9
+        },
+        {
+          "area": "column",
+          "ms": 9736,
+          "value": 33
+        },
+        {
+          "area": "period",
+          "ms": 9850,
+          "value": "Event Master"
+        },
+        {
+          "area": "dday",
+          "ms": 16388,
+          "status": "일부 조회 실패"
+        },
+        {
+          "area": "issues",
+          "ms": 19270,
+          "status": "점검 대기 3개"
+        },
+        {
+          "area": "daily_status",
+          "ms": 19327,
+          "count": 9
+        }
+      ],
+      "complete": false,
+      "observed_ms": 58561
+    },
+    {
+      "layer": 1,
+      "path": "/dx/layer1/",
+      "kind": "repeat",
+      "events": [
+        {
+          "area": "daily_numbers",
+          "ms": 16833,
+          "count": 9,
+          "first_value": 4249
+        },
+        {
+          "area": "period",
+          "ms": 21375,
+          "value": "Event Master"
+        },
+        {
+          "area": "issues",
+          "ms": 25709,
+          "status": "점검 대기 3개"
+        },
+        {
+          "area": "dday",
+          "ms": 25784,
+          "status": "확인한 앞부분 수집 예정"
+        },
+        {
+          "area": "daily_status",
+          "ms": 26098,
+          "count": 9
+        },
+        {
+          "area": "column",
+          "ms": 27654,
+          "value": 33
+        }
+      ],
+      "complete": false,
+      "observed_ms": 65597,
+      "daily_cards": [
+        {
+          "name": "SEA Retail",
+          "count": 4249,
+          "status": "정상"
+        },
+        {
+          "name": "SEDA Retail",
+          "count": 1881,
+          "status": "정상"
+        },
+        {
+          "name": "SIEL Retail",
+          "count": 2378,
+          "status": "수집중"
+        },
+        {
+          "name": "SEG Retail",
+          "count": 2413,
+          "status": "수집중"
+        },
+        {
+          "name": "SEM Retail",
+          "count": 1438,
+          "status": "수집중"
+        },
+        {
+          "name": "TSE Retail",
+          "count": 850,
+          "status": "정상"
+        },
+        {
+          "name": "SEIB Retail",
+          "count": 1305,
+          "status": "이상"
+        },
+        {
+          "name": "SEUK Retail",
+          "count": 2455,
+          "status": "정상"
+        },
+        {
+          "name": "YouTube",
+          "value": "100%",
+          "status": "정상"
+        }
+      ]
+    },
+    {
+      "layer": 2,
+      "path": "/dx/layer2/",
+      "kind": "first",
+      "events": [
+        {
+          "area": "null",
+          "ms": 13108,
+          "value": 1085
+        },
+        {
+          "area": "duplicate",
+          "ms": 14569,
+          "value": 0
+        },
+        {
+          "area": "format_summary",
+          "ms": 23385,
+          "value": 16
+        }
+      ]
+    },
+    {
+      "layer": 3,
+      "path": "/dx/layer3/",
+      "kind": "first",
+      "events": [
+        {
+          "area": "category",
+          "ms": 17315,
+          "value": 1892
+        },
+        {
+          "area": "missing",
+          "ms": 31242,
+          "value": 1132,
+          "fields": 18
+        },
+        {
+          "area": "crossfield",
+          "ms": 36783,
+          "value": 16972,
+          "abnormal": 26,
+          "review": 210
+        }
+      ],
+      "final_summary": {
+        "total": 18864,
+        "passed": 18838,
+        "failed": 26,
+        "rate": "99.86%"
+      }
+    },
+    {
+      "layer": 2,
+      "path": "/dx/layer2/",
+      "kind": "revisit",
+      "events": [
+        {
+          "area": "duplicate",
+          "ms": 13417,
+          "value": 0
+        },
+        {
+          "area": "null",
+          "ms": 14483,
+          "value": 1085
+        },
+        {
+          "area": "format_summary",
+          "ms": 19042,
+          "value": 16
+        }
+      ],
+      "total": 1101,
+      "observed_ms": 50521
+    },
+    {
+      "layer": 3,
+      "path": "/dx/layer3/",
+      "kind": "revisit",
+      "events": [
+        {
+          "area": "category",
+          "ms": 6574,
+          "value": 1892
+        },
+        {
+          "area": "missing",
+          "ms": 7080,
+          "value": 1132,
+          "fields": 18
+        },
+        {
+          "area": "crossfield",
+          "ms": 15188,
+          "value": 17606,
+          "abnormal": 28,
+          "review": 210
+        }
+      ],
+      "final_summary": {
+        "total": 19498,
+        "passed": 19470,
+        "failed": 28,
+        "rate": "99.86%"
+      },
+      "observed_ms": 50381
+    },
+    {
+      "layer": 2,
+      "path": "/dx/layer2/",
+      "kind": "browser_force_reload",
+      "simultaneous": true,
+      "events": [
+        {
+          "area": "duplicate",
+          "ms": 11861,
+          "value": 0
+        },
+        {
+          "area": "null",
+          "ms": 15904,
+          "value": 1085
+        },
+        {
+          "area": "format_summary",
+          "ms": 29367,
+          "value": 16
+        }
+      ],
+      "total": 1101
+    },
+    {
+      "layer": 3,
+      "path": "/dx/layer3/",
+      "kind": "browser_force_reload",
+      "simultaneous": true,
+      "events": [
+        {
+          "area": "category",
+          "ms": 21273,
+          "value": 1892
+        },
+        {
+          "area": "missing",
+          "ms": 24231,
+          "value": 1132,
+          "fields": 18
+        },
+        {
+          "area": "crossfield",
+          "ms": 36759,
+          "value": 17606,
+          "abnormal": 28,
+          "review": 210
+        }
+      ],
+      "final_summary": {
+        "total": 19498,
+        "passed": 19470,
+        "failed": 28,
+        "rate": "99.86%"
+      }
+    },
+    {
+      "layer": 1,
+      "path": "/dx/layer1/",
+      "kind": "app_refresh",
+      "concurrent_with": "nine-visit baseline script",
+      "result": {
+        "date": "2026-12-02",
+        "elapsedMs": 60181,
+        "marks": [
+          {
+            "name": "daily",
+            "ms": 124,
+            "text": "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n정상\n확인\n서버별 시간\n[오전] US(NY) 00:00 KST 2026-12-01 14:00 / 수집 완료 시간 KST 09:00 (Amazon 05:50 시작)\n[오후] US(NY) 12:00 KST 2026-12-02 02:00 / 수집 완료 시간 KST 21:00 (Walmart 16:55 시작)\nHomeDepot REF·LDY: KST 13:00 시작 / 14:00 완료 예정 · 최소 수집 건수 미판정\nBest Buy TV·REF·LDY·LDY_DRYER / Lowe’s REF·LDY·LDY_DRYER: KST 13:00 시작 / 18:00 완료 예정 (10/26 수집분부터)\n▶\nTV\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n946\n정상\n일일\n946건\n정상\n리테일러\tMAIN\tBSR\tPromotion\t총 건수\t\nAmazon / a_20261201_170019\t179\t100\t0\t240\t\n정상\nBestbuy / b_20261201_002905\t300\t100\t15\t314\t\n정상\nWalmart / w_20261201_000013\t300\t100\t0\t308\t\n정상\nCostco / c20261201_001735\t84\t81\t0\t84\t\n정상\n합계\t863\t381\t15\t946\t\n⚠ NULL 컬럼\n리테일러\tNULL 컬럼\nAmazon\toriginal_sku_price\n▶\nREF\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n1,535\n정상\n▶\nLDY\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n860\n정상\n▶\nLDY_DRYER\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n908\n정상\n▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n정상\n확인\n▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n수집중\n확인\n▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인\n▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,458\n총 수집량\n수집중\n확인\n▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n정상\n확인\n▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\nECI LDY 미수집\nECI LDY_DRYER 미수집\n1,305\n총 수집량\n이상\n확인\n▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n정상\n확인\n▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료",
+            "rows": [
+              "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n정상\n확인\n서버별 시간\n[오전] US(NY) 00:00 KST 2026-12-01 14:00 / 수집 완료 시간 KST 09:00 (Amazon 05:50 시작)\n[오후] US(NY) 12:00 KST 2026-12-02 02:00 / 수집 완료 시간 KST 21:00 (Walmart 16:55 시작)\nHomeDepot",
+              "▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n정상\n확인",
+              "▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n수집중\n확인",
+              "▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인",
+              "▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,458\n총 수집량\n수집중\n확인",
+              "▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n정상\n확인",
+              "▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\nECI LDY 미수집\nECI LDY_DRYER 미수집\n1,305\n총 수집량\n이상\n확인",
+              "▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n정상\n확인",
+              "▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료"
+            ]
+          },
+          {
+            "name": "period",
+            "ms": 125,
+            "text": "2026.12\nEvent Master\n월간 이벤트 · 국가별 적재 현황\n다음 수집 예정 12월 7일\n0 / 57개국 수집\n적재 예정",
+            "rows": []
+          },
+          {
+            "name": "dday",
+            "ms": 125,
+            "text": "▶\n🇺🇸 SEA Retail\n수집 대상일: 2026-12-02 · 수집일: DB 원본 날짜 · 표시 시각: KST\n0\n확인된 수집량\n조회 실패\nD-1 검수와 별도인 당일 수집 여부 안내입니다.\n▶\nTV\n수집 대상일 2026-12-02 · D-DAY\n0건\n조회 실패\n일일\n0건\n조회 실패\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nWalmart\t-\t-\t2026-12-02 16:55 KST\t-\t-\t조회 실패\nCostco\t-\t-\t2026-12-02 13:00 ~ 15:00 KST\t-\t-\t조회 실패\nBestbuy\t-\t-\t2026-12-02 13:00 ~ 18:00 KST\t-\t-\t조회 실패\n확인된 합계\t0\t0\t\t\t0\t\n▶\nREF\n수집 대상일 2026-12-02 · D-DAY\n0건\n조회 실패\n일일\n0건\n조회 실패\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nHomeDepot\t-\t-\t2026-12-02 13:00 ~ 14:00 KST\t-\t-\t조회 실패\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\nLowes\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n확인된 합계\t0\t0\t\t\t0\t\n▶\nLDY\n수집 대상일 2026-12-02 · D-DAY\n0건\n조회 실패\n일일\n0건\n조회 실패\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nHomeDepot\t-\t-\t2026-12-02 13:00 ~ 14:00 KST\t-\t-\t조회 실패\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\nLowes\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n확인된 합계\t0\t0\t\t\t0\t\n▶\nLDY_DRYER\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 예정\n일일\n0건\n수집 예정\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nHomeDepot\t0\t0\t2026-12-02 13:00 KST\t-\t0\t수집 예정\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\nLowes\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n합계\t0\t0\t\t\t0\t\n▶\n🇧🇷 SEDA Retail\n수집 대상일: 2026-12-02 · 수집일: DB 원본 날짜 · 표시 시각: DB 원본 · 수집 시간: KST 09:00~15:00\n307\n총 수집량\n일부 수집\nD-1 검수와 별도인 당일 수집 여부 안내입니다.\n▶\nTV\n수집 대상일 2026-12-02 · D-DAY\n307건\n수집 확인\n일일\n307건\n수집 확",
+            "rows": []
+          },
+          {
+            "name": "column",
+            "ms": 125,
+            "text": "조회 중",
+            "rows": []
+          },
+          {
+            "name": "issues",
+            "ms": 125,
+            "text": "과거 미해결 · 미수집·수집 이상 점검 중\n\n검수 대상 데이터일 이전의 미해결 항목을 표시합니다. 미국·브라질은 D-2부터, 나머지는 D-1부터입니다.\n\n미해결\n정상 확인 완료\n전체 이력\n새로고침\n\n점검 대기 3개 대상",
+            "rows": []
+          },
+          {
+            "name": "daily",
+            "ms": 157,
+            "text": "검증 데이터를 조회 중입니다.",
+            "rows": [
+              "검증 데이터를 조회 중입니다."
+            ]
+          },
+          {
+            "name": "period",
+            "ms": 157,
+            "text": "검증 데이터를 조회 중입니다.",
+            "rows": []
+          },
+          {
+            "name": "dday",
+            "ms": 157,
+            "text": "수집 현황을 불러오는 중입니다.",
+            "rows": []
+          },
+          {
+            "name": "issues",
+            "ms": 157,
+            "text": "과거 미해결 이력을 확인하고 있습니다.",
+            "rows": []
+          },
+          {
+            "name": "daily",
+            "ms": 8397,
+            "text": "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n검증 대기\n확인\n▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n검증 대기\n확인\n▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n검증 대기\n확인\n▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인\n▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,458\n총 수집량\n수집중\n확인\n▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n검증 대기\n확인\n▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\n1,305\n총 수집량\n검증 대기\n확인\n▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n검증 대기\n확인\n▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료",
+            "rows": [
+              "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n검증 대기\n확인",
+              "▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n검증 대기\n확인",
+              "▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n검증 대기\n확인",
+              "▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인",
+              "▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,458\n총 수집량\n수집중\n확인",
+              "▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n검증 대기\n확인",
+              "▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\n1,305\n총 수집량\n검증 대기\n확인",
+              "▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n검증 대기\n확인",
+              "▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료"
+            ]
+          },
+          {
+            "name": "period",
+            "ms": 8397,
+            "text": "데이터를 불러오는 중입니다.",
+            "rows": []
+          },
+          {
+            "name": "dday",
+            "ms": 8410,
+            "text": "수집 현황을 불러오는 중...",
+            "rows": []
+          },
+          {
+            "name": "period",
+            "ms": 22770,
+            "text": "2026.12\nEvent Master\n월간 이벤트 · 국가별 적재 현황\n다음 수집 예정 12월 7일\n0 / 57개국 수집\n적재 예정",
+            "rows": []
+          },
+          {
+            "name": "issues",
+            "ms": 29264,
+            "text": "과거 미해결 · 미수집·수집 이상 점검 중\n\n검수 대상 데이터일 이전의 미해결 항목을 표시합니다. 미국·브라질은 D-2부터, 나머지는 D-1부터입니다.\n\n미해결\n정상 확인 완료\n전체 이력\n새로고침\n\n점검 대기 3개 대상",
+            "rows": []
+          },
+          {
+            "name": "dday",
+            "ms": 29677,
+            "text": "▶\n🇺🇸 SEA Retail\n수집 대상일: 2026-12-02 · 수집일: DB 원본 날짜 · 표시 시각: KST\n0\n확인된 수집량\n조회 실패\nD-1 검수와 별도인 당일 수집 여부 안내입니다.\n▶\nTV\n수집 대상일 2026-12-02 · D-DAY\n0건\n조회 실패\n일일\n0건\n조회 실패\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nWalmart\t-\t-\t2026-12-02 16:55 KST\t-\t-\t조회 실패\nCostco\t-\t-\t2026-12-02 13:00 ~ 15:00 KST\t-\t-\t조회 실패\nBestbuy\t-\t-\t2026-12-02 13:00 ~ 18:00 KST\t-\t-\t조회 실패\n확인된 합계\t0\t0\t\t\t0\t\n▶\nREF\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 예정\n일일\n0건\n수집 예정\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nHomeDepot\t0\t0\t2026-12-02 13:00 ~ 14:00 KST\t-\t0\t수집 예정\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\nLowes\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n합계\t0\t0\t\t\t0\t\n▶\nLDY\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 예정\n일일\n0건\n수집 예정\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nHomeDepot\t0\t0\t2026-12-02 13:00 ~ 14:00 KST\t-\t0\t수집 예정\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\nLowes\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n합계\t0\t0\t\t\t0\t\n▶\nLDY_DRYER\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 예정\n일일\n0건\n수집 예정\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nHomeDepot\t0\t0\t2026-12-02 13:00 KST\t-\t0\t수집 예정\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\nLowes\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n합계\t0\t0\t\t\t0\t\n▶\n🇧🇷 SEDA Retail\n수집 대상일: 2026-12-02 · 수집일: DB 원본 날짜 · 표시 시각: DB 원본 · 수집 시간: KST 09:00~15:00\n307\n총 수집량\n일부 수집\nD-1 검수와 별도인 당일 수집 여부 안내입니다.\n▶\nTV\n수집 대상일 2026-12-02 · D-DAY\n307건\n수집 확인\n일일\n307건\n수집 확인\n리테일러\tM",
+            "rows": []
+          },
+          {
+            "name": "daily",
+            "ms": 33962,
+            "text": "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n검증 대기\n확인\n서버별 시간\n[오전] US(NY) 00:00 KST 2026-12-01 14:00 / 수집 완료 시간 KST 09:00 (Amazon 05:50 시작)\n[오후] US(NY) 12:00 KST 2026-12-02 02:00 / 수집 완료 시간 KST 21:00 (Walmart 16:55 시작)\nHomeDepot REF·LDY: KST 13:00 시작 / 14:00 완료 예정 · 최소 수집 건수 미판정\nBest Buy TV·REF·LDY·LDY_DRYER / Lowe’s REF·LDY·LDY_DRYER: KST 13:00 시작 / 18:00 완료 예정 (10/26 수집분부터)\n▶\nTV\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n946\n검증 대기\n일일\n946건\n검증 대기\n리테일러\tMAIN\tBSR\tPromotion\t총 건수\t\nAmazon / a_20261201_170019\t179\t100\t0\t240\t\n검증 대기\nBestbuy / b_20261201_002905\t300\t100\t15\t314\t\n검증 대기\nWalmart / w_20261201_000013\t300\t100\t0\t308\t\n검증 대기\nCostco / c20261201_001735\t84\t81\t0\t84\t\n검증 대기\n합계\t863\t381\t15\t946\t\n⚠ NULL 컬럼\n리테일러\tNULL 컬럼\nAmazon\toriginal_sku_price\n▶\nREF\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n1,535\n검증 대기\n▶\nLDY\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n860\n검증 대기\n▶\nLDY_DRYER\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n908\n검증 대기\n▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n검증 대기\n확인\n▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n검증 대기\n확인\n▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인\n▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,458\n총 수집량\n수집중\n확인\n▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n검증 대기\n확인\n▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\nECI LDY 미수집\nECI LDY_DRYER 미수집\n1,305\n총 수집량\n이상\n확인\n▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n검증 대기\n확인\n▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n",
+            "rows": [
+              "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n검증 대기\n확인\n서버별 시간\n[오전] US(NY) 00:00 KST 2026-12-01 14:00 / 수집 완료 시간 KST 09:00 (Amazon 05:50 시작)\n[오후] US(NY) 12:00 KST 2026-12-02 02:00 / 수집 완료 시간 KST 21:00 (Walmart 16:55 시작)\nHomeDe",
+              "▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n검증 대기\n확인",
+              "▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n검증 대기\n확인",
+              "▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인",
+              "▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,458\n총 수집량\n수집중\n확인",
+              "▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n검증 대기\n확인",
+              "▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\nECI LDY 미수집\nECI LDY_DRYER 미수집\n1,305\n총 수집량\n이상\n확인",
+              "▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n검증 대기\n확인",
+              "▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료"
+            ]
+          }
+        ],
+        "apiResources": [
+          {
+            "path": "/dx/layer1/api/collection-current/",
+            "refresh": false,
+            "durationMs": 33,
+            "transferBytes": 0,
+            "encodedBodyBytes": 0,
+            "decodedBodyBytes": 0
+          },
+          {
+            "path": "/dx/layer1/api/collection-current/",
+            "refresh": false,
+            "durationMs": 33,
+            "transferBytes": 0,
+            "encodedBodyBytes": 0,
+            "decodedBodyBytes": 0
+          },
+          {
+            "path": "/dx/layer1/api/collection-current/",
+            "refresh": false,
+            "durationMs": 33,
+            "transferBytes": 0,
+            "encodedBodyBytes": 0,
+            "decodedBodyBytes": 0
+          },
+          {
+            "path": "/dx/layer1/api/stats/",
+            "refresh": true,
+            "durationMs": 8222,
+            "transferBytes": 66338,
+            "encodedBodyBytes": 66038,
+            "decodedBodyBytes": 66038
+          },
+          {
+            "path": "/dx/layer1/api/column-statistics/overview/",
+            "refresh": true,
+            "durationMs": 20044,
+            "transferBytes": 15768,
+            "encodedBodyBytes": 15468,
+            "decodedBodyBytes": 15468
+          },
+          {
+            "path": "/dx/layer1/api/column-statistics/overview/",
+            "refresh": true,
+            "durationMs": 17518,
+            "transferBytes": 13852,
+            "encodedBodyBytes": 13552,
+            "decodedBodyBytes": 13552
+          },
+          {
+            "path": "/dx/layer1/api/stats/",
+            "refresh": true,
+            "durationMs": 14338,
+            "transferBytes": 10912,
+            "encodedBodyBytes": 10612,
+            "decodedBodyBytes": 10612
+          },
+          {
+            "path": "/dx/layer1/api/collection-status/",
+            "refresh": true,
+            "durationMs": 21254,
+            "transferBytes": 11355,
+            "encodedBodyBytes": 11055,
+            "decodedBodyBytes": 11055
+          },
+          {
+            "path": "/dx/layer1/api/check/status/",
+            "refresh": false,
+            "durationMs": 15783,
+            "transferBytes": 396,
+            "encodedBodyBytes": 96,
+            "decodedBodyBytes": 96
+          },
+          {
+            "path": "/dx/layer1/api/collection-volume/",
+            "refresh": false,
+            "durationMs": 8007,
+            "transferBytes": 0,
+            "encodedBodyBytes": 0,
+            "decodedBodyBytes": 0
+          },
+          {
+            "path": "/dx/layer1/api/retail-reviews/",
+            "refresh": false,
+            "durationMs": 8007,
+            "transferBytes": 0,
+            "encodedBodyBytes": 0,
+            "decodedBodyBytes": 0
+          },
+          {
+            "path": "/dx/layer1/retail/api/summary/",
+            "refresh": true,
+            "durationMs": 18444,
+            "transferBytes": 6026,
+            "encodedBodyBytes": 5726,
+            "decodedBodyBytes": 5726
+          },
+          {
+            "path": "/dx/layer1/retail/api/summary/",
+            "refresh": true,
+            "durationMs": 19111,
+            "transferBytes": 2278,
+            "encodedBodyBytes": 1978,
+            "decodedBodyBytes": 1978
+          },
+          {
+            "path": "/dx/layer1/retail/api/summary/",
+            "refresh": true,
+            "durationMs": 19511,
+            "transferBytes": 2252,
+            "encodedBodyBytes": 1952,
+            "decodedBodyBytes": 1952
+          },
+          {
+            "path": "/dx/layer1/retail/api/summary/",
+            "refresh": true,
+            "durationMs": 19984,
+            "transferBytes": 3936,
+            "encodedBodyBytes": 3636,
+            "decodedBodyBytes": 3636
+          },
+          {
+            "path": "/dx/layer1/api/collection-issues/",
+            "refresh": false,
+            "durationMs": 20850,
+            "transferBytes": 525819,
+            "encodedBodyBytes": 525519,
+            "decodedBodyBytes": 525519
+          },
+          {
+            "path": "/dx/layer1/api/collection-volume/",
+            "refresh": false,
+            "durationMs": 8013,
+            "transferBytes": 0,
+            "encodedBodyBytes": 0,
+            "decodedBodyBytes": 0
+          },
+          {
+            "path": "/dx/layer1/api/column-statistics/overview/",
+            "refresh": true,
+            "durationMs": 22314,
+            "transferBytes": 7560,
+            "encodedBodyBytes": 7260,
+            "decodedBodyBytes": 7260
+          },
+          {
+            "path": "/dx/layer1/api/column-statistics/overview/",
+            "refresh": true,
+            "durationMs": 21069,
+            "transferBytes": 6931,
+            "encodedBodyBytes": 6631,
+            "decodedBodyBytes": 6631
+          },
+          {
+            "path": "/dx/layer1/api/collection-volume/",
+            "refresh": false,
+            "durationMs": 8000,
+            "transferBytes": 0,
+            "encodedBodyBytes": 0,
+            "decodedBodyBytes": 0
+          },
+          {
+            "path": "/dx/layer1/api/column-statistics/overview/",
+            "refresh": true,
+            "durationMs": 6913,
+            "transferBytes": 5612,
+            "encodedBodyBytes": 5312,
+            "decodedBodyBytes": 5312
+          },
+          {
+            "path": "/dx/layer1/api/column-statistics/overview/",
+            "refresh": true,
+            "durationMs": 4914,
+            "transferBytes": 7151,
+            "encodedBodyBytes": 6851,
+            "decodedBodyBytes": 6851
+          }
+        ]
+      }
+    }
+  ],
+  "script_run": {
+    "concurrency": "L1 app refresh and L3 detail overlapped the run",
+    "note": "resource totals include all browser resource entries, not document; path-level resources were added after this run",
+    "visits": [
+      {
+        "layer": 1,
+        "visit": "first",
+        "result": {
+          "date": "2026-12-02",
+          "elapsedMs": 60476,
+          "records": [
+            {
+              "name": "issues",
+              "ms": 151,
+              "text": "",
+              "rows": []
+            },
+            {
+              "name": "daily",
+              "ms": 298,
+              "text": "로딩 중...\n데이터를 불러오고 있습니다",
+              "rows": [
+                "로딩 중...\n데이터를 불러오고 있습니다"
+              ]
+            },
+            {
+              "name": "period",
+              "ms": 298,
+              "text": "로딩 중...\n데이터를 불러오고 있습니다",
+              "rows": []
+            },
+            {
+              "name": "dday",
+              "ms": 298,
+              "text": "수집 현황을 불러오는 중...",
+              "rows": []
+            },
+            {
+              "name": "column",
+              "ms": 298,
+              "text": "조회 중",
+              "rows": []
+            },
+            {
+              "name": "daily",
+              "ms": 347,
+              "text": "검증 데이터를 조회 중입니다.",
+              "rows": [
+                "검증 데이터를 조회 중입니다."
+              ]
+            },
+            {
+              "name": "period",
+              "ms": 347,
+              "text": "검증 데이터를 조회 중입니다.",
+              "rows": []
+            },
+            {
+              "name": "dday",
+              "ms": 347,
+              "text": "수집 현황을 불러오는 중입니다.",
+              "rows": []
+            },
+            {
+              "name": "issues",
+              "ms": 347,
+              "text": "과거 미해결 이력을 확인하고 있습니다.",
+              "rows": []
+            },
+            {
+              "name": "daily",
+              "ms": 8799,
+              "text": "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n검증 대기\n확인\n▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n검증 대기\n확인\n▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n검증 대기\n확인\n▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인\n▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,448\n총 수집량\n수집중\n확인\n▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n검증 대기\n확인\n▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\n1,305\n총 수집량\n검증 대기\n확인\n▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n검증 대기\n확인\n▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료",
+              "rows": [
+                "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n검증 대기\n확인",
+                "▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n검증 대기\n확인",
+                "▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n검증 대기\n확인",
+                "▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인",
+                "▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,448\n총 수집량\n수집중\n확인",
+                "▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n검증 대기\n확인",
+                "▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\n1,305\n총 수집량\n검증 대기\n확인",
+                "▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n검증 대기\n확인",
+                "▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료"
+              ]
+            },
+            {
+              "name": "period",
+              "ms": 8799,
+              "text": "데이터를 불러오는 중입니다.",
+              "rows": []
+            },
+            {
+              "name": "dday",
+              "ms": 8808,
+              "text": "수집 현황을 불러오는 중...",
+              "rows": []
+            },
+            {
+              "name": "period",
+              "ms": 8928,
+              "text": "2026.12\nEvent Master\n월간 이벤트 · 국가별 적재 현황\n다음 수집 예정 12월 7일\n0 / 57개국 수집\n적재 예정",
+              "rows": []
+            },
+            {
+              "name": "column",
+              "ms": 11172,
+              "text": "33",
+              "rows": []
+            },
+            {
+              "name": "issues",
+              "ms": 13208,
+              "text": "과거 미해결 · 미수집·수집 이상 점검 중\n\n검수 대상 데이터일 이전의 미해결 항목을 표시합니다. 미국·브라질은 D-2부터, 나머지는 D-1부터입니다.\n\n미해결\n정상 확인 완료\n전체 이력\n새로고침\n\n점검 대기 3개 대상",
+              "rows": []
+            },
+            {
+              "name": "daily",
+              "ms": 13770,
+              "text": "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n정상\n확인\n서버별 시간\n[오전] US(NY) 00:00 KST 2026-12-01 14:00 / 수집 완료 시간 KST 09:00 (Amazon 05:50 시작)\n[오후] US(NY) 12:00 KST 2026-12-02 02:00 / 수집 완료 시간 KST 21:00 (Walmart 16:55 시작)\nHomeDepot REF·LDY: KST 13:00 시작 / 14:00 완료 예정 · 최소 수집 건수 미판정\nBest Buy TV·REF·LDY·LDY_DRYER / Lowe’s REF·LDY·LDY_DRYER: KST 13:00 시작 / 18:00 완료 예정 (10/26 수집분부터)\n▶\nTV\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n946\n정상\n일일\n946건\n정상\n리테일러\tMAIN\tBSR\tPromotion\t총 건수\t\nAmazon / a_20261201_170019\t179\t100\t0\t240\t\n정상\nBestbuy / b_20261201_002905\t300\t100\t15\t314\t\n정상\nWalmart / w_20261201_000013\t300\t100\t0\t308\t\n정상\nCostco / c20261201_001735\t84\t81\t0\t84\t\n정상\n합계\t863\t381\t15\t946\t\n⚠ NULL 컬럼\n리테일러\tNULL 컬럼\nAmazon\toriginal_sku_price\n▶\nREF\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n1,535\n정상\n▶\nLDY\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n860\n정상\n▶\nLDY_DRYER\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n908\n정상\n▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n정상\n확인\n▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n수집중\n확인\n▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인\n▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,448\n총 수집량\n수집중\n확인\n▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n정상\n확인\n▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\nECI LDY 미수집\nECI LDY_DRYER 미수집\n1,305\n총 수집량\n이상\n확인\n▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n정상\n확인\n▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료",
+              "rows": [
+                "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n정상\n확인\n서버별 시간\n[오전] US(NY) 00:00 KST 2026-12-01 14:00 / 수집 완료 시간 KST 09:00 (Amazon 05:50 시작)\n[오후] US(NY) 12:00 KST 2026-12-02 02:00 / 수집 완료 시간 KST 21:00 (Walmart 16:55 시작)\nHomeDepot REF·LDY: KST 13:00 시작 / 14:00 완료 예정 · 최소 수집 건수 미판",
+                "▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n정상\n확인",
+                "▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n수집중\n확인",
+                "▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인",
+                "▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,448\n총 수집량\n수집중\n확인",
+                "▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n정상\n확인",
+                "▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\nECI LDY 미수집\nECI LDY_DRYER 미수집\n1,305\n총 수집량\n이상\n확인",
+                "▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n정상\n확인",
+                "▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료"
+              ]
+            },
+            {
+              "name": "dday",
+              "ms": 14504,
+              "text": "▶\n🇺🇸 SEA Retail\n수집 대상일: 2026-12-02 · 수집일: DB 원본 날짜 · 표시 시각: KST\n0\n확인된 수집량\n조회 실패\nD-1 검수와 별도인 당일 수집 여부 안내입니다.\n▶\nTV\n수집 대상일 2026-12-02 · D-DAY\n0건\n조회 실패\n일일\n0건\n조회 실패\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nWalmart\t-\t-\t2026-12-02 16:55 KST\t-\t-\t조회 실패\nCostco\t-\t-\t2026-12-02 13:00 ~ 15:00 KST\t-\t-\t조회 실패\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n확인된 합계\t0\t0\t\t\t0\t\n▶\nREF\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 예정\n일일\n0건\n수집 예정\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nHomeDepot\t0\t0\t2026-12-02 13:00 ~ 14:00 KST\t-\t0\t수집 예정\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\nLowes\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n합계\t0\t0\t\t\t0\t\n▶\nLDY\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 예정\n일일\n0건\n수집 예정\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nHomeDepot\t0\t0\t2026-12-02 13:00 ~ 14:00 KST\t-\t0\t수집 예정\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\nLowes\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n합계\t0\t0\t\t\t0\t\n▶\nLDY_DRYER\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 예정\n일일\n0건\n수집 예정\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nHomeDepot\t0\t0\t2026-12-02 13:00 KST\t-\t0\t수집 예정\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\nLowes\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n합계\t0\t0\t\t\t0\t\n▶\n🇧🇷 SEDA Retail\n수집 대상일: 2026-12-02 · 수집일: DB 원본 날짜 · 표시 시각: DB 원본 · 수집 시간: KST 09:00~15:00\n0\n총 수집량\n수집 대기\nD-1 검수와 별도인 당일 수집 여부 안내입니다.\n▶\nTV\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 대기\n일일\n0건\n수집 대기\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nCasas Bahia\t0\t0\t2026-12-02 09:00 ~ 15:00 KST\t-\t0\t수집 대기\n합계\t0\t0\t\t\t0\t\n▶\nREF\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 대기\n일일\n0건\n수집 대기\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nCasas Bahia\t0\t0\t2026-12-02 09:00 ~ 15:00 KST\t-\t0\t수집 대기\n합계\t0\t0\t\t\t0\t\n▶\nLDY\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 대기\n일일\n0건\n수집 대기\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nCasas Bahia\t0\t0\t2026-12-02 09:00 ~ 15:00 KST\t-\t0\t수집 대기\n합계\t0\t0\t\t\t0",
+              "rows": []
+            }
+          ],
+          "resources": {
+            "count": 94,
+            "transferBytes": 818649
+          }
+        }
+      },
+      {
+        "layer": 1,
+        "visit": "revisit",
+        "result": {
+          "date": "2026-12-02",
+          "elapsedMs": 64650,
+          "records": [
+            {
+              "name": "issues",
+              "ms": 4446,
+              "text": "",
+              "rows": []
+            },
+            {
+              "name": "daily",
+              "ms": 4523,
+              "text": "로딩 중...\n데이터를 불러오고 있습니다",
+              "rows": [
+                "로딩 중...\n데이터를 불러오고 있습니다"
+              ]
+            },
+            {
+              "name": "period",
+              "ms": 4523,
+              "text": "로딩 중...\n데이터를 불러오고 있습니다",
+              "rows": []
+            },
+            {
+              "name": "dday",
+              "ms": 4523,
+              "text": "수집 현황을 불러오는 중...",
+              "rows": []
+            },
+            {
+              "name": "column",
+              "ms": 4523,
+              "text": "조회 중",
+              "rows": []
+            },
+            {
+              "name": "daily",
+              "ms": 4542,
+              "text": "SEA Retail\n마지막 정상 확인 · 10:32 KST · 재조회 중\n4,249\n이전 확인 수집량\nSEDA Retail\n마지막 정상 확인 · 10:32 KST · 재조회 중\n1,779\n이전 확인 수집량\nTSE Retail\n마지막 정상 확인 · 10:32 KST · 재조회 중\n850\n이전 확인 수집량\nSEUK Retail\n마지막 정상 확인 · 10:32 KST · 재조회 중\n2,455\n이전 확인 수집량\nYouTube\n마지막 정상 확인 · 10:32 KST · 재조회 중\n240\n이전 확인 수집량\n검증 데이터를 조회 중입니다.",
+              "rows": [
+                "SEA Retail\n마지막 정상 확인 · 10:32 KST · 재조회 중\n4,249\n이전 확인 수집량",
+                "SEDA Retail\n마지막 정상 확인 · 10:32 KST · 재조회 중\n1,779\n이전 확인 수집량",
+                "TSE Retail\n마지막 정상 확인 · 10:32 KST · 재조회 중\n850\n이전 확인 수집량",
+                "SEUK Retail\n마지막 정상 확인 · 10:32 KST · 재조회 중\n2,455\n이전 확인 수집량",
+                "YouTube\n마지막 정상 확인 · 10:32 KST · 재조회 중\n240\n이전 확인 수집량",
+                "검증 데이터를 조회 중입니다."
+              ]
+            },
+            {
+              "name": "period",
+              "ms": 4542,
+              "text": "검증 데이터를 조회 중입니다.",
+              "rows": []
+            },
+            {
+              "name": "dday",
+              "ms": 4542,
+              "text": "수집 현황을 불러오는 중입니다.",
+              "rows": []
+            },
+            {
+              "name": "issues",
+              "ms": 4542,
+              "text": "과거 미해결 이력을 확인하고 있습니다.",
+              "rows": []
+            },
+            {
+              "name": "daily",
+              "ms": 11147,
+              "text": "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n검증 대기\n확인\n▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n검증 대기\n확인\n▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n검증 대기\n확인\n▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인\n▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,448\n총 수집량\n수집중\n확인\n▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n검증 대기\n확인\n▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\n1,305\n총 수집량\n검증 대기\n확인\n▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n검증 대기\n확인\n▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료",
+              "rows": [
+                "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n검증 대기\n확인",
+                "▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n검증 대기\n확인",
+                "▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n검증 대기\n확인",
+                "▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인",
+                "▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,448\n총 수집량\n수집중\n확인",
+                "▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n검증 대기\n확인",
+                "▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\n1,305\n총 수집량\n검증 대기\n확인",
+                "▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n검증 대기\n확인",
+                "▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료"
+              ]
+            },
+            {
+              "name": "period",
+              "ms": 11147,
+              "text": "데이터를 불러오는 중입니다.",
+              "rows": []
+            },
+            {
+              "name": "dday",
+              "ms": 11156,
+              "text": "수집 현황을 불러오는 중...",
+              "rows": []
+            },
+            {
+              "name": "period",
+              "ms": 13737,
+              "text": "2026.12\nEvent Master\n월간 이벤트 · 국가별 적재 현황\n다음 수집 예정 12월 7일\n0 / 57개국 수집\n적재 예정",
+              "rows": []
+            },
+            {
+              "name": "issues",
+              "ms": 18059,
+              "text": "과거 미해결 · 미수집·수집 이상 점검 중\n\n검수 대상 데이터일 이전의 미해결 항목을 표시합니다. 미국·브라질은 D-2부터, 나머지는 D-1부터입니다.\n\n미해결\n정상 확인 완료\n전체 이력\n새로고침\n\n점검 대기 3개 대상",
+              "rows": []
+            },
+            {
+              "name": "dday",
+              "ms": 19144,
+              "text": "▶\n🇺🇸 SEA Retail\n수집 대상일: 2026-12-02 · 수집일: DB 원본 날짜 · 표시 시각: KST\n0\n총 수집량\n수집 예정\nD-1 검수와 별도인 당일 수집 여부 안내입니다.\n▶\nTV\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 예정\n일일\n0건\n수집 예정\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nWalmart\t0\t0\t2026-12-02 16:55 KST\t-\t0\t수집 예정\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n합계\t0\t0\t\t\t0\t\n▶\nREF\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 예정\n일일\n0건\n수집 예정\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nHomeDepot\t0\t0\t2026-12-02 13:00 ~ 14:00 KST\t-\t0\t수집 예정\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\nLowes\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n합계\t0\t0\t\t\t0\t\n▶\nLDY\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 예정\n일일\n0건\n수집 예정\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nHomeDepot\t0\t0\t2026-12-02 13:00 ~ 14:00 KST\t-\t0\t수집 예정\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\nLowes\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n합계\t0\t0\t\t\t0\t\n▶\nLDY_DRYER\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 예정\n일일\n0건\n수집 예정\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nHomeDepot\t0\t0\t2026-12-02 13:00 KST\t-\t0\t수집 예정\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\nLowes\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n합계\t0\t0\t\t\t0\t\n▶\n🇧🇷 SEDA Retail\n수집 대상일: 2026-12-02 · 수집일: DB 원본 날짜 · 표시 시각: DB 원본 · 수집 시간: KST 09:00~15:00\n0\n총 수집량\n수집 대기\nD-1 검수와 별도인 당일 수집 여부 안내입니다.\n▶\nTV\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 대기\n일일\n0건\n수집 대기\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nCasas Bahia\t0\t0\t2026-12-02 09:00 ~ 15:00 KST\t-\t0\t수집 대기\n합계\t0\t0\t\t\t0\t\n▶\nREF\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 대기\n일일\n0건\n수집 대기\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nCasas Bahia\t0\t0\t2026-12-02 09:00 ~ 15:00 KST\t-\t0\t수집 대기\n합계\t0\t0\t\t\t0\t\n▶\nLDY\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 대기\n일일\n0건\n수집 대기\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nCasas Bahia\t0\t0\t2026-12-02 09:00 ~ 15:00 KST\t-\t0\t수집 대기\n합계\t0\t0\t\t\t0",
+              "rows": []
+            },
+            {
+              "name": "daily",
+              "ms": 19574,
+              "text": "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n정상\n확인\n서버별 시간\n[오전] US(NY) 00:00 KST 2026-12-01 14:00 / 수집 완료 시간 KST 09:00 (Amazon 05:50 시작)\n[오후] US(NY) 12:00 KST 2026-12-02 02:00 / 수집 완료 시간 KST 21:00 (Walmart 16:55 시작)\nHomeDepot REF·LDY: KST 13:00 시작 / 14:00 완료 예정 · 최소 수집 건수 미판정\nBest Buy TV·REF·LDY·LDY_DRYER / Lowe’s REF·LDY·LDY_DRYER: KST 13:00 시작 / 18:00 완료 예정 (10/26 수집분부터)\n▶\nTV\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n946\n정상\n일일\n946건\n정상\n리테일러\tMAIN\tBSR\tPromotion\t총 건수\t\nAmazon / a_20261201_170019\t179\t100\t0\t240\t\n정상\nBestbuy / b_20261201_002905\t300\t100\t15\t314\t\n정상\nWalmart / w_20261201_000013\t300\t100\t0\t308\t\n정상\nCostco / c20261201_001735\t84\t81\t0\t84\t\n정상\n합계\t863\t381\t15\t946\t\n⚠ NULL 컬럼\n리테일러\tNULL 컬럼\nAmazon\toriginal_sku_price\n▶\nREF\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n1,535\n정상\n▶\nLDY\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n860\n정상\n▶\nLDY_DRYER\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n908\n정상\n▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n정상\n확인\n▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n수집중\n확인\n▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인\n▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,448\n총 수집량\n수집중\n확인\n▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n정상\n확인\n▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\nECI LDY 미수집\nECI LDY_DRYER 미수집\n1,305\n총 수집량\n이상\n확인\n▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n정상\n확인\n▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료",
+              "rows": [
+                "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n정상\n확인\n서버별 시간\n[오전] US(NY) 00:00 KST 2026-12-01 14:00 / 수집 완료 시간 KST 09:00 (Amazon 05:50 시작)\n[오후] US(NY) 12:00 KST 2026-12-02 02:00 / 수집 완료 시간 KST 21:00 (Walmart 16:55 시작)\nHomeDepot REF·LDY: KST 13:00 시작 / 14:00 완료 예정 · 최소 수집 건수 미판",
+                "▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n정상\n확인",
+                "▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n수집중\n확인",
+                "▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인",
+                "▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,448\n총 수집량\n수집중\n확인",
+                "▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n정상\n확인",
+                "▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\nECI LDY 미수집\nECI LDY_DRYER 미수집\n1,305\n총 수집량\n이상\n확인",
+                "▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n정상\n확인",
+                "▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료"
+              ]
+            },
+            {
+              "name": "column",
+              "ms": 21907,
+              "text": "33",
+              "rows": []
+            }
+          ],
+          "resources": {
+            "count": 86,
+            "transferBytes": 818759
+          }
+        }
+      },
+      {
+        "layer": 1,
+        "visit": "forced-refresh",
+        "result": {
+          "date": "2026-12-02",
+          "elapsedMs": 60016,
+          "records": [
+            {
+              "name": "issues",
+              "ms": 88,
+              "text": "",
+              "rows": []
+            },
+            {
+              "name": "daily",
+              "ms": 198,
+              "text": "로딩 중...\n데이터를 불러오고 있습니다",
+              "rows": [
+                "로딩 중...\n데이터를 불러오고 있습니다"
+              ]
+            },
+            {
+              "name": "period",
+              "ms": 198,
+              "text": "로딩 중...\n데이터를 불러오고 있습니다",
+              "rows": []
+            },
+            {
+              "name": "dday",
+              "ms": 199,
+              "text": "수집 현황을 불러오는 중...",
+              "rows": []
+            },
+            {
+              "name": "column",
+              "ms": 199,
+              "text": "조회 중",
+              "rows": []
+            },
+            {
+              "name": "daily",
+              "ms": 347,
+              "text": "SEA Retail\n마지막 정상 확인 · 10:33 KST · 재조회 중\n4,249\n이전 확인 수집량\nSEDA Retail\n마지막 정상 확인 · 10:33 KST · 재조회 중\n1,779\n이전 확인 수집량\nTSE Retail\n마지막 정상 확인 · 10:33 KST · 재조회 중\n850\n이전 확인 수집량\nSEUK Retail\n마지막 정상 확인 · 10:33 KST · 재조회 중\n2,455\n이전 확인 수집량\nYouTube\n마지막 정상 확인 · 10:33 KST · 재조회 중\n240\n이전 확인 수집량\n검증 데이터를 조회 중입니다.",
+              "rows": [
+                "SEA Retail\n마지막 정상 확인 · 10:33 KST · 재조회 중\n4,249\n이전 확인 수집량",
+                "SEDA Retail\n마지막 정상 확인 · 10:33 KST · 재조회 중\n1,779\n이전 확인 수집량",
+                "TSE Retail\n마지막 정상 확인 · 10:33 KST · 재조회 중\n850\n이전 확인 수집량",
+                "SEUK Retail\n마지막 정상 확인 · 10:33 KST · 재조회 중\n2,455\n이전 확인 수집량",
+                "YouTube\n마지막 정상 확인 · 10:33 KST · 재조회 중\n240\n이전 확인 수집량",
+                "검증 데이터를 조회 중입니다."
+              ]
+            },
+            {
+              "name": "period",
+              "ms": 347,
+              "text": "검증 데이터를 조회 중입니다.",
+              "rows": []
+            },
+            {
+              "name": "dday",
+              "ms": 347,
+              "text": "수집 현황을 불러오는 중입니다.",
+              "rows": []
+            },
+            {
+              "name": "issues",
+              "ms": 347,
+              "text": "과거 미해결 이력을 확인하고 있습니다.",
+              "rows": []
+            },
+            {
+              "name": "column",
+              "ms": 2637,
+              "text": "33",
+              "rows": []
+            },
+            {
+              "name": "daily",
+              "ms": 4118,
+              "text": "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n검증 대기\n확인\n▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n검증 대기\n확인\n▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n검증 대기\n확인\n▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인\n▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,448\n총 수집량\n수집중\n확인\n▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n검증 대기\n확인\n▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\n1,305\n총 수집량\n검증 대기\n확인\n▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n검증 대기\n확인\n▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료",
+              "rows": [
+                "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n검증 대기\n확인",
+                "▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n검증 대기\n확인",
+                "▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n검증 대기\n확인",
+                "▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인",
+                "▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,448\n총 수집량\n수집중\n확인",
+                "▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n검증 대기\n확인",
+                "▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\n1,305\n총 수집량\n검증 대기\n확인",
+                "▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n검증 대기\n확인",
+                "▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료"
+              ]
+            },
+            {
+              "name": "period",
+              "ms": 4118,
+              "text": "데이터를 불러오는 중입니다.",
+              "rows": []
+            },
+            {
+              "name": "dday",
+              "ms": 4126,
+              "text": "수집 현황을 불러오는 중...",
+              "rows": []
+            },
+            {
+              "name": "dday",
+              "ms": 4185,
+              "text": "▶\n🇺🇸 SEA Retail\n수집 대상일: 2026-12-02 · 수집일: DB 원본 날짜 · 표시 시각: KST\n0\n총 수집량\n수집 예정\nD-1 검수와 별도인 당일 수집 여부 안내입니다.\n▶\nTV\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 예정\n일일\n0건\n수집 예정\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nWalmart\t0\t0\t2026-12-02 16:55 KST\t-\t0\t수집 예정\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n합계\t0\t0\t\t\t0\t\n▶\nREF\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 예정\n일일\n0건\n수집 예정\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nHomeDepot\t0\t0\t2026-12-02 13:00 ~ 14:00 KST\t-\t0\t수집 예정\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\nLowes\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n합계\t0\t0\t\t\t0\t\n▶\nLDY\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 예정\n일일\n0건\n수집 예정\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nHomeDepot\t0\t0\t2026-12-02 13:00 ~ 14:00 KST\t-\t0\t수집 예정\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\nLowes\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n합계\t0\t0\t\t\t0\t\n▶\nLDY_DRYER\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 예정\n일일\n0건\n수집 예정\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nHomeDepot\t0\t0\t2026-12-02 13:00 KST\t-\t0\t수집 예정\nCostco\t0\t0\t2026-12-02 13:00 ~ 15:00 KST\t-\t0\t수집 예정\nBestbuy\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\nLowes\t0\t0\t2026-12-02 13:00 ~ 18:00 KST\t-\t0\t수집 예정\n합계\t0\t0\t\t\t0\t\n▶\n🇧🇷 SEDA Retail\n수집 대상일: 2026-12-02 · 수집일: DB 원본 날짜 · 표시 시각: DB 원본 · 수집 시간: KST 09:00~15:00\n0\n총 수집량\n수집 대기\nD-1 검수와 별도인 당일 수집 여부 안내입니다.\n▶\nTV\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 대기\n일일\n0건\n수집 대기\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nCasas Bahia\t0\t0\t2026-12-02 09:00 ~ 15:00 KST\t-\t0\t수집 대기\n합계\t0\t0\t\t\t0\t\n▶\nREF\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 대기\n일일\n0건\n수집 대기\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nCasas Bahia\t0\t0\t2026-12-02 09:00 ~ 15:00 KST\t-\t0\t수집 대기\n합계\t0\t0\t\t\t0\t\n▶\nLDY\n수집 대상일 2026-12-02 · D-DAY\n0건\n수집 대기\n일일\n0건\n수집 대기\n리테일러\tMAIN\tBSR\t수집 예정 시각\t마지막 수집 시각\t총 건수\t수집 상태\nCasas Bahia\t0\t0\t2026-12-02 09:00 ~ 15:00 KST\t-\t0\t수집 대기\n합계\t0\t0\t\t\t0",
+              "rows": []
+            },
+            {
+              "name": "period",
+              "ms": 4219,
+              "text": "2026.12\nEvent Master\n월간 이벤트 · 국가별 적재 현황\n다음 수집 예정 12월 7일\n0 / 57개국 수집\n적재 예정",
+              "rows": []
+            },
+            {
+              "name": "issues",
+              "ms": 5454,
+              "text": "과거 미해결 · 미수집·수집 이상 점검 중\n\n검수 대상 데이터일 이전의 미해결 항목을 표시합니다. 미국·브라질은 D-2부터, 나머지는 D-1부터입니다.\n\n미해결\n정상 확인 완료\n전체 이력\n새로고침\n\n점검 대기 3개 대상",
+              "rows": []
+            },
+            {
+              "name": "daily",
+              "ms": 8171,
+              "text": "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n정상\n확인\n서버별 시간\n[오전] US(NY) 00:00 KST 2026-12-01 14:00 / 수집 완료 시간 KST 09:00 (Amazon 05:50 시작)\n[오후] US(NY) 12:00 KST 2026-12-02 02:00 / 수집 완료 시간 KST 21:00 (Walmart 16:55 시작)\nHomeDepot REF·LDY: KST 13:00 시작 / 14:00 완료 예정 · 최소 수집 건수 미판정\nBest Buy TV·REF·LDY·LDY_DRYER / Lowe’s REF·LDY·LDY_DRYER: KST 13:00 시작 / 18:00 완료 예정 (10/26 수집분부터)\n▶\nTV\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n946\n정상\n일일\n946건\n정상\n리테일러\tMAIN\tBSR\tPromotion\t총 건수\t\nAmazon / a_20261201_170019\t179\t100\t0\t240\t\n정상\nBestbuy / b_20261201_002905\t300\t100\t15\t314\t\n정상\nWalmart / w_20261201_000013\t300\t100\t0\t308\t\n정상\nCostco / c20261201_001735\t84\t81\t0\t84\t\n정상\n합계\t863\t381\t15\t946\t\n⚠ NULL 컬럼\n리테일러\tNULL 컬럼\nAmazon\toriginal_sku_price\n▶\nREF\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n1,535\n정상\n▶\nLDY\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n860\n정상\n▶\nLDY_DRYER\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\n전체 조회 SQL\n908\n정상\n▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n정상\n확인\n▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n수집중\n확인\n▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인\n▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,448\n총 수집량\n수집중\n확인\n▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n정상\n확인\n▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\nECI LDY 미수집\nECI LDY_DRYER 미수집\n1,305\n총 수집량\n이상\n확인\n▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n정상\n확인\n▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료",
+              "rows": [
+                "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,249\n총 수집량\n정상\n확인\n서버별 시간\n[오전] US(NY) 00:00 KST 2026-12-01 14:00 / 수집 완료 시간 KST 09:00 (Amazon 05:50 시작)\n[오후] US(NY) 12:00 KST 2026-12-02 02:00 / 수집 완료 시간 KST 21:00 (Walmart 16:55 시작)\nHomeDepot REF·LDY: KST 13:00 시작 / 14:00 완료 예정 · 최소 수집 건수 미판",
+                "▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,881\n총 수집량\n정상\n확인",
+                "▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,378\n총 수집량\n수집중\n확인",
+                "▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n3,037\n총 수집량\n수집중\n확인",
+                "▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\n1,448\n총 수집량\n수집중\n확인",
+                "▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n850\n총 수집량\n정상\n확인",
+                "▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\nECI LDY 미수집\nECI LDY_DRYER 미수집\n1,305\n총 수집량\n이상\n확인",
+                "▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,455\n총 수집량\n정상\n확인",
+                "▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료"
+              ]
+            }
+          ],
+          "resources": {
+            "count": 96,
+            "transferBytes": 1402412
+          }
+        }
+      },
+      {
+        "layer": 2,
+        "visit": "first",
+        "result": {
+          "date": "2026-12-02",
+          "elapsedMs": 60393,
+          "records": [
+            {
+              "name": "total",
+              "ms": 178,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "null",
+              "ms": 178,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "format",
+              "ms": 178,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "duplicate",
+              "ms": 178,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 178,
+              "text": "데이터 로딩 중...",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 277,
+              "text": "검증 데이터를 불러오는 중...",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 16065,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "null",
+              "ms": 16065,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "format",
+              "ms": 16065,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "duplicate",
+              "ms": 16065,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 16065,
+              "text": "🔄\n중복 검증\nDuplicate Validation\n0건\nOK\n▶",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 16677,
+              "text": "1,085",
+              "rows": []
+            },
+            {
+              "name": "null",
+              "ms": 16677,
+              "text": "1,085",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 16677,
+              "text": "🔍\nNULL 검증\nNull Validation\n1,085건\nCRITICAL\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nOK\n▶",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 25319,
+              "text": "1,101",
+              "rows": []
+            },
+            {
+              "name": "format",
+              "ms": 25319,
+              "text": "16",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 25319,
+              "text": "🔍\nNULL 검증\nNull Validation\n1,085건\nCRITICAL\n▶\n📋\n형식 검증\nFormat Validation\n16건\nCRITICAL\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nOK\n▶",
+              "rows": []
+            }
+          ],
+          "resources": {
+            "count": 47,
+            "transferBytes": 170762
+          }
+        }
+      },
+      {
+        "layer": 2,
+        "visit": "revisit",
+        "result": {
+          "date": "2026-12-02",
+          "elapsedMs": 60626,
+          "records": [
+            {
+              "name": "total",
+              "ms": 293,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "null",
+              "ms": 293,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "format",
+              "ms": 293,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "duplicate",
+              "ms": 294,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 294,
+              "text": "데이터 로딩 중...",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 428,
+              "text": "검증 데이터를 불러오는 중...",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 501,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "null",
+              "ms": 501,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "format",
+              "ms": 501,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "duplicate",
+              "ms": 501,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 501,
+              "text": "🔄\n중복 검증\nDuplicate Validation\n0건\nOK\n▶",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 14043,
+              "text": "1,085",
+              "rows": []
+            },
+            {
+              "name": "null",
+              "ms": 14043,
+              "text": "1,085",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 14043,
+              "text": "🔍\nNULL 검증\nNull Validation\n1,085건\nCRITICAL\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nOK\n▶",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 20282,
+              "text": "1,101",
+              "rows": []
+            },
+            {
+              "name": "format",
+              "ms": 20282,
+              "text": "16",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 20282,
+              "text": "🔍\nNULL 검증\nNull Validation\n1,085건\nCRITICAL\n▶\n📋\n형식 검증\nFormat Validation\n16건\nCRITICAL\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nOK\n▶",
+              "rows": []
+            }
+          ],
+          "resources": {
+            "count": 45,
+            "transferBytes": 170345
+          }
+        }
+      },
+      {
+        "layer": 2,
+        "visit": "forced-refresh",
+        "result": {
+          "date": "2026-12-02",
+          "elapsedMs": 60011,
+          "records": [
+            {
+              "name": "total",
+              "ms": 90,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "null",
+              "ms": 90,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "format",
+              "ms": 90,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "duplicate",
+              "ms": 90,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 90,
+              "text": "데이터 로딩 중...",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 407,
+              "text": "검증 데이터를 불러오는 중...",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 13297,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "null",
+              "ms": 13297,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "format",
+              "ms": 13297,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "duplicate",
+              "ms": 13297,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 13297,
+              "text": "🔄\n중복 검증\nDuplicate Validation\n0건\nOK\n▶",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 24118,
+              "text": "16",
+              "rows": []
+            },
+            {
+              "name": "format",
+              "ms": 24118,
+              "text": "16",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 24118,
+              "text": "📋\n형식 검증\nFormat Validation\n16건\nCRITICAL\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nOK\n▶",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 26754,
+              "text": "1,101",
+              "rows": []
+            },
+            {
+              "name": "null",
+              "ms": 26754,
+              "text": "1,085",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 26754,
+              "text": "🔍\nNULL 검증\nNull Validation\n1,085건\nCRITICAL\n▶\n📋\n형식 검증\nFormat Validation\n16건\nCRITICAL\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nOK\n▶",
+              "rows": []
+            }
+          ],
+          "resources": {
+            "count": 48,
+            "transferBytes": 673346
+          }
+        }
+      },
+      {
+        "layer": 3,
+        "visit": "first",
+        "result": {
+          "date": "2026-12-02",
+          "elapsedMs": 63507,
+          "records": [
+            {
+              "name": "total",
+              "ms": 3311,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "passed",
+              "ms": 3311,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "failed",
+              "ms": 3311,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "rate",
+              "ms": 3311,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "missing",
+              "ms": 3312,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교) ▶\n-\n누락 케이스\n-\n문제 필드\n-\nTV REF LDY SEM TV\nTV_Amazon -\n누락분 보기 3일치 보기\nTV_Bestbuy -\n누락분 보기 3일치 보기\nTV_Walmart -\n누락분 보기 3일치 보기",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 3312,
+              "text": "데이터를 불러오는 중...",
+              "rows": []
+            },
+            {
+              "name": "missing",
+              "ms": 3327,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n-\n누락 케이스\n-\n문제 필드\n-",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 3350,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "passed",
+              "ms": 3350,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "failed",
+              "ms": 3350,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "rate",
+              "ms": 3350,
+              "text": "0%",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 3350,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 31671,
+              "text": "1,892",
+              "rows": []
+            },
+            {
+              "name": "passed",
+              "ms": 31671,
+              "text": "1,892",
+              "rows": []
+            },
+            {
+              "name": "rate",
+              "ms": 31671,
+              "text": "100%",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 31671,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n📊\n카테고리별 특성\n▶\n1,892\n검사\n0\n이상치\nOK",
+              "rows": []
+            },
+            {
+              "name": "missing",
+              "ms": 50437,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1,132\n누락 케이스\n18\n문제 필드\nCRITICAL",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 57516,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n0\n검사\n0\n이상치\nCRITICAL\n📊\n카테고리별 특성\n▶\n1,892\n검사\n0\n이상치\nOK",
+              "rows": []
+            }
+          ],
+          "resources": {
+            "count": 48,
+            "transferBytes": 14116
+          }
+        }
+      },
+      {
+        "layer": 3,
+        "visit": "revisit",
+        "result": {
+          "date": "2026-12-02",
+          "elapsedMs": 68149,
+          "records": [
+            {
+              "name": "total",
+              "ms": 7929,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "passed",
+              "ms": 7929,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "failed",
+              "ms": 7929,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "rate",
+              "ms": 7929,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "missing",
+              "ms": 7929,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n-\n누락 케이스\n-\n문제 필드\n-",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 7929,
+              "text": "데이터를 불러오는 중...",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 7946,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "passed",
+              "ms": 7946,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "failed",
+              "ms": 7946,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "rate",
+              "ms": 7946,
+              "text": "0%",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 7946,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 32431,
+              "text": "1,892",
+              "rows": []
+            },
+            {
+              "name": "passed",
+              "ms": 32431,
+              "text": "1,892",
+              "rows": []
+            },
+            {
+              "name": "rate",
+              "ms": 32431,
+              "text": "100%",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 32431,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n📊\n카테고리별 특성\n▶\n1,892\n검사\n0\n이상치\nOK",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 49324,
+              "text": "19,508",
+              "rows": []
+            },
+            {
+              "name": "passed",
+              "ms": 49324,
+              "text": "19,480",
+              "rows": []
+            },
+            {
+              "name": "failed",
+              "ms": 49324,
+              "text": "28",
+              "rows": []
+            },
+            {
+              "name": "rate",
+              "ms": 49324,
+              "text": "99.86%",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 49324,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n17,616\n검사\n28\n이상치\n210\n확인 필요\nCRITICAL\n📊\n카테고리별 특성\n▶\n1,892\n검사\n0\n이상치\nOK",
+              "rows": []
+            },
+            {
+              "name": "missing",
+              "ms": 61062,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1,132\n누락 케이스\n18\n문제 필드\nCRITICAL",
+              "rows": []
+            }
+          ],
+          "resources": {
+            "count": 48,
+            "transferBytes": 25370
+          }
+        }
+      },
+      {
+        "layer": 3,
+        "visit": "forced-refresh",
+        "result": {
+          "date": "2026-12-02",
+          "elapsedMs": 60020,
+          "records": [
+            {
+              "name": "total",
+              "ms": 5006,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "passed",
+              "ms": 5006,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "failed",
+              "ms": 5006,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "rate",
+              "ms": 5006,
+              "text": "-",
+              "rows": []
+            },
+            {
+              "name": "missing",
+              "ms": 5006,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교) ▶\n-\n누락 케이스\n-\n문제 필드\n-\nTV REF LDY SEM TV\nTV_Amazon -\n누락분 보기 3일치 보기\nTV_Bestbuy -\n누락분 보기 3일치 보기\nTV_Walmart -\n누락분 보기 3일치 보기",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 5006,
+              "text": "데이터를 불러오는 중...",
+              "rows": []
+            },
+            {
+              "name": "missing",
+              "ms": 5035,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n-\n누락 케이스\n-\n문제 필드\n-",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 5116,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "passed",
+              "ms": 5116,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "failed",
+              "ms": 5116,
+              "text": "0",
+              "rows": []
+            },
+            {
+              "name": "rate",
+              "ms": 5116,
+              "text": "0%",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 5116,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 8524,
+              "text": "17,616",
+              "rows": []
+            },
+            {
+              "name": "passed",
+              "ms": 8524,
+              "text": "17,588",
+              "rows": []
+            },
+            {
+              "name": "failed",
+              "ms": 8524,
+              "text": "28",
+              "rows": []
+            },
+            {
+              "name": "rate",
+              "ms": 8524,
+              "text": "99.84%",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 8524,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n17,616\n검사\n28\n이상치\n210\n확인 필요\nCRITICAL",
+              "rows": []
+            },
+            {
+              "name": "total",
+              "ms": 8537,
+              "text": "19,508",
+              "rows": []
+            },
+            {
+              "name": "passed",
+              "ms": 8537,
+              "text": "19,480",
+              "rows": []
+            },
+            {
+              "name": "rate",
+              "ms": 8537,
+              "text": "99.86%",
+              "rows": []
+            },
+            {
+              "name": "body",
+              "ms": 8537,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n17,616\n검사\n28\n이상치\n210\n확인 필요\nCRITICAL\n📊\n카테고리별 특성\n▶\n1,892\n검사\n0\n이상치\nOK",
+              "rows": []
+            },
+            {
+              "name": "missing",
+              "ms": 29695,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1,132\n누락 케이스\n18\n문제 필드\nCRITICAL",
+              "rows": []
+            }
+          ],
+          "resources": {
+            "count": 47,
+            "transferBytes": 557925
+          }
+        }
+      }
+    ]
+  },
+  "l3_detail_sample": {
+    "path": "/dx/layer3/",
+    "type": "field_missing",
+    "product": "TV",
+    "retailer": "Walmart",
+    "concurrency": "overlapped nine-visit baseline",
+    "result": {
+      "elapsedMs": 30080,
+      "marks": [],
+      "resources": []
+    },
+    "date": "2026-12-02",
+    "data_period": "2026-11-29 ~ 2026-12-01",
+    "total": 64,
+    "fields": 6,
+    "first_open_timing": "not captured: observer did not match modal",
+    "repeat_open_ms": 64,
+    "repeat_note": "same page, second opening; no new resource entry observed",
+    "field_counts": {
+      "pick_up_availability": 14,
+      "fastest_delivery": 4,
+      "delivery_availability": 5,
+      "sku_status": 12,
+      "inventory_status": 6,
+      "available_quantity_for_purchase": 23
+    }
+  },
+  "l1_detail_sample": {
+    "retailer": "Amazon",
+    "product": "TV",
+    "timing": "unavailable: navigation probe did not attach",
+    "result": {
+      "path": "/dx/layer1/retail/",
+      "date": "2026-12-02",
+      "elapsed": 47036,
+      "resources": [
+        {
+          "path": "/dx/layer1/api/collection-issues/",
+          "durationMs": 4263,
+          "transferBytes": 127608,
+          "encodedBodyBytes": 127308,
+          "decodedBodyBytes": 127308
+        },
+        {
+          "path": "/dx/layer1/api/column-statistics/",
+          "durationMs": 4471,
+          "transferBytes": 6004,
+          "encodedBodyBytes": 5704,
+          "decodedBodyBytes": 5704
+        },
+        {
+          "path": "/dx/layer1/api/column-statistics/",
+          "durationMs": 4851,
+          "transferBytes": 7338,
+          "encodedBodyBytes": 7038,
+          "decodedBodyBytes": 7038
+        },
+        {
+          "path": "/dx/layer1/retail/api/raw-data/",
+          "durationMs": 4956,
+          "transferBytes": 180826,
+          "encodedBodyBytes": 180526,
+          "decodedBodyBytes": 180526
+        },
+        {
+          "path": "/dx/layer1/api/column-statistics/",
+          "durationMs": 719,
+          "transferBytes": 7405,
+          "encodedBodyBytes": 7105,
+          "decodedBodyBytes": 7105
+        },
+        {
+          "path": "/dx/layer1/api/column-statistics/",
+          "durationMs": 714,
+          "transferBytes": 6981,
+          "encodedBodyBytes": 6681,
+          "decodedBodyBytes": 6681
+        },
+        {
+          "path": "/dx/layer1/api/column-statistics/",
+          "durationMs": 600,
+          "transferBytes": 7552,
+          "encodedBodyBytes": 7252,
+          "decodedBodyBytes": 7252
+        },
+        {
+          "path": "/dx/layer1/api/column-statistics/",
+          "durationMs": 14158,
+          "transferBytes": 7448,
+          "encodedBodyBytes": 7148,
+          "decodedBodyBytes": 7148
+        },
+        {
+          "path": "/dx/layer1/api/column-statistics/",
+          "durationMs": 14436,
+          "transferBytes": 7371,
+          "encodedBodyBytes": 7071,
+          "decodedBodyBytes": 7071
+        },
+        {
+          "path": "/dx/layer1/api/column-statistics/",
+          "durationMs": 976,
+          "transferBytes": 7239,
+          "encodedBodyBytes": 6939,
+          "decodedBodyBytes": 6939
+        },
+        {
+          "path": "/dx/layer1/api/column-statistics/",
+          "durationMs": 600,
+          "transferBytes": 7464,
+          "encodedBodyBytes": 7164,
+          "decodedBodyBytes": 7164
+        }
+      ]
+    }
+  },
+  "layer23_section_resources": {
+    "concurrency": "L2 and L3 opened in same task space and measured together",
+    "visits": [
+      {
+        "path": "/dx/layer2/",
+        "date": "2026-12-02",
+        "elapsed": 97723,
+        "records": [
+          {
+            "name": "null",
+            "ms": 12583,
+            "text": "-"
+          },
+          {
+            "name": "format",
+            "ms": 12583,
+            "text": "-"
+          },
+          {
+            "name": "duplicate",
+            "ms": 12583,
+            "text": "-"
+          },
+          {
+            "name": "body",
+            "ms": 12583,
+            "text": "데이터 로딩 중..."
+          },
+          {
+            "name": "body",
+            "ms": 12773,
+            "text": "검증 데이터를 불러오는 중..."
+          },
+          {
+            "name": "null",
+            "ms": 41059,
+            "text": "0"
+          },
+          {
+            "name": "format",
+            "ms": 41059,
+            "text": "0"
+          },
+          {
+            "name": "duplicate",
+            "ms": 41059,
+            "text": "0"
+          },
+          {
+            "name": "body",
+            "ms": 41059,
+            "text": "🔄\n중복 검증\nDuplicate Validation\n0건\nOK\n▶"
+          },
+          {
+            "name": "null",
+            "ms": 42370,
+            "text": "1,087"
+          },
+          {
+            "name": "body",
+            "ms": 42370,
+            "text": "🔍\nNULL 검증\nNull Validation\n1,087건\nCRITICAL\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nOK\n▶"
+          },
+          {
+            "name": "format",
+            "ms": 57550,
+            "text": "16"
+          },
+          {
+            "name": "body",
+            "ms": 57550,
+            "text": "🔍\nNULL 검증\nNull Validation\n1,087건\nCRITICAL\n▶\n📋\n형식 검증\nFormat Validation\n16건\nCRITICAL\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nOK\n▶"
+          }
+        ],
+        "resources": [
+          {
+            "path": "/dx/layer1/retail/api/backup-status/",
+            "params": {
+              "date": "2026-12-02"
+            },
+            "refresh": false,
+            "durationMs": 15796,
+            "transferBytes": 5915,
+            "encodedBodyBytes": 5615,
+            "decodedBodyBytes": 5615
+          },
+          {
+            "path": "/dx/layer2/api/stats/",
+            "params": {
+              "section": "null_validation",
+              "date": "2026-12-02"
+            },
+            "refresh": false,
+            "durationMs": 29598,
+            "transferBytes": 119705,
+            "encodedBodyBytes": 119405,
+            "decodedBodyBytes": 119405
+          },
+          {
+            "path": "/dx/layer2/api/stats/",
+            "params": {
+              "section": "format_validation",
+              "date": "2026-12-02"
+            },
+            "refresh": false,
+            "durationMs": 44775,
+            "transferBytes": 20012,
+            "encodedBodyBytes": 19712,
+            "decodedBodyBytes": 19712
+          },
+          {
+            "path": "/dx/layer2/api/stats/",
+            "params": {
+              "section": "anomaly_validation",
+              "date": "2026-12-02"
+            },
+            "refresh": false,
+            "durationMs": 28295,
+            "transferBytes": 24413,
+            "encodedBodyBytes": 24113,
+            "decodedBodyBytes": 24113
+          }
+        ]
+      },
+      {
+        "path": "/dx/layer3/",
+        "date": "2026-12-02",
+        "elapsed": 84895,
+        "records": [
+          {
+            "name": "total",
+            "ms": 14454,
+            "text": "-"
+          },
+          {
+            "name": "missing",
+            "ms": 14454,
+            "text": "🔍\n필드 누락 탐지 (직전 2일 비교) ▶\n-\n누락 케이스\n-\n문제 필드\n-\nTV REF LDY SEM TV\nTV_Amazon -\n누락분 보기 3일치 보기\nTV_Bestbuy -\n누락분 보기 3일치 보기\nTV_Walmart -\n누락분 보기 3일치 보기"
+          },
+          {
+            "name": "body",
+            "ms": 14454,
+            "text": "데이터를 불러오는 중..."
+          },
+          {
+            "name": "missing",
+            "ms": 14592,
+            "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n-\n누락 케이스\n-\n문제 필드\n-"
+          },
+          {
+            "name": "total",
+            "ms": 14645,
+            "text": "0"
+          },
+          {
+            "name": "body",
+            "ms": 14645,
+            "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회"
+          },
+          {
+            "name": "total",
+            "ms": 65697,
+            "text": "1,892"
+          },
+          {
+            "name": "body",
+            "ms": 65697,
+            "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n📊\n카테고리별 특성\n▶\n1,892\n검사\n0\n이상치\nOK"
+          },
+          {
+            "name": "body",
+            "ms": 82773,
+            "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n0\n검사\n0\n이상치\nCRITICAL\n📊\n카테고리별 특성\n▶\n1,892\n검사\n0\n이상치\nOK"
+          }
+        ],
+        "resources": [
+          {
+            "path": "/dx/layer1/retail/api/backup-status/",
+            "params": {
+              "date": "2026-12-02"
+            },
+            "refresh": false,
+            "durationMs": 56282,
+            "transferBytes": 5915,
+            "encodedBodyBytes": 5615,
+            "decodedBodyBytes": 5615
+          },
+          {
+            "path": "/layer3/api/field-missing/",
+            "params": {
+              "type": "tv",
+              "retailer": "Amazon",
+              "date": "2026-12-02"
+            },
+            "refresh": false,
+            "durationMs": 37575,
+            "transferBytes": 1860,
+            "encodedBodyBytes": 1560,
+            "decodedBodyBytes": 1560
+          },
+          {
+            "path": "/layer3/api/stats/",
+            "params": {
+              "section": "cross_field",
+              "type": "all",
+              "date": "2026-12-02"
+            },
+            "refresh": false,
+            "durationMs": 68148,
+            "transferBytes": 441,
+            "encodedBodyBytes": 141,
+            "decodedBodyBytes": 141
+          },
+          {
+            "path": "/layer3/api/stats/",
+            "params": {
+              "section": "category_spec",
+              "type": "all",
+              "date": "2026-12-02"
+            },
+            "refresh": false,
+            "durationMs": 51069,
+            "transferBytes": 863,
+            "encodedBodyBytes": 563,
+            "decodedBodyBytes": 563
+          },
+          {
+            "path": "/layer3/api/field-missing/",
+            "params": {
+              "type": "tv",
+              "retailer": "Amazon",
+              "date": "2026-12-02"
+            },
+            "refresh": false,
+            "durationMs": 52450,
+            "transferBytes": 1860,
+            "encodedBodyBytes": 1560,
+            "decodedBodyBytes": 1560
+          },
+          {
+            "path": "/layer3/api/field-missing/",
+            "params": {
+              "type": "tv",
+              "retailer": "Bestbuy",
+              "date": "2026-12-02"
+            },
+            "refresh": false,
+            "durationMs": 15796,
+            "transferBytes": 1215,
+            "encodedBodyBytes": 915,
+            "decodedBodyBytes": 915
+          }
+        ]
+      }
+    ]
+  },
+  "l3_detail_first_open": {
+    "product": "TV",
+    "retailer": "Bestbuy",
+    "note": "new task space, first opening for retailer; dashboard had already loaded",
+    "result": {
+      "elapsedMs": 123,
+      "marks": [
+        {
+          "ms": 98,
+          "text": "조회 날짜:\n조회\n|\n기간: 2026-11-29 ~ 2026-12-01\n총 누락: 26건\n문제 필드: 4개\n필드명\t누락 ITEM 수\t누락 건수\t비고\noffer\t5개\t5건\t경미\npick_up_availability\t12개\t12건\t주의\nfastest_delivery\t3개\t3건\t경미\ndelivery_availability\t6개\t6건\t경미\n\n* 필드명을 클릭하면 해당 필드의 누락 item 3일치 데이터를 볼 수 있습니다."
+        }
+      ],
+      "resources": []
+    }
+  },
+  "l2_null_detail_first_open": {
+    "product": "SEA TV",
+    "retailer": "Amazon",
+    "note": "new task space, first opening; current dashboard already loaded",
+    "result": {
+      "elapsedMs": 103,
+      "marks": [
+        {
+          "ms": 67,
+          "text": "조회 날짜:\n자동확인 3건\n수동확인 0건\n확인된 NULL도 조회할 수 있습니다.\nscreen_size\n확인 필요 231건\n자동확인 3건\n확인 완료 3건 · 전체 조회 234건\nfinal_sku_price\n확인 필요 234건\n확인 완료 0건 · 전체 조회 234건\nstar_rating\n확인 필요 234건\n확인 완료 0건 · 전체 조회 234건\ncount_of_star_ratings\n확인 필요 234건\n확인 완료 0건 · 전체 조회 234건"
+        }
+      ],
+      "resources": [
+        {
+          "path": "/static/img/flags/us.svg",
+          "params": {},
+          "durationMs": 2,
+          "transferBytes": 0,
+          "encodedBodyBytes": 1378,
+          "decodedBodyBytes": 1378
+        }
+      ]
+    }
+  },
+  "l3_section_resources_followup": {
+    "elapsed": 240052,
+    "date": "2026-12-02",
+    "missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▼\n1,132\n누락 케이스\n18\n문제 필드\nCRITICAL\n검수일 2026-12-02 · 데이터일 2026-12-01 · D-1\nTV\nREF\nLDY\nSEM TV\nTV_Amazon\n1042건\n누락분 보기\n3일치 보기\nTV_Bestbuy\n26건\n누락분 보기\n3일치 보기\nTV_Walmart\n64건\n누락분 보기\n3일치 보기",
+    "resources": [
+      {
+        "path": "/dx/layer1/retail/api/backup-status/",
+        "params": {
+          "date": "2026-12-02"
+        },
+        "refresh": false,
+        "durationMs": 56282,
+        "transferBytes": 5915,
+        "encodedBodyBytes": 5615,
+        "decodedBodyBytes": 5615
+      },
+      {
+        "path": "/layer3/api/field-missing/",
+        "params": {
+          "type": "tv",
+          "retailer": "Amazon",
+          "date": "2026-12-02"
+        },
+        "refresh": false,
+        "durationMs": 37575,
+        "transferBytes": 1860,
+        "encodedBodyBytes": 1560,
+        "decodedBodyBytes": 1560
+      },
+      {
+        "path": "/layer3/api/stats/",
+        "params": {
+          "section": "cross_field",
+          "type": "all",
+          "date": "2026-12-02"
+        },
+        "refresh": false,
+        "durationMs": 68148,
+        "transferBytes": 441,
+        "encodedBodyBytes": 141,
+        "decodedBodyBytes": 141
+      },
+      {
+        "path": "/layer3/api/stats/",
+        "params": {
+          "section": "category_spec",
+          "type": "all",
+          "date": "2026-12-02"
+        },
+        "refresh": false,
+        "durationMs": 51069,
+        "transferBytes": 863,
+        "encodedBodyBytes": 563,
+        "decodedBodyBytes": 563
+      },
+      {
+        "path": "/layer3/api/field-missing/",
+        "params": {
+          "type": "tv",
+          "retailer": "Amazon",
+          "date": "2026-12-02"
+        },
+        "refresh": false,
+        "durationMs": 52450,
+        "transferBytes": 1860,
+        "encodedBodyBytes": 1560,
+        "decodedBodyBytes": 1560
+      },
+      {
+        "path": "/layer3/api/field-missing/",
+        "params": {
+          "type": "tv",
+          "retailer": "Bestbuy",
+          "date": "2026-12-02"
+        },
+        "refresh": false,
+        "durationMs": 15796,
+        "transferBytes": 1215,
+        "encodedBodyBytes": 915,
+        "decodedBodyBytes": 915
+      },
+      {
+        "path": "/layer3/api/field-missing/",
+        "params": {
+          "type": "tv",
+          "retailer": "Walmart",
+          "date": "2026-12-02"
+        },
+        "refresh": false,
+        "durationMs": 23129,
+        "transferBytes": 1545,
+        "encodedBodyBytes": 1245,
+        "decodedBodyBytes": 1245
+      }
+    ]
+  },
+  "l2_first_record_list": {
+    "field": "screen_size",
+    "product": "SEA TV",
+    "retailer": "Amazon",
+    "note": "first field list opening; two screens measured concurrently",
+    "result": {
+      "elapsed": 60195,
+      "marks": [
+        {
+          "ms": 110,
+          "text": "SEA TV\n | 936건의 NULL 조회 데이터\n데이터 로딩 중..."
+        },
+        {
+          "ms": 19557,
+          "text": "SEA TV\n | 936건의 NULL 조회 데이터\n← 뒤로가기\n조회 날짜:\n일수:\n조회\nscreen_size NULL 검수 조회 (525건)\nItem 목록 (234개)\n복사\nB01N7YNAWR, B082349G1C, B083XWM64D, B08R14H3MF, B092Q1W365, B09QRM1LVN, B09R6SWKMW, B09RMXJ98C, B09RRKSZ29, B09TQZQ6YL, B09VCYZC91, B09X12GMCH, B09X21S9NZ, B09ZHQ93VJ, B0BC9VYH21, B0BKH6CH8Z, B0BYPLRJQF, B0BZTB81QV, B0C5DPSW5Y, B0C7SRHGXF, B0CBQS1Z6L, B0CCRC1PP2, B0CDJHH46Z, B0CF44ZMLG, B0CJCYMBZJ, B0CK49MM6X, B0CKSN1VVR, B0CNTRYS7K, B0CRRD2DV4, B0CRV13JPV, B0CVNQ76W5, B0CVPCLY6X, B0CVQ4FQJ9, B0CWMM4SFG, B0CXG3HMX1, B0CZLZPQV8, B0CZMLJNCQ, B0D193PD24, B0D3H8ZJX3, B0D6SLHPHC, B0D952MYPC, B0DC8ZMR1P, B0DD24KM9Y, B0DDFCZLN3, B0DFNFX2K7, B0DFNTKTYN, B0DH512QSW, B0DJR1RWS3, B0DNN8C35R, B0DP5FTPZ4, B0DSRSTJ54, B0DSYMDC8Y, B0DVX9GCC4, B0DW9JZKWK, B0DW9YYV4Y, B0DWBMW3LD, B0DWH3R4MG, B0DWHFWT5C, B0DWMJQ7SK, B0DXMVWFMC, B0DXMY88NL, B0DXN1CFFR, B0DXN369G2, B0DXN782YK, B0DXNBFL3C, B0DYK7Y2YB, B0DYK8BKST, B0DYKBNW89, B0DYQM4BDB, B0DYQRL1YX, B0DYRLTZXL, B0DYVPZBF6, B0F1DGM1TM, B0F1DRNWP7, B0F257L7JF, B0F2QKW7PX, B0F2QWZRDW, B0F2YD3VV5, B0F35W3T1C, B0F4Z1QCNQ, B0F758GJFX, B0F7RXTN1Y, B0F7RZ1MS9, B0F8MW11YS, B0F8P53H6Z, B0F8VZHXJM, B0F9LRX1LY, B0FBT6JCH1, B0FC34SWS6, B0FCL6JKFP, B0FDS8LJDW, B0FFD8NNLG, B0FFWCL4Z6, B0FH7PVQ9N, B0FHL66FPY, B0FHM6B1ZS, B0FHX84W4X, B0FJ2KBSSV, B0FKGWMHM6, B0FL94GZF6, B0FL9XKYY5, B0FNQPRD7R, B0FRF5WGQY, B0FRH5WQVS, B0FS3CPNNR, B0FTT5B1C3, B0FV42FCHD, B0FV57SCBF, B0FV57TPWT, B0FXMWY914, B0FXNFFTGC, B0FXZ21F3X, B0FXZ5GVBB, B0FZF9BG95, B0FZNY6YG9, B0G16P6XT5, B0G2D1RSN9, B0G2MLDVPR, B0G37245M5, B0G4XHDY7L, B0G4XJ6TQ3, B0G6MT4Q2Z, B0G7LPJC7G, B0GFDJGFG7, B0GH7B993V, B0GL9V75WV, B0GL9X4LFF, B0GM21NGKM, B0GM348H9M, B0GNCYK71K, B0GNTCQM9R, B0GP93ZMTX, B0GP9FFRMB, B0GP9QN5SN, B0GP9T6KBY, B0GP9TN5KF, B0GP9XS93W, B0GP9YQ4TS, B0GPSFJ5Q4, B0GPSFR1Q4, B0GPSLXN6W, B0GPT76KC4, B0GPT7DGDR, B0GPY4Y2VF, B0GPY9FY4L, B0GPY9WJV2, B0GPYBBPC2, B0GQ6392S6, B0GR9BLPJ8, B0GR9NR9XV, B0GRGFQJHR, B0GRGHYNDZ, B0GRK5D3RW, B0GRK64F4C, B0GRK913T8, B0GRKCHDWP, B0GRKCRCHG, B0GRKF45TY, B0GRKHJ6B1, B0GRKS3SYH, B0GS328KP1, B0GS3TBTH3, B0GT26GGJ3, B0GT4KLY12, B0GT4Q3LCV, B0GT7JWCTK, B0GTS1Z117, B0GTS81SYD, B0GTWHCSNL, B0GTWPMR1X, B0GTWS2JNF, B0GTWSWXKH, B0GTWYYJKB, B0GTWZV1XB, B0GVW1M8JF, B0GWDKPQB5, B0GWN8HF6N, B0GX16Y6VW, B0GXC1141J, B0GXGG4JF9, B0GYDKV5T6, B0GZPYYNGH, B0H293QPYR, B0H2BPVN7W, B0H3198751, B0H34RMGY2, B0H35WVYBC, B0H3CKKCJJ, B0H3GJ7YNH, B0H417XX4C, B0H41Q5YRL, B0H4S4BGNB, B0H6NM8BWG, B0H73FLS8N, B0H7FLQDJZ, B0H7NW1CN6, B0H7T4QZFS, B0H7WPW5S6, B0H859NKTH, B0H8Q8JFS6, B0H8ZTQNHQ, B0H96FYLLH, B0H9NQ35G1, B0H9PBZKZX, B0H9Z13VXL, B0HB57R5ZH, B0HB8LR4QF, B0HB8PKJG4, B0HBWGLN1F, B0HCWX6QV5, B0HCZRLC8T, B0HDC8VZCK, B0HF1W1JLZ, B0HF1XFJKR, B0HF5J4PSZ, B0HFLKPDQH, B0HFLPLJTV, B0HFNNPS42, B0HFNTWKXG, B0HGBD6VK1, B0HGTVVVJW, B0HGV55MPR, B0HH1BM4D5, B0HHGH2FDP, B0HJ71CFWP, B0HJC9DG2Z, B0HJX3XQGW, B0HK5VRPSV, B0HMLQYLS8, B0HMLTJXYG, B0HNWSNW2M, B0HNX64W28, B0HNXWD5NF, B0HPQV3FNK\n3일치 Item 조회 SQL\n복사\nSELECT id, item, retailer_sku_name, screen_size, product_url, crawl_datetime\nFROM tv_retail_com\nWHERE account_name = 'Amazon'\n  AND item IN ('B01N7YNAWR', 'B082349G1C', 'B083XWM64D', 'B08R14H3MF', 'B092Q1W365', 'B09QRM1LVN', 'B09R6SWKMW', 'B09RMXJ98C', 'B09RRKSZ29', 'B09TQZQ6YL', 'B09VCYZC91', 'B09X12GMCH', 'B09X21S9NZ', 'B09ZHQ93VJ', 'B0BC9VYH21', 'B0BKH6CH8Z', 'B0BYPLRJQF', 'B0BZTB81QV', 'B0C5DPSW5Y', 'B0C7SRHGXF', 'B0CBQS1Z6L', 'B0CCRC1PP2', 'B0CDJHH46Z', 'B0CF44ZMLG', 'B0CJCYMBZJ', 'B0CK49MM6X', 'B0CKSN1VVR', 'B0CNTRYS7K', 'B0CRRD2DV4', 'B0CRV13JPV', 'B0CVNQ76W5', 'B0CVPCLY6X', 'B0CVQ4FQJ9', 'B0CWMM4SFG', 'B0CXG3HMX1', 'B0CZLZPQV8', 'B0CZMLJNCQ', 'B0D193PD24', 'B0D3H8ZJX3', 'B0D6SLHPHC', 'B0D952MYPC', 'B0DC8ZMR1P', 'B0DD24KM9Y', 'B0DDFCZLN3', 'B0DFNFX2K7', 'B0DFNTKTYN', 'B0DH512QSW', 'B0DJR1RWS3', 'B0DNN8C35R', 'B0DP5FTPZ4', 'B0DSRSTJ54', 'B0DSYMDC8Y', 'B0DVX9GCC4', 'B0DW9JZKWK', 'B0DW9YYV4Y', 'B0DWBMW3LD', 'B0DWH3R4MG', 'B0DWHFWT5C', 'B0DWMJQ7SK', 'B0DXMVWFMC', 'B0DXMY88NL', 'B0DXN1CFFR', 'B0DXN369G2', 'B0DXN782YK', 'B0DXNBFL3C', 'B0DYK7Y2YB', 'B0DYK8BKST'"
+        }
+      ],
+      "resources": [
+        {
+          "path": "/dx/layer2/api/null-detail/",
+          "params": {
+            "retailer": "Amazon",
+            "date": "2026-12-02"
+          },
+          "durationMs": 19326,
+          "transferBytes": 2735600,
+          "encodedBodyBytes": 2735300,
+          "decodedBodyBytes": 2735300
+        }
+      ]
+    },
+    "row_id_order_first_20": [
+      "511963",
+      "512932",
+      "513885",
+      "512091",
+      "513056",
+      "514003",
+      "513916",
+      "513947",
+      "513932",
+      "512097",
+      "513061",
+      "514006",
+      "513951",
+      "511975",
+      "512943",
+      "513897",
+      "512027",
+      "513016",
+      "513956",
+      "513925"
+    ],
+    "row_id_order_note": "First 20 ID texts in accessible snapshot order; observed once, not a frozen source fixture.",
+    "observed_row_count": 100,
+    "row_id_order_sha256": "b54c6bfd2649d216e171199b5b7da1c31f4225e24a1b7ecb41c592625428ddff",
+    "row_id_digest_definition": "SHA-256 of UTF-8 decimal IDs in DOM order, each followed by LF"
+  },
+  "l3_first_record_list": {
+    "field": "offer",
+    "product": "TV",
+    "retailer": "Bestbuy",
+    "note": "first field list opening; two screens measured concurrently",
+    "result": {
+      "elapsed": 60504,
+      "marks": [
+        {
+          "ms": 164,
+          "text": "데이터를 불러오는 중..."
+        },
+        {
+          "ms": 20393,
+          "text": "← 뒤로가기\n|\n필드: offer\n검수일: 2026-12-02\n기간: 2026-11-30 ~ 2026-12-01\n누락 item 수: 5개\n누락 데이터 수: 5건\n누락 Item 목록 (5개)\n복사\nJ36QYTH3FS, J36QYTH3FX, J36QYTHL64, J36QYTHL6R, J3Z9Z42K33\n3일치 조회 쿼리\n복사\nSELECT *\nFROM tv_retail_com\nWHERE crawl_datetime >= '2026-11-29'\n  AND crawl_datetime < '2026-12-02'\n  AND account_name = 'Bestbuy'\n  AND item IN ('J36QYTH3FS', 'J36QYTH3FX', 'J36QYTHL64', 'J36QYTHL6R', 'J3Z9Z42K33')\nORDER BY item, crawl_datetime;\nID\t수집시간\tITEM\tOFFER\tSCREEN_SIZE\tRETAILER_SKU_NAME\tFINAL_SKU_PRICE\tDETAILED_REVIEW_CONTENT\tMAIN_RANK\tBSR_RANK\tSAVINGS\tPICK_UP_AVAILABILITY\tFASTEST_DELIVERY\tDELIVERY_AVAILABILITY\tESTIMATED_ANNUAL_ELECTRICITY_USE\tRECOMMENDATION_INTENT\tPROMOTION_TYPE\tMODEL_YEAR\tRETAILER_SKU_NAME_SIMILAR\tCOUNT_OF_REVIEWS\tSTAR_RATING\tCOUNT_OF_STAR_RATINGS\tORIGINAL_SKU_PRICE\tCALENDAR_WEEK\tPAGE_TYPE\tACCOUNT_NAME\tPROMOTION_POSITION\tTREND_RANK\tURL\n511578\t2026-11-29 00:48:21\tJ36QYTH3FS\t2\t85 inches\tTCL - 85\" Class QM8L Series 4K UHD HDR SQD-Mini LED Smart TV with Google TV (202...\t$2,299.99\treview1 - Amazing TV! Replaced a 13 year old Samsung LED, and the leap in pictur...\t263\tNULL\t$1,700\tNULL\tNULL\tDelivery as soon as tomorrow\t562\t96% would recommend to a friend\tNULL\t2026\tTCL - 85\" Class QM8L Series 4K UHD HDR SQD-Mini LED Smart TV with Google TV (202...\t24\t4.6\t24\t$3,999.99\tw48\tmain\tBestbuy\tNULL\tNULL\t\nhttps://www.bestbuy.com/product/tcl-85-class-qm8l-series-4k-uhd-hdr-sqd-mini-led-smart-tv-with-google-tv-2026/J36QYTH3FS/sku/6672677\n\n512443\t2026-11-30 00:47:06\tJ36QYTH3FS\t2\t85 inches\tTCL - 85\" Class QM8L Series 4K UHD HDR SQD-Mini LED Smart TV with Google TV (202...\t$2,299.99\treview1 - Amazing TV! Replaced a 13 year old Samsung LED, and the leap in pictur...\t252\tNULL\t$1,700\tNULL\tNULL\tDelivery as soon as Thu, Dec 3\t562\t96% would recommend to a friend\tNULL\t2026\tTCL - 85\" Class QM8L Series 4K UHD HDR SQD-Mini LED Smart TV with Google TV (202...\t25\t4.6\t25\t$3,999.99\tw49\tmain\tBestbuy\tNULL\tNULL\t\nhttps://www.bestbuy.com/product/tcl-85-class-qm8l-series-4k-uhd-hdr-sqd-mini-led-smart-tv-with-google-tv-2026/J36QYTH3FS/sku/6672677\n\n513389\t2026-12-01 00:40:17\tJ36QYTH3FS\tNULL\t85 inches\tTCL - 85\" Class QM8L Series 4K UHD HDR SQD-Mini LED Smart TV with Google TV (202...\t$2,299.99\treview1 - Amazing TV! Replaced a 13 year old Samsung LED, and the leap in pictur...\t152\tNULL\t$1,700\tNULL\tNULL\tDelivery as soon as Sat, Dec 5\t562\t96% would recommend to a friend\tNULL\t2026\tTCL - 85\" Class QM8L Series 4K UHD HDR SQD-Mini LED Smart TV with Google TV (202...\t27\t4.7\t27\t$3,999.99\tw49\tmain\tBestbuy\tNULL\tNULL\t\nhttps://www.bestbuy.com/site/-/6672677.p?skuId=6672677&intl=nosplash\n\n511575\t2026-11-29 00:48:15\tJ36QYTH3FX\t2\t75 inches\tTCL - 75\" Class QM8L Series 4K UHD HDR SQD-Mini LED Smart TV with Google TV (202...\t$1,399.99\treview1 - I recently bought the TCL 75\" QM8L for my living room, and honestly, I...\t260\tNULL\t$1,600\tPick up today\tNULL\tDelivery as soon as tomorrow\t450\t100% would recommend to a friend\tNULL\t2026\tTCL - 75\" Class QM8L Series 4K UHD HDR SQD-Mini LED Smart TV with Google TV (202...\t95\t4.9\t95\t$2,999.99\tw48\tmain\tBestbuy\tNULL\tNULL\t\nhttps://www.bestbuy.com/product/tcl-75-class-qm8l-series-4k-uhd-hdr-sqd-mini-led-smart-tv-with-google-tv-2026/J36QYTH3FX/sku/6672672\n\n512440\t2026-11-30 00:47:00\tJ36QYTH3FX\t2\t75 inches\tTCL - 75\" Class QM8L Series 4K UHD HDR SQD-Mini LED Smart TV with Google TV (202...\t$1,399.99\treview1 - I recently bought the TCL 75\" QM8L for my living room, and honestly, I...\t249\tNULL\t$1,600\tPick up today\tNULL\tDelivery as soon as Thu, Dec 3\t450\t100% would recommend to a friend\tNULL\t2026\tTCL - 75\" Class QM8L Series 4K UHD HDR SQD-Mini LED Smart TV with Google TV (202...\t95\t4.9\t95\t$2,999.99\tw49\tmain\tBestbuy\tNULL\tNULL\t\nhttps://www.bestbuy.com/product/tcl-75-class-qm8l-series-4k-uhd-hdr-sqd-mini-led-smart-tv-with-google-tv-2026/J36QYTH3FX/sku/6672672\n\n513487\t2026-12-01 00:43:09\tJ36QYTH3FX\tNULL\t75 inches\tTCL - 75\" Class QM8L Series 4K UHD HDR SQD-Mini LED Smart TV with Google TV (202...\t$1,399.99\treview1 - I recently bought the TCL 75\" QM8L for my living r"
+        }
+      ],
+      "resources": [
+        {
+          "path": "/layer3/api/field-missing-detail-by-field/",
+          "params": {
+            "retailer": "Bestbuy",
+            "date": "2026-12-02"
+          },
+          "durationMs": 20186,
+          "transferBytes": 359293,
+          "encodedBodyBytes": 358993,
+          "decodedBodyBytes": 358993
+        }
+      ]
+    },
+    "row_id_order_first_20": [
+      "511578",
+      "512443",
+      "513389",
+      "511575",
+      "512440",
+      "513487",
+      "511381",
+      "512445",
+      "513259",
+      "511462",
+      "512336",
+      "513261",
+      "511468",
+      "512338",
+      "513390"
+    ],
+    "row_id_order_note": "First 20 ID texts in accessible snapshot order; observed once, not a frozen source fixture.",
+    "observed_row_count": 15,
+    "row_id_order_sha256": "18fd8bab372924ec3cdc08dc9b550242b5d6cfb40bf8b9ee481ce54fc0a8e6c8",
+    "row_id_digest_definition": "SHA-256 of UTF-8 decimal IDs in DOM order, each followed by LF"
+  },
+  "normal_search_button_qa": {
+    "date": "2026-12-02",
+    "conditions": "L2 and L3 concurrently; observed normal dashboard requests only; sample_errors collected only from null or cross-field responses",
+    "visits": [
+      {
+        "layer": 2,
+        "result": {
+          "date": "2026-12-02",
+          "elapsed": 75170,
+          "marks": [
+            {
+              "name": "null",
+              "ms": 73,
+              "text": "1,087"
+            },
+            {
+              "name": "duplicate",
+              "ms": 73,
+              "text": "0"
+            },
+            {
+              "name": "body",
+              "ms": 73,
+              "text": "검증 데이터를 불러오는 중..."
+            },
+            {
+              "name": "body",
+              "ms": 45021,
+              "text": "🔍\nNULL 검증\nNull Validation\n1,087건\nCRITICAL\n▶"
+            },
+            {
+              "name": "body",
+              "ms": 50726,
+              "text": "🔍\nNULL 검증\nNull Validation\n1,087건\nCRITICAL\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nOK\n▶"
+            },
+            {
+              "name": "body",
+              "ms": 69431,
+              "text": "🔍\nNULL 검증\nNull Validation\n1,087건\nCRITICAL\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nOK\n▶"
+            }
+          ],
+          "sampleArrays": [],
+          "resources": [
+            {
+              "path": "/dx/layer1/retail/api/backup-status/",
+              "params": {
+                "date": "2026-12-02"
+              },
+              "refresh": false,
+              "durationMs": 24135,
+              "transferBytes": 5915,
+              "encodedBodyBytes": 5615,
+              "decodedBodyBytes": 5615
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "params": {
+                "section": "null_validation",
+                "date": "2026-12-02"
+              },
+              "refresh": false,
+              "durationMs": 44933,
+              "transferBytes": 119708,
+              "encodedBodyBytes": 119408,
+              "decodedBodyBytes": 119408
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "params": {
+                "section": "format_validation",
+                "date": "2026-12-02"
+              },
+              "refresh": false,
+              "durationMs": 69335,
+              "transferBytes": 441,
+              "encodedBodyBytes": 141,
+              "decodedBodyBytes": 141
+            },
+            {
+              "path": "/dx/layer2/api/stats/",
+              "params": {
+                "section": "anomaly_validation",
+                "date": "2026-12-02"
+              },
+              "refresh": false,
+              "durationMs": 50633,
+              "transferBytes": 24413,
+              "encodedBodyBytes": 24113,
+              "decodedBodyBytes": 24113
+            }
+          ]
+        }
+      },
+      {
+        "layer": 3,
+        "result": {
+          "date": "2026-12-02",
+          "elapsed": 75100,
+          "marks": [
+            {
+              "name": "total",
+              "ms": 61,
+              "text": "0"
+            },
+            {
+              "name": "missing",
+              "ms": 62,
+              "text": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n-\n누락 케이스\n-\n문제 필드\n-"
+            },
+            {
+              "name": "body",
+              "ms": 62,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회"
+            },
+            {
+              "name": "total",
+              "ms": 51029,
+              "text": "1,892"
+            },
+            {
+              "name": "body",
+              "ms": 51029,
+              "text": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n📊\n카테고리별 특성\n▶\n1,892\n검사\n0\n이상치\nOK"
+            }
+          ],
+          "sampleArrays": [],
+          "resources": [
+            {
+              "path": "/layer3/api/field-missing/",
+              "params": {
+                "type": "tv",
+                "retailer": "Amazon",
+                "date": "2026-12-02"
+              },
+              "refresh": false,
+              "durationMs": 46436,
+              "transferBytes": 1860,
+              "encodedBodyBytes": 1560,
+              "decodedBodyBytes": 1560
+            },
+            {
+              "path": "/layer3/api/stats/",
+              "params": {
+                "section": "category_spec",
+                "type": "all",
+                "date": "2026-12-02"
+              },
+              "refresh": false,
+              "durationMs": 50964,
+              "transferBytes": 863,
+              "encodedBodyBytes": 563,
+              "decodedBodyBytes": 563
+            }
+          ]
+        }
+      }
+    ],
+    "interpretation": [
+      "Completed L2 resources and observed L3 resources had no refresh=1; L3 requests were still incomplete at the observation cutoff, so absence for all L3 requests is not established.",
+      "The initial NULL/cross-field observation is not used to establish the format dashboard payload contract; see sample_errors_dashboard_contract.",
+      "Earlier repeated L3 Amazon field-missing requests were observed, but their cause has not been established.",
+      "A Resource Timing zero transfer size does not identify cache hit, cancellation, or timing visibility limitation."
+    ]
+  },
+  "sample_errors_dashboard_contract": {
+    "date": "2026-12-02",
+    "method": "Only inspected fields in response already delivered by normal L2 dashboard; no separate validation route or evaluation",
+    "result": {
+      "status": 200,
+      "captured": true,
+      "error": false,
+      "tables": [
+        {
+          "path": "/validation_types/0/tables/0",
+          "table": "TV Retail",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/1",
+          "table": "SEA LDY_DRYER",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/2",
+          "table": "SEA REF",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/3",
+          "table": "SEA LDY",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/4",
+          "table": "SIEL TV",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/5",
+          "table": "SIEL REF",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/6",
+          "table": "SIEL LDY",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/7",
+          "table": "TSE TV",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/8",
+          "table": "TSE REF",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/9",
+          "table": "TSE LDY",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/10",
+          "table": "SEDA TV",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/11",
+          "table": "SEDA REF",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/12",
+          "table": "SEDA LDY",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/13",
+          "table": "SEG TV",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/14",
+          "table": "SEG REF",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/15",
+          "table": "SEG LDY",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/16",
+          "table": "SEG LDY_DRYER",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/17",
+          "table": "SEM TV",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/18",
+          "table": "SEM REF",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/19",
+          "table": "SEM LDY",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/20",
+          "table": "SEM LDY_DRYER",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/21",
+          "table": "SEUK TV",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/22",
+          "table": "SEUK REF",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/23",
+          "table": "SEUK LDY",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/24",
+          "table": "SEUK LDY_DRYER",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/25",
+          "table": "SEIB TV",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/26",
+          "table": "SEIB REF",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/27",
+          "table": "SEIB LDY",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        },
+        {
+          "path": "/validation_types/0/tables/28",
+          "table": "SEIB LDY_DRYER",
+          "present": false,
+          "isArray": false,
+          "length": null,
+          "orderedSha256": null
+        }
+      ]
+    },
+    "interpretation": "For these 29 table objects sample_errors is absent; no array length or ordered fingerprint exists. One observed dashboard payload, not all routes or dates."
+  }
+}

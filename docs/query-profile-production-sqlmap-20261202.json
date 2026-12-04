@@ -1,0 +1,1400 @@
+{
+  "kind": "local Django Client requests using production PostgreSQL data; guarded readonly",
+  "inspection_date": "2026-12-02",
+  "code_revision": "3956eaf with local query profiling, L2 context propagation and pre-existing L3 SEM display change",
+  "conditions": "DEBUG=False; credentials through existing local_readonly guard; read-only verified for every connection; SELECT/WITH and narrowly allowed transaction controls only; no format-validation request; local isolated cache and sqlite; request time excludes browser rendering; candidates screened conservatively offline; reread SQL is a separate measurement",
+  "results": [
+    {
+      "case": "l2_null",
+      "phase": "cold",
+      "route": "/dx/layer2/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "null_validation"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_issues": 1087,
+          "null_issues": 1087,
+          "format_issues": 0,
+          "duplicate_issues": 0,
+          "overall_status": "CRITICAL"
+        },
+        "validation_types_length": 1
+      },
+      "request_ms": 19941.478,
+      "query_count": 237,
+      "query_total_ms": 16979.486,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 2,
+      "transaction_control_ms": 18.066,
+      "top20": [
+        {
+          "elapsed_ms": 873.89,
+          "sql_sha256_prefix": "4f04198c1f3be7fb",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 811.145,
+          "sql_sha256_prefix": "ed4f8a618c9e0dea",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 712.719,
+          "sql_sha256_prefix": "bd06d3ac110f586a",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 694.856,
+          "sql_sha256_prefix": "bd06d3ac110f586a",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 661.284,
+          "sql_sha256_prefix": "ed4f8a618c9e0dea",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 516.002,
+          "sql_sha256_prefix": "f4d169c9334e1f4c",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 510.014,
+          "sql_sha256_prefix": "595192ff3cd0f656",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 502.112,
+          "sql_sha256_prefix": "41ab9d36679a5a5c",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 471.896,
+          "sql_sha256_prefix": "5c609ad82b7f7da3",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 465.806,
+          "sql_sha256_prefix": "4f04198c1f3be7fb",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 303.583,
+          "sql_sha256_prefix": "d424eb41b7ed1ecd",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 252.357,
+          "sql_sha256_prefix": "2785617e4cffc79c",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 220.009,
+          "sql_sha256_prefix": "797607ac74e877ba",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 212.77,
+          "sql_sha256_prefix": "797607ac74e877ba",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 190.758,
+          "sql_sha256_prefix": "14032f8497c0810f",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 184.997,
+          "sql_sha256_prefix": "11210d069a3e6cc6",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 173.264,
+          "sql_sha256_prefix": "6506ddcd26ebfc12",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 160.436,
+          "sql_sha256_prefix": "fc5fcf94a93ddd38",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 159.007,
+          "sql_sha256_prefix": "11210d069a3e6cc6",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 158.334,
+          "sql_sha256_prefix": "ac1d629efb02e883",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        }
+      ],
+      "safe_sql_export_note": "only whitelisted values; other queries excluded; candidate SQL stored only in local temp",
+      "screened_sql_exports": [
+        {
+          "sha256_prefix": "f4d169c9334e1f4c",
+          "callsite": "apps/dx/dx_layer2/null_validation/services.py:2579",
+          "elapsed_ms": 516.611,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-f4d169c9334e1f4c.sql"
+        },
+        {
+          "sha256_prefix": "41ab9d36679a5a5c",
+          "callsite": "apps/dx/dx_layer2/null_validation/services.py:2579",
+          "elapsed_ms": 502.669,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-41ab9d36679a5a5c.sql"
+        },
+        {
+          "sha256_prefix": "5c609ad82b7f7da3",
+          "callsite": "apps/dx/dx_layer2/null_validation/services.py:2579",
+          "elapsed_ms": 473.065,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-5c609ad82b7f7da3.sql"
+        },
+        {
+          "sha256_prefix": "d424eb41b7ed1ecd",
+          "callsite": "apps/dx/dx_layer2/null_validation/services.py:514",
+          "elapsed_ms": 304.128,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-d424eb41b7ed1ecd.sql"
+        },
+        {
+          "sha256_prefix": "2785617e4cffc79c",
+          "callsite": "apps/dx/dx_layer2/sem_validation.py:243",
+          "elapsed_ms": 253.004,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-2785617e4cffc79c.sql"
+        },
+        {
+          "sha256_prefix": "797607ac74e877ba",
+          "callsite": "apps/dx/dx_layer2/null_validation/services.py:514",
+          "elapsed_ms": 220.584,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-797607ac74e877ba.sql"
+        },
+        {
+          "sha256_prefix": "14032f8497c0810f",
+          "callsite": "apps/dx/dx_layer2/seg_validation.py:122",
+          "elapsed_ms": 191.314,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-14032f8497c0810f.sql"
+        },
+        {
+          "sha256_prefix": "11210d069a3e6cc6",
+          "callsite": "apps/dx/dx_layer2/sem_validation.py:243",
+          "elapsed_ms": 185.765,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-11210d069a3e6cc6.sql"
+        },
+        {
+          "sha256_prefix": "6506ddcd26ebfc12",
+          "callsite": "apps/dx/dx_layer2/null_validation/services.py:514",
+          "elapsed_ms": 173.915,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-6506ddcd26ebfc12.sql"
+        },
+        {
+          "sha256_prefix": "fc5fcf94a93ddd38",
+          "callsite": "apps/dx/dx_layer2/null_validation/services.py:1650",
+          "elapsed_ms": 161.106,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-fc5fcf94a93ddd38.sql"
+        },
+        {
+          "sha256_prefix": "08cde4cd4aaff34f",
+          "callsite": "apps/dx/dx_layer2/seg_validation.py:122",
+          "elapsed_ms": 157.127,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-08cde4cd4aaff34f.sql"
+        },
+        {
+          "sha256_prefix": "e529a7b35f17ca3f",
+          "callsite": "apps/dx/dx_layer2/seib_null_validation.py:54",
+          "elapsed_ms": 155.669,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-e529a7b35f17ca3f.sql"
+        },
+        {
+          "sha256_prefix": "45323ce12a323582",
+          "callsite": "apps/dx/dx_layer2/seg_validation.py:122",
+          "elapsed_ms": 141.319,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-45323ce12a323582.sql"
+        },
+        {
+          "sha256_prefix": "ae3b5d5b4eaf4dcc",
+          "callsite": "apps/dx/dx_layer2/seg_validation.py:122",
+          "elapsed_ms": 134.817,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-ae3b5d5b4eaf4dcc.sql"
+        },
+        {
+          "sha256_prefix": "6bac99a4a3209e99",
+          "callsite": "apps/dx/dx_layer2/seib_null_validation.py:54",
+          "elapsed_ms": 130.735,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-6bac99a4a3209e99.sql"
+        },
+        {
+          "sha256_prefix": "a5ad9c69a01c5dba",
+          "callsite": "apps/dx/dx_layer2/null_validation/services.py:514",
+          "elapsed_ms": 127.938,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-a5ad9c69a01c5dba.sql"
+        },
+        {
+          "sha256_prefix": "7ce2b13ce391cee0",
+          "callsite": "apps/dx/dx_layer2/null_validation/services.py:1650",
+          "elapsed_ms": 126.449,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-7ce2b13ce391cee0.sql"
+        },
+        {
+          "sha256_prefix": "ad21f5eeaadb2b13",
+          "callsite": "apps/dx/dx_layer2/seg_validation.py:122",
+          "elapsed_ms": 125.81,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-ad21f5eeaadb2b13.sql"
+        },
+        {
+          "sha256_prefix": "cb07c232fbf5843c",
+          "callsite": "apps/dx/dx_layer2/seg_validation.py:122",
+          "elapsed_ms": 122.265,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-cb07c232fbf5843c.sql"
+        },
+        {
+          "sha256_prefix": "a02be9eb201da08e",
+          "callsite": "apps/dx/dx_layer2/seg_validation.py:122",
+          "elapsed_ms": 115.057,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null-a02be9eb201da08e.sql"
+        }
+      ],
+      "screening": "Date/enum-bound strings only; no numeric parameters, no user-item literals, unquoted numeric constants limited to known fixed values; identity numeric conditions excluded. No guarantee all slow queries exportable.",
+      "baseline_cold_matching_fingerprints": [
+        "f4d169c9334e1f4c",
+        "41ab9d36679a5a5c",
+        "5c609ad82b7f7da3",
+        "2785617e4cffc79c",
+        "14032f8497c0810f",
+        "45323ce12a323582",
+        "ae3b5d5b4eaf4dcc",
+        "ad21f5eeaadb2b13"
+      ]
+    },
+    {
+      "case": "l2_duplicate",
+      "phase": "cold",
+      "route": "/dx/layer2/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "anomaly_validation"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_issues": 0,
+          "null_issues": 0,
+          "format_issues": 0,
+          "duplicate_issues": 0,
+          "overall_status": "OK"
+        },
+        "validation_types_length": 1
+      },
+      "request_ms": 17710.591,
+      "query_count": 88,
+      "query_total_ms": 17166.047,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 6,
+      "transaction_control_ms": 54.529,
+      "top20": [
+        {
+          "elapsed_ms": 1945.645,
+          "sql_sha256_prefix": "24676f14d8d14db4",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 1057.235,
+          "sql_sha256_prefix": "c77d27fc816165ff",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 1048.96,
+          "sql_sha256_prefix": "0b5706c85dad5bd4",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 827.747,
+          "sql_sha256_prefix": "b1e95bd272b55e49",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 723.638,
+          "sql_sha256_prefix": "b279507800fe4c26",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 602.105,
+          "sql_sha256_prefix": "b279507800fe4c26",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 582.598,
+          "sql_sha256_prefix": "320020136ec31cb4",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 556.468,
+          "sql_sha256_prefix": "320020136ec31cb4",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 524.935,
+          "sql_sha256_prefix": "1fbbe99d909dcc34",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 511.588,
+          "sql_sha256_prefix": "d0d8ce5fa6abfa79",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 504.882,
+          "sql_sha256_prefix": "1fbbe99d909dcc34",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 489.354,
+          "sql_sha256_prefix": "d0d8ce5fa6abfa79",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 349.855,
+          "sql_sha256_prefix": "8beeccdbad2b98b8",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 257.618,
+          "sql_sha256_prefix": "5cea521fcf2938b5",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 256.994,
+          "sql_sha256_prefix": "0130f3e93ba67e18",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 249.299,
+          "sql_sha256_prefix": "5cea521fcf2938b5",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 220.142,
+          "sql_sha256_prefix": "c4031b293b2a0eaa",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 208.742,
+          "sql_sha256_prefix": "2e5d26dfdd8f96f3",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 205.655,
+          "sql_sha256_prefix": "ae3b5d5b4eaf4dcc",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 191.829,
+          "sql_sha256_prefix": "a02be9eb201da08e",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        }
+      ],
+      "safe_sql_export_note": "only whitelisted values; other queries excluded; candidate SQL stored only in local temp",
+      "screened_sql_exports": [
+        {
+          "sha256_prefix": "24676f14d8d14db4",
+          "callsite": "apps/dx/dx_layer2/anomaly_validation/services.py:1991",
+          "elapsed_ms": 1946.203,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-24676f14d8d14db4.sql"
+        },
+        {
+          "sha256_prefix": "0b5706c85dad5bd4",
+          "callsite": "apps/dx/dx_layer2/anomaly_validation/services.py:223",
+          "elapsed_ms": 1049.521,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-0b5706c85dad5bd4.sql"
+        },
+        {
+          "sha256_prefix": "b1e95bd272b55e49",
+          "callsite": "apps/dx/dx_layer2/anomaly_validation/services.py:223",
+          "elapsed_ms": 828.297,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-b1e95bd272b55e49.sql"
+        },
+        {
+          "sha256_prefix": "d0d8ce5fa6abfa79",
+          "callsite": "apps/dx/dx_layer2/anomaly_validation/services.py:223",
+          "elapsed_ms": 512.182,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-d0d8ce5fa6abfa79.sql"
+        },
+        {
+          "sha256_prefix": "8beeccdbad2b98b8",
+          "callsite": "apps/dx/dx_layer2/anomaly_validation/services.py:223",
+          "elapsed_ms": 350.599,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-8beeccdbad2b98b8.sql"
+        },
+        {
+          "sha256_prefix": "5cea521fcf2938b5",
+          "callsite": "apps/dx/dx_layer2/anomaly_validation/services.py:223",
+          "elapsed_ms": 258.204,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-5cea521fcf2938b5.sql"
+        },
+        {
+          "sha256_prefix": "0130f3e93ba67e18",
+          "callsite": "apps/dx/dx_layer2/anomaly_validation/services.py:223",
+          "elapsed_ms": 258.084,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-0130f3e93ba67e18.sql"
+        },
+        {
+          "sha256_prefix": "c4031b293b2a0eaa",
+          "callsite": "apps/dx/dx_layer2/anomaly_validation/services.py:223",
+          "elapsed_ms": 220.713,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-c4031b293b2a0eaa.sql"
+        },
+        {
+          "sha256_prefix": "2e5d26dfdd8f96f3",
+          "callsite": "apps/dx/dx_layer2/anomaly_validation/services.py:223",
+          "elapsed_ms": 209.273,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-2e5d26dfdd8f96f3.sql"
+        },
+        {
+          "sha256_prefix": "ae3b5d5b4eaf4dcc",
+          "callsite": "apps/dx/dx_layer2/seg_validation.py:122",
+          "elapsed_ms": 206.263,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-ae3b5d5b4eaf4dcc.sql"
+        },
+        {
+          "sha256_prefix": "a02be9eb201da08e",
+          "callsite": "apps/dx/dx_layer2/seg_validation.py:122",
+          "elapsed_ms": 192.374,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-a02be9eb201da08e.sql"
+        },
+        {
+          "sha256_prefix": "bc636bdc57901089",
+          "callsite": "apps/dx/dx_layer2/anomaly_validation/services.py:223",
+          "elapsed_ms": 192.371,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-bc636bdc57901089.sql"
+        },
+        {
+          "sha256_prefix": "11210d069a3e6cc6",
+          "callsite": "apps/dx/dx_layer2/sem_validation.py:243",
+          "elapsed_ms": 183.047,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-11210d069a3e6cc6.sql"
+        },
+        {
+          "sha256_prefix": "eac121bab6a74d7b",
+          "callsite": "apps/dx/dx_layer2/seuk_null_validation.py:90",
+          "elapsed_ms": 175.446,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-eac121bab6a74d7b.sql"
+        },
+        {
+          "sha256_prefix": "45323ce12a323582",
+          "callsite": "apps/dx/dx_layer2/seg_validation.py:122",
+          "elapsed_ms": 172.192,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-45323ce12a323582.sql"
+        },
+        {
+          "sha256_prefix": "2785617e4cffc79c",
+          "callsite": "apps/dx/dx_layer2/sem_validation.py:243",
+          "elapsed_ms": 167.537,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-2785617e4cffc79c.sql"
+        },
+        {
+          "sha256_prefix": "08cde4cd4aaff34f",
+          "callsite": "apps/dx/dx_layer2/seg_validation.py:122",
+          "elapsed_ms": 162.701,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-08cde4cd4aaff34f.sql"
+        },
+        {
+          "sha256_prefix": "14032f8497c0810f",
+          "callsite": "apps/dx/dx_layer2/seg_validation.py:122",
+          "elapsed_ms": 155.089,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-14032f8497c0810f.sql"
+        },
+        {
+          "sha256_prefix": "756afa9e7bc8b602",
+          "callsite": "apps/dx/dx_layer2/seg_validation.py:122",
+          "elapsed_ms": 153.379,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-756afa9e7bc8b602.sql"
+        },
+        {
+          "sha256_prefix": "cb07c232fbf5843c",
+          "callsite": "apps/dx/dx_layer2/seg_validation.py:122",
+          "elapsed_ms": 150.573,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_duplicate-cb07c232fbf5843c.sql"
+        }
+      ],
+      "screening": "Date/enum-bound strings only; no numeric parameters, no user-item literals, unquoted numeric constants limited to known fixed values; identity numeric conditions excluded. No guarantee all slow queries exportable.",
+      "baseline_cold_matching_fingerprints": [
+        "24676f14d8d14db4",
+        "0b5706c85dad5bd4",
+        "b1e95bd272b55e49",
+        "d0d8ce5fa6abfa79",
+        "8beeccdbad2b98b8",
+        "5cea521fcf2938b5",
+        "0130f3e93ba67e18",
+        "c4031b293b2a0eaa",
+        "bc636bdc57901089",
+        "45323ce12a323582"
+      ]
+    },
+    {
+      "case": "l3_field_missing_amazon_tv",
+      "phase": "cold",
+      "route": "/dx/layer3/api/field-missing/",
+      "parameters": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "retailer": "Amazon"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-01",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "summary": {
+          "total_missing_cases": 1042,
+          "fields_with_issues": 8,
+          "status": "CRITICAL"
+        },
+        "missing_fields_length": 8
+      },
+      "request_ms": 2498.595,
+      "query_count": 12,
+      "query_total_ms": 2373.141,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 1140.699,
+          "sql_sha256_prefix": "4e234192943d8285",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 228.832,
+          "sql_sha256_prefix": "9adeb4ad0b0717a9",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 228.601,
+          "sql_sha256_prefix": "ca78c9140964d3b1",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 182.097,
+          "sql_sha256_prefix": "ff4e02e15b52f4c8",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 170.506,
+          "sql_sha256_prefix": "bd5bfb553ec74985",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 149.5,
+          "sql_sha256_prefix": "05983f771da4a19e",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 116.996,
+          "sql_sha256_prefix": "6f46d33508edcf23",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 70.147,
+          "sql_sha256_prefix": "7c34c675c6867793",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 34.929,
+          "sql_sha256_prefix": "0e8a9a848f4f6217",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 28.825,
+          "sql_sha256_prefix": "26c0d0b4f99a2f30",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 17.292,
+          "sql_sha256_prefix": "467278324a95431b",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 4.716,
+          "sql_sha256_prefix": "42d2dab6bbd58105",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        }
+      ],
+      "safe_sql_export_note": "only whitelisted values; other queries excluded; candidate SQL stored only in local temp",
+      "screened_sql_exports": [
+        {
+          "sha256_prefix": "467278324a95431b",
+          "callsite": "apps/common/retail_columns.py:308",
+          "elapsed_ms": 18.208,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_field_missing_amazon_tv-467278324a95431b.sql"
+        },
+        {
+          "sha256_prefix": "42d2dab6bbd58105",
+          "callsite": "apps/common/retail_columns.py:377",
+          "elapsed_ms": 5.264,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_field_missing_amazon_tv-42d2dab6bbd58105.sql"
+        }
+      ],
+      "screening": "Date/enum-bound strings only; no numeric parameters, no user-item literals, unquoted numeric constants limited to known fixed values; identity numeric conditions excluded. No guarantee all slow queries exportable.",
+      "baseline_cold_matching_fingerprints": [
+        "467278324a95431b",
+        "42d2dab6bbd58105"
+      ]
+    },
+    {
+      "case": "l3_cross_dashboard",
+      "phase": "cold",
+      "route": "/dx/layer3/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "cross_field"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_checked": 17946,
+          "passed": 17671,
+          "failed": 30,
+          "review_needed": 245,
+          "pass_rate": 98.47,
+          "status": "WARNING"
+        },
+        "checks_length": 30
+      },
+      "request_ms": 33155.529,
+      "query_count": 170,
+      "query_total_ms": 31135.257,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 20,
+      "transaction_control_ms": 142.795,
+      "top20": [
+        {
+          "elapsed_ms": 1712.97,
+          "sql_sha256_prefix": "a933ad5628d5bbc0",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 1616.511,
+          "sql_sha256_prefix": "f95754ace7642ec8",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 1493.962,
+          "sql_sha256_prefix": "a88221820fb01cd0",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 1278.534,
+          "sql_sha256_prefix": "d772ac438ba1ab54",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 1184.274,
+          "sql_sha256_prefix": "492ac4ff0b557e78",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 1142.265,
+          "sql_sha256_prefix": "e730c4841f2cda5d",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 1022.338,
+          "sql_sha256_prefix": "cbb15ee1345428c6",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 1000.814,
+          "sql_sha256_prefix": "218d665a83e3435f",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 999.969,
+          "sql_sha256_prefix": "e731def932577e35",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 908.224,
+          "sql_sha256_prefix": "c80633fcd0b6d5a6",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 862.244,
+          "sql_sha256_prefix": "90d07a665b0d0246",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 813.037,
+          "sql_sha256_prefix": "11bb67d27903c4ea",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 802.751,
+          "sql_sha256_prefix": "4b328a6c41c2944f",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 733.45,
+          "sql_sha256_prefix": "6290b9b323bb6210",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 730.125,
+          "sql_sha256_prefix": "e5a4cd80fdef7e7e",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 615.348,
+          "sql_sha256_prefix": "e9c96d8578e3c8bc",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 612.349,
+          "sql_sha256_prefix": "d11601c73b5b93bf",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 611.902,
+          "sql_sha256_prefix": "874f4dc6aa560feb",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 576.911,
+          "sql_sha256_prefix": "047241e6154148d3",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 573.407,
+          "sql_sha256_prefix": "73a8703da1591a64",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        }
+      ],
+      "safe_sql_export_note": "only whitelisted values; other queries excluded; candidate SQL stored only in local temp",
+      "screened_sql_exports": [
+        {
+          "sha256_prefix": "d772ac438ba1ab54",
+          "callsite": "apps/dx/dx_layer3/dashboard/api.py:284",
+          "elapsed_ms": 1279.059,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-d772ac438ba1ab54.sql"
+        },
+        {
+          "sha256_prefix": "218d665a83e3435f",
+          "callsite": "apps/dx/dx_layer3/cross_field/sea_services.py:625",
+          "elapsed_ms": 1001.424,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-218d665a83e3435f.sql"
+        },
+        {
+          "sha256_prefix": "6290b9b323bb6210",
+          "callsite": "apps/dx/dx_layer3/cross_field/seg_services.py:680",
+          "elapsed_ms": 734.024,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-6290b9b323bb6210.sql"
+        },
+        {
+          "sha256_prefix": "d11601c73b5b93bf",
+          "callsite": "apps/dx/dx_layer3/cross_field/sea_services.py:640",
+          "elapsed_ms": 612.905,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-d11601c73b5b93bf.sql"
+        },
+        {
+          "sha256_prefix": "625b5d74682d2504",
+          "callsite": "apps/dx/dx_layer3/dashboard/api.py:314",
+          "elapsed_ms": 564.021,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-625b5d74682d2504.sql"
+        },
+        {
+          "sha256_prefix": "14d5a1e67c85bf86",
+          "callsite": "apps/dx/dx_layer3/cross_field/seg_services.py:680",
+          "elapsed_ms": 502.414,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-14d5a1e67c85bf86.sql"
+        },
+        {
+          "sha256_prefix": "a8b3add4bd125a11",
+          "callsite": "apps/dx/dx_layer3/cross_field/seg_services.py:680",
+          "elapsed_ms": 385.312,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-a8b3add4bd125a11.sql"
+        },
+        {
+          "sha256_prefix": "1f89e265925d427e",
+          "callsite": "apps/dx/dx_layer3/cross_field/sea_services.py:640",
+          "elapsed_ms": 381.752,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-1f89e265925d427e.sql"
+        },
+        {
+          "sha256_prefix": "388827dc01c056a7",
+          "callsite": "apps/dx/dx_layer3/cross_field/sea_services.py:625",
+          "elapsed_ms": 368.401,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-388827dc01c056a7.sql"
+        },
+        {
+          "sha256_prefix": "5c60589bfc1ec938",
+          "callsite": "apps/dx/dx_layer3/cross_field/tse_services.py:390",
+          "elapsed_ms": 362.966,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-5c60589bfc1ec938.sql"
+        },
+        {
+          "sha256_prefix": "01f3a6529abebf11",
+          "callsite": "apps/dx/dx_layer3/cross_field/tse_services.py:390",
+          "elapsed_ms": 356.029,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-01f3a6529abebf11.sql"
+        },
+        {
+          "sha256_prefix": "fbea3db384550ea8",
+          "callsite": "apps/dx/dx_layer3/dashboard/services.py:445",
+          "elapsed_ms": 348.09,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-fbea3db384550ea8.sql"
+        },
+        {
+          "sha256_prefix": "9119655798bde099",
+          "callsite": "apps/dx/dx_layer3/cross_field/tse_services.py:390",
+          "elapsed_ms": 310.628,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-9119655798bde099.sql"
+        },
+        {
+          "sha256_prefix": "11210d069a3e6cc6",
+          "callsite": "apps/dx/dx_layer2/sem_validation.py:243",
+          "elapsed_ms": 173.095,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-11210d069a3e6cc6.sql"
+        },
+        {
+          "sha256_prefix": "2785617e4cffc79c",
+          "callsite": "apps/dx/dx_layer2/sem_validation.py:243",
+          "elapsed_ms": 167.951,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-2785617e4cffc79c.sql"
+        },
+        {
+          "sha256_prefix": "aad061341bddead0",
+          "callsite": "apps/dx/dx_layer3/cross_field/seib_services.py:204",
+          "elapsed_ms": 115.418,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-aad061341bddead0.sql"
+        },
+        {
+          "sha256_prefix": "43d231a8cc895ef2",
+          "callsite": "apps/dx/dx_layer3/cross_field/seib_services.py:204",
+          "elapsed_ms": 110.614,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-43d231a8cc895ef2.sql"
+        },
+        {
+          "sha256_prefix": "094c47ae453f2667",
+          "callsite": "apps/dx/dx_layer3/cross_field/seuk_services.py:301",
+          "elapsed_ms": 104.216,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-094c47ae453f2667.sql"
+        },
+        {
+          "sha256_prefix": "51f248859769b56e",
+          "callsite": "apps/dx/dx_layer3/cross_field/seg_services.py:680",
+          "elapsed_ms": 103.122,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-51f248859769b56e.sql"
+        },
+        {
+          "sha256_prefix": "a4b7795b31efef08",
+          "callsite": "apps/dx/dx_layer3/cross_field/seuk_services.py:301",
+          "elapsed_ms": 96.516,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_dashboard-a4b7795b31efef08.sql"
+        }
+      ],
+      "screening": "Date/enum-bound strings only; no numeric parameters, no user-item literals, unquoted numeric constants limited to known fixed values; identity numeric conditions excluded. No guarantee all slow queries exportable.",
+      "baseline_cold_matching_fingerprints": [
+        "d772ac438ba1ab54",
+        "218d665a83e3435f",
+        "6290b9b323bb6210",
+        "d11601c73b5b93bf",
+        "625b5d74682d2504",
+        "388827dc01c056a7"
+      ]
+    },
+    {
+      "case": "l3_category_dashboard",
+      "phase": "cold",
+      "route": "/dx/layer3/api/stats/",
+      "parameters": {
+        "date": "2026-12-02",
+        "section": "category_spec"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "summary": {
+          "total_checked": 1892,
+          "passed": 1892,
+          "failed": 0,
+          "review_needed": 0,
+          "pass_rate": 100.0,
+          "status": "OK"
+        },
+        "checks_length": 1
+      },
+      "request_ms": 6496.538,
+      "query_count": 6,
+      "query_total_ms": 6178.222,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 2789.624,
+          "sql_sha256_prefix": "d937b711e84bca28",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 1419.636,
+          "sql_sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 991.534,
+          "sql_sha256_prefix": "61b2a6d3e736f0ee",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 950.824,
+          "sql_sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 14.308,
+          "sql_sha256_prefix": "2448779e149a3d8c",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 12.297,
+          "sql_sha256_prefix": "bc2e7f45db590b37",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        }
+      ],
+      "safe_sql_export_note": "only whitelisted values; other queries excluded; candidate SQL stored only in local temp",
+      "screened_sql_exports": [
+        {
+          "sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "apps/dx/dx_layer3/dashboard/services.py:349",
+          "elapsed_ms": 1420.375,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_category_dashboard-69a2c8df2a78ef0f.sql"
+        }
+      ],
+      "screening": "Date/enum-bound strings only; no numeric parameters, no user-item literals, unquoted numeric constants limited to known fixed values; identity numeric conditions excluded. No guarantee all slow queries exportable.",
+      "baseline_cold_matching_fingerprints": [
+        "69a2c8df2a78ef0f"
+      ]
+    },
+    {
+      "case": "l2_null_detail_tv_amazon_sku",
+      "phase": "cold",
+      "route": "/dx/layer2/api/null-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "table": "tv_retail",
+        "retailer": "Amazon",
+        "column": "sku"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "results_length": 0
+      },
+      "request_ms": 235.613,
+      "query_count": 1,
+      "query_total_ms": 50.093,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 50.093,
+          "sql_sha256_prefix": "71ba34f3e09c43ae",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        }
+      ],
+      "safe_sql_export_note": "only whitelisted values; other queries excluded; candidate SQL stored only in local temp",
+      "screened_sql_exports": [
+        {
+          "sha256_prefix": "71ba34f3e09c43ae",
+          "callsite": "apps/dx/dx_layer2/null_validation/services.py:709",
+          "elapsed_ms": 50.693,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_null_detail_tv_amazon_sku-71ba34f3e09c43ae.sql"
+        }
+      ],
+      "screening": "Date/enum-bound strings only; no numeric parameters, no user-item literals, unquoted numeric constants limited to known fixed values; identity numeric conditions excluded. No guarantee all slow queries exportable.",
+      "baseline_cold_matching_fingerprints": [
+        "71ba34f3e09c43ae"
+      ]
+    },
+    {
+      "case": "l3_field_missing_detail_tv_amazon_sku",
+      "phase": "cold",
+      "route": "/dx/layer3/api/field-missing-detail-by-field/",
+      "parameters": {
+        "date": "2026-12-02",
+        "product_line": "tv",
+        "retailer": "Amazon",
+        "field": "sku"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "status": "error"
+      },
+      "request_ms": 116.428,
+      "query_count": 1,
+      "query_total_ms": 10.078,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 10.078,
+          "sql_sha256_prefix": "10bce5fd99af76d0",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        }
+      ],
+      "safe_sql_export_note": "only whitelisted values; other queries excluded; candidate SQL stored only in local temp",
+      "screened_sql_exports": [
+        {
+          "sha256_prefix": "10bce5fd99af76d0",
+          "callsite": "apps/common/retail_columns.py:333",
+          "elapsed_ms": 10.61,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_field_missing_detail_tv_amazon_sku-10bce5fd99af76d0.sql"
+        }
+      ],
+      "screening": "Date/enum-bound strings only; no numeric parameters, no user-item literals, unquoted numeric constants limited to known fixed values; identity numeric conditions excluded. No guarantee all slow queries exportable.",
+      "baseline_cold_matching_fingerprints": [
+        "10bce5fd99af76d0"
+      ]
+    },
+    {
+      "case": "l3_cross_detail_seg_tv",
+      "phase": "cold",
+      "route": "/dx/layer3/api/cross-field-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "type": "seg_tv"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "source_date": "2026-12-02",
+        "inspection_date": "2026-12-02",
+        "total_checked": 1237,
+        "total_anomalies": 2,
+        "rule_summary_length": 14
+      },
+      "request_ms": 5078.447,
+      "query_count": 7,
+      "query_total_ms": 4816.858,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 3943.74,
+          "sql_sha256_prefix": "f95754ace7642ec8",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 629.734,
+          "sql_sha256_prefix": "6290b9b323bb6210",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 189.18,
+          "sql_sha256_prefix": "79b32a1905dd575d",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 21.814,
+          "sql_sha256_prefix": "4df11de444d9568a",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 14.914,
+          "sql_sha256_prefix": "5a368178ce6b4b76",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 9.169,
+          "sql_sha256_prefix": "1e2695c79dfddeba",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 8.307,
+          "sql_sha256_prefix": "ff567417ae885ba4",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        }
+      ],
+      "safe_sql_export_note": "only whitelisted values; other queries excluded; candidate SQL stored only in local temp",
+      "screened_sql_exports": [
+        {
+          "sha256_prefix": "6290b9b323bb6210",
+          "callsite": "apps/dx/dx_layer3/cross_field/seg_services.py:680",
+          "elapsed_ms": 630.384,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_cross_detail_seg_tv-6290b9b323bb6210.sql"
+        }
+      ],
+      "screening": "Date/enum-bound strings only; no numeric parameters, no user-item literals, unquoted numeric constants limited to known fixed values; identity numeric conditions excluded. No guarantee all slow queries exportable.",
+      "baseline_cold_matching_fingerprints": [
+        "6290b9b323bb6210"
+      ]
+    },
+    {
+      "case": "l3_category_detail_tv",
+      "phase": "cold",
+      "route": "/dx/layer3/api/category-spec-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "mode": "summary"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "total_checked": 1892,
+        "total_anomalies": 0,
+        "rule_summary_length": 2
+      },
+      "request_ms": 6953.312,
+      "query_count": 6,
+      "query_total_ms": 6738.675,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 2398.543,
+          "sql_sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 2360.346,
+          "sql_sha256_prefix": "d937b711e84bca28",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 985.463,
+          "sql_sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 971.937,
+          "sql_sha256_prefix": "61b2a6d3e736f0ee",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 16.777,
+          "sql_sha256_prefix": "bc2e7f45db590b37",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 5.609,
+          "sql_sha256_prefix": "2448779e149a3d8c",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        }
+      ],
+      "safe_sql_export_note": "only whitelisted values; other queries excluded; candidate SQL stored only in local temp",
+      "screened_sql_exports": [
+        {
+          "sha256_prefix": "69a2c8df2a78ef0f",
+          "callsite": "apps/dx/dx_layer3/category_spec/services.py:81",
+          "elapsed_ms": 2399.467,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_category_detail_tv-69a2c8df2a78ef0f.sql"
+        }
+      ],
+      "screening": "Date/enum-bound strings only; no numeric parameters, no user-item literals, unquoted numeric constants limited to known fixed values; identity numeric conditions excluded. No guarantee all slow queries exportable.",
+      "baseline_cold_matching_fingerprints": [
+        "69a2c8df2a78ef0f"
+      ]
+    },
+    {
+      "case": "l2_screen_size_sample",
+      "phase": "cold",
+      "route": "/dx/layer2/api/null-detail/",
+      "parameters": {
+        "date": "2026-12-02",
+        "table": "tv_retail",
+        "retailer": "Amazon",
+        "column": "screen_size",
+        "days": "3"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "date": "2026-12-02",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "results_length": 525
+      },
+      "request_ms": 1671.495,
+      "query_count": 7,
+      "query_total_ms": 1276.298,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 503.404,
+          "sql_sha256_prefix": "88a7fdb2b071ae09",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 435.956,
+          "sql_sha256_prefix": "c0816e86fd96ff85",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 260.12,
+          "sql_sha256_prefix": "fa70bd1590e2c75d",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 31.206,
+          "sql_sha256_prefix": "438524de2191120d",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 24.119,
+          "sql_sha256_prefix": "74cc50b24b8be2f8",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 13.413,
+          "sql_sha256_prefix": "d245edec2e4ef65e",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 8.079,
+          "sql_sha256_prefix": "0212e213c8930a0d",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        }
+      ],
+      "safe_sql_export_note": "only whitelisted values; other queries excluded; candidate SQL stored only in local temp",
+      "screened_sql_exports": [
+        {
+          "sha256_prefix": "88a7fdb2b071ae09",
+          "callsite": "apps/dx/dx_layer2/null_validation/services.py:2867",
+          "elapsed_ms": 503.9,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_screen_size_sample-88a7fdb2b071ae09.sql"
+        },
+        {
+          "sha256_prefix": "438524de2191120d",
+          "callsite": "apps/common/retail_columns.py:78",
+          "elapsed_ms": 31.894,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_screen_size_sample-438524de2191120d.sql"
+        },
+        {
+          "sha256_prefix": "d245edec2e4ef65e",
+          "callsite": "apps/common/retail_columns.py:247",
+          "elapsed_ms": 14.002,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l2_screen_size_sample-d245edec2e4ef65e.sql"
+        }
+      ],
+      "screening": "Date/enum-bound strings only; no numeric parameters, no user-item literals, unquoted numeric constants limited to known fixed values; identity numeric conditions excluded. No guarantee all slow queries exportable.",
+      "baseline_cold_matching_fingerprints": [
+        "88a7fdb2b071ae09",
+        "438524de2191120d",
+        "d245edec2e4ef65e"
+      ]
+    },
+    {
+      "case": "l3_offer_sample",
+      "phase": "cold",
+      "route": "/layer3/api/field-missing-detail-by-field/",
+      "parameters": {
+        "date": "2026-12-02",
+        "product_line": "tv",
+        "retailer": "Bestbuy",
+        "field": "offer",
+        "days": "3"
+      },
+      "http": 200,
+      "exception": null,
+      "summary": {
+        "status": "success",
+        "date": "2026-12-01",
+        "source_date": "2026-12-01",
+        "inspection_date": "2026-12-02",
+        "total_rows": 15,
+        "data_length": 15
+      },
+      "request_ms": 1658.86,
+      "query_count": 5,
+      "query_total_ms": 1334.22,
+      "blocked_nonselect": 0,
+      "blocked_verbs": [],
+      "transaction_control_count": 0,
+      "transaction_control_ms": 0,
+      "top20": [
+        {
+          "elapsed_ms": 1206.389,
+          "sql_sha256_prefix": "c536855b9a7a70ff",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 81.408,
+          "sql_sha256_prefix": "f947f327dd3ac8de",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 20.433,
+          "sql_sha256_prefix": "10bce5fd99af76d0",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 16.084,
+          "sql_sha256_prefix": "d245edec2e4ef65e",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        },
+        {
+          "elapsed_ms": 9.906,
+          "sql_sha256_prefix": "d1f8c824bf388368",
+          "callsite": "dx-l23-select-capture-20261202.py:57"
+        }
+      ],
+      "safe_sql_export_note": "only whitelisted values; other queries excluded; candidate SQL stored only in local temp",
+      "screened_sql_exports": [
+        {
+          "sha256_prefix": "c536855b9a7a70ff",
+          "callsite": "apps/dx/dx_layer3/field_missing/services.py:572",
+          "elapsed_ms": 1206.957,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_offer_sample-c536855b9a7a70ff.sql"
+        },
+        {
+          "sha256_prefix": "10bce5fd99af76d0",
+          "callsite": "apps/common/retail_columns.py:333",
+          "elapsed_ms": 21.107,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_offer_sample-10bce5fd99af76d0.sql"
+        },
+        {
+          "sha256_prefix": "d245edec2e4ef65e",
+          "callsite": "apps/common/retail_columns.py:247",
+          "elapsed_ms": 16.647,
+          "file": "C:\\Users\\User\\AppData\\Local\\Temp\\dx-l23-profile-select-20261202\\l3_offer_sample-d245edec2e4ef65e.sql"
+        }
+      ],
+      "screening": "Date/enum-bound strings only; no numeric parameters, no user-item literals, unquoted numeric constants limited to known fixed values; identity numeric conditions excluded. No guarantee all slow queries exportable.",
+      "baseline_cold_matching_fingerprints": [
+        "c536855b9a7a70ff",
+        "10bce5fd99af76d0",
+        "d245edec2e4ef65e"
+      ]
+    }
+  ]
+}

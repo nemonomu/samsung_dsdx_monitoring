@@ -1,0 +1,446 @@
+{
+  "status": "complete",
+  "source_sha256": "88061e005e286ad6a8d5ade864a0959a02c7117d660f6bc06949e6d7c039ac2b",
+  "fixture_sha256": "b9e75e770a3f2e87fb0690b5276bfda4580d07fab8d2073d2c8dc576514b8ac0",
+  "baseline_manifest_sha256": "2ea02d99dac92d9310c13956666d228a60fd6a2883cc2008b913fefedaa96e71",
+  "conditions": "pool size 0 for both; identical module/template/static verification preloads, fresh Django process, local app cache, browser cache disabled, PostgreSQL restart; OS cache uncontrolled",
+  "runs": [
+    {
+      "run": "before1",
+      "variant": "before",
+      "revisit": {
+        "ms": 236,
+        "navigation": {
+          "requestStart": 5,
+          "responseStart": 22,
+          "domContentLoaded": 179
+        },
+        "text": "Amazon\n확인 필요 140건\n총 301건 검사 · 필수값 NULL 항목\n확인 필요 140건 수동확인 10건\nscreen_size: 확인 필요 140건\nscreen_size: 수동확인 10건",
+        "resources": [
+          {
+            "startMs": 179,
+            "durationMs": 51
+          }
+        ],
+        "fetches": [
+          {
+            "path": "/accounts/session-status/",
+            "section": null,
+            "table": null,
+            "start": 128,
+            "status": 200,
+            "end": 173
+          },
+          {
+            "path": "/dx/layer1/retail/api/backup-status/",
+            "section": null,
+            "table": null,
+            "start": 178,
+            "status": 200,
+            "end": 354
+          },
+          {
+            "path": "/dx/layer2/api/stats/",
+            "section": "null_validation",
+            "table": "tv_retail",
+            "start": 179,
+            "status": 200,
+            "end": 233,
+            "parsing": false,
+            "payload": {
+              "error": null,
+              "summary": {
+                "total_issues": 140,
+                "null_issues": 140,
+                "format_issues": 0,
+                "duplicate_issues": 0,
+                "overall_status": "CRITICAL"
+              }
+            }
+          },
+          {
+            "path": "/accounts/session-status/",
+            "section": null,
+            "table": null,
+            "start": 188,
+            "status": 200,
+            "end": 218
+          },
+          {
+            "path": "/dx/layer2/api/stats/",
+            "section": "null_validation",
+            "table": null,
+            "start": 236
+          }
+        ]
+      }
+    },
+    {
+      "run": "after1",
+      "variant": "after",
+      "revisit": {
+        "ms": 324,
+        "navigation": {
+          "requestStart": 7,
+          "responseStart": 39,
+          "domContentLoaded": 326
+        },
+        "text": "Amazon\n확인 필요 140건\n총 301건 검사 · 필수값 NULL 항목\n확인 필요 140건 수동확인 10건\nscreen_size: 확인 필요 140건\nscreen_size: 수동확인 10건",
+        "resources": [
+          {
+            "startMs": 71,
+            "durationMs": 115
+          }
+        ],
+        "fetches": [
+          {
+            "path": "/dx/layer2/api/stats/",
+            "section": "null_validation",
+            "table": "tv_retail",
+            "start": 71,
+            "status": 200,
+            "end": 194,
+            "parsing": false,
+            "payload": {
+              "error": null,
+              "summary": {
+                "total_issues": 140,
+                "null_issues": 140,
+                "format_issues": 0,
+                "duplicate_issues": 0,
+                "overall_status": "CRITICAL"
+              }
+            }
+          },
+          {
+            "path": "/accounts/session-status/",
+            "section": null,
+            "table": null,
+            "start": 227,
+            "status": 200,
+            "end": 272
+          },
+          {
+            "path": "/dx/layer1/retail/api/backup-status/",
+            "section": null,
+            "table": null,
+            "start": 309
+          },
+          {
+            "path": "/dx/layer2/api/stats/",
+            "section": "null_validation",
+            "table": null,
+            "start": 324
+          },
+          {
+            "path": "/accounts/session-status/",
+            "section": null,
+            "table": null,
+            "start": 332,
+            "status": 200,
+            "end": 372
+          }
+        ]
+      }
+    },
+    {
+      "run": "before2",
+      "variant": "before",
+      "revisit": {
+        "ms": 358,
+        "navigation": {
+          "requestStart": 5,
+          "responseStart": 32,
+          "domContentLoaded": 293
+        },
+        "text": "Amazon\n확인 필요 140건\n총 301건 검사 · 필수값 NULL 항목\n확인 필요 140건 수동확인 10건\nscreen_size: 확인 필요 140건\nscreen_size: 수동확인 10건",
+        "resources": [
+          {
+            "startMs": 292,
+            "durationMs": 59
+          }
+        ],
+        "fetches": [
+          {
+            "path": "/accounts/session-status/",
+            "section": null,
+            "table": null,
+            "start": 189,
+            "status": 200,
+            "end": 252
+          },
+          {
+            "path": "/dx/layer1/retail/api/backup-status/",
+            "section": null,
+            "table": null,
+            "start": 291
+          },
+          {
+            "path": "/dx/layer2/api/stats/",
+            "section": "null_validation",
+            "table": "tv_retail",
+            "start": 292,
+            "status": 200,
+            "end": 354,
+            "parsing": false,
+            "payload": {
+              "error": null,
+              "summary": {
+                "total_issues": 140,
+                "null_issues": 140,
+                "format_issues": 0,
+                "duplicate_issues": 0,
+                "overall_status": "CRITICAL"
+              }
+            }
+          },
+          {
+            "path": "/accounts/session-status/",
+            "section": null,
+            "table": null,
+            "start": 305,
+            "status": 200,
+            "end": 334
+          },
+          {
+            "path": "/dx/layer2/api/stats/",
+            "section": "null_validation",
+            "table": null,
+            "start": 358
+          }
+        ]
+      }
+    },
+    {
+      "run": "after2",
+      "variant": "after",
+      "revisit": {
+        "ms": 218,
+        "navigation": {
+          "requestStart": 5,
+          "responseStart": 24,
+          "domContentLoaded": 220
+        },
+        "text": "Amazon\n확인 필요 140건\n총 301건 검사 · 필수값 NULL 항목\n확인 필요 140건 수동확인 10건\nscreen_size: 확인 필요 140건\nscreen_size: 수동확인 10건",
+        "resources": [
+          {
+            "startMs": 56,
+            "durationMs": 99
+          }
+        ],
+        "fetches": [
+          {
+            "path": "/dx/layer2/api/stats/",
+            "section": "null_validation",
+            "table": "tv_retail",
+            "start": 55,
+            "status": 200,
+            "end": 163,
+            "parsing": false,
+            "payload": {
+              "error": null,
+              "summary": {
+                "total_issues": 140,
+                "null_issues": 140,
+                "format_issues": 0,
+                "duplicate_issues": 0,
+                "overall_status": "CRITICAL"
+              }
+            }
+          },
+          {
+            "path": "/accounts/session-status/",
+            "section": null,
+            "table": null,
+            "start": 151,
+            "status": 200,
+            "end": 221
+          },
+          {
+            "path": "/dx/layer1/retail/api/backup-status/",
+            "section": null,
+            "table": null,
+            "start": 209,
+            "status": 200,
+            "end": 335
+          },
+          {
+            "path": "/dx/layer2/api/stats/",
+            "section": "null_validation",
+            "table": null,
+            "start": 218
+          },
+          {
+            "path": "/accounts/session-status/",
+            "section": null,
+            "table": null,
+            "start": 224,
+            "status": 200,
+            "end": 254
+          }
+        ]
+      }
+    },
+    {
+      "run": "before3",
+      "variant": "before",
+      "revisit": {
+        "ms": 263,
+        "navigation": {
+          "requestStart": 5,
+          "responseStart": 28,
+          "domContentLoaded": 196
+        },
+        "text": "Amazon\n확인 필요 140건\n총 301건 검사 · 필수값 NULL 항목\n확인 필요 140건 수동확인 10건\nscreen_size: 확인 필요 140건\nscreen_size: 수동확인 10건",
+        "resources": [
+          {
+            "startMs": 196,
+            "durationMs": 63
+          }
+        ],
+        "fetches": [
+          {
+            "path": "/accounts/session-status/",
+            "section": null,
+            "table": null,
+            "start": 131,
+            "status": 200,
+            "end": 186
+          },
+          {
+            "path": "/dx/layer1/retail/api/backup-status/",
+            "section": null,
+            "table": null,
+            "start": 195
+          },
+          {
+            "path": "/dx/layer2/api/stats/",
+            "section": "null_validation",
+            "table": "tv_retail",
+            "start": 195,
+            "status": 200,
+            "end": 260,
+            "parsing": false,
+            "payload": {
+              "error": null,
+              "summary": {
+                "total_issues": 140,
+                "null_issues": 140,
+                "format_issues": 0,
+                "duplicate_issues": 0,
+                "overall_status": "CRITICAL"
+              }
+            }
+          },
+          {
+            "path": "/accounts/session-status/",
+            "section": null,
+            "table": null,
+            "start": 204,
+            "status": 200,
+            "end": 236
+          },
+          {
+            "path": "/dx/layer2/api/stats/",
+            "section": "null_validation",
+            "table": null,
+            "start": 264
+          }
+        ]
+      }
+    },
+    {
+      "run": "after3",
+      "variant": "after",
+      "revisit": {
+        "ms": 252,
+        "navigation": {
+          "requestStart": 5,
+          "responseStart": 87,
+          "domContentLoaded": 253
+        },
+        "text": "Amazon\n확인 필요 140건\n총 301건 검사 · 필수값 NULL 항목\n확인 필요 140건 수동확인 10건\nscreen_size: 확인 필요 140건\nscreen_size: 수동확인 10건",
+        "resources": [
+          {
+            "startMs": 103,
+            "durationMs": 94
+          },
+          {
+            "startMs": 252,
+            "durationMs": 149
+          }
+        ],
+        "fetches": [
+          {
+            "path": "/dx/layer2/api/stats/",
+            "section": "null_validation",
+            "table": "tv_retail",
+            "start": 102,
+            "status": 200,
+            "end": 200,
+            "parsing": false,
+            "payload": {
+              "error": null,
+              "summary": {
+                "total_issues": 140,
+                "null_issues": 140,
+                "format_issues": 0,
+                "duplicate_issues": 0,
+                "overall_status": "CRITICAL"
+              }
+            }
+          },
+          {
+            "path": "/accounts/session-status/",
+            "section": null,
+            "table": null,
+            "start": 184,
+            "status": 200,
+            "end": 237
+          },
+          {
+            "path": "/dx/layer1/retail/api/backup-status/",
+            "section": null,
+            "table": null,
+            "start": 244,
+            "status": 200,
+            "end": 371
+          },
+          {
+            "path": "/dx/layer2/api/stats/",
+            "section": "null_validation",
+            "table": null,
+            "start": 252,
+            "status": 200,
+            "end": 403,
+            "parsing": false,
+            "payload": {
+              "error": "처리 중 오류가 발생했습니다.",
+              "summary": {
+                "total_issues": 0,
+                "null_issues": 0,
+                "format_issues": 0,
+                "duplicate_issues": 0,
+                "overall_status": "ERROR"
+              }
+            }
+          },
+          {
+            "path": "/accounts/session-status/",
+            "section": null,
+            "table": null,
+            "start": 258,
+            "status": 200,
+            "end": 284
+          },
+          {
+            "path": "/dx/layer2/api/stats/",
+            "section": "format_validation",
+            "table": null,
+            "start": 403
+          }
+        ]
+      }
+    }
+  ]
+}

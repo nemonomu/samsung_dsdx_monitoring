@@ -1,0 +1,1472 @@
+[
+  {
+    "country": "SEA",
+    "product": "TV",
+    "table": "public.tv_retail_com",
+    "rows": 498390,
+    "date_columns": [
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "character varying"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "character varying"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "tv_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "idx_tv_retail_com_item",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "2",
+        "columns": [
+          "item"
+        ]
+      },
+      {
+        "name": "idx_tv_retail_com_account",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "3",
+        "columns": [
+          "account_name"
+        ]
+      },
+      {
+        "name": "idx_tv_retail_com_page_type",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "4",
+        "columns": [
+          "page_type"
+        ]
+      },
+      {
+        "name": "idx_tv_retail_com_calendar_week",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "40",
+        "columns": [
+          "calendar_week"
+        ]
+      },
+      {
+        "name": "idx_tv_retail_com_crawl_time",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "41",
+        "columns": [
+          "crawl_datetime"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEA",
+    "product": "REF",
+    "table": "public.ref_retail_com",
+    "rows": 168717,
+    "date_columns": [
+      {
+        "column_name": "crawl_strdatetime",
+        "data_type": "character varying"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "ref_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "idx_ref_retail_com_batch",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "28",
+        "columns": [
+          "batch_id"
+        ]
+      },
+      {
+        "name": "idx_ref_retail_com_main_rank",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "21",
+        "columns": [
+          "main_rank"
+        ]
+      },
+      {
+        "name": "idx_ref_retail_com_item",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "4",
+        "columns": [
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEA",
+    "product": "LDY",
+    "table": "public.ldy_retail_com",
+    "rows": 115983,
+    "date_columns": [
+      {
+        "column_name": "crawl_strdatetime",
+        "data_type": "character varying"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "ldy_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "idx_ldy_retail_com_item",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "4",
+        "columns": [
+          "item"
+        ]
+      },
+      {
+        "name": "idx_ldy_retail_com_batch",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "28",
+        "columns": [
+          "batch_id"
+        ]
+      },
+      {
+        "name": "idx_ldy_retail_com_main_rank",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "21",
+        "columns": [
+          "main_rank"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEA",
+    "product": "LDY_DRYER",
+    "table": "public.ldy_dryer_retail",
+    "rows": 46278,
+    "date_columns": [
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "ldy_dryer_retail_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "ldy_dryer_retail_account_batch_item_key",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "3 20 4",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEDA",
+    "product": "TV",
+    "table": "dx_seda.dx_seda_tv_retail_com",
+    "rows": 95583,
+    "date_columns": [
+      {
+        "column_name": "crawl_strdatetime",
+        "data_type": "text"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_seda_tv_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEDA",
+    "product": "REF",
+    "table": "dx_seda.dx_seda_ref_retail_com",
+    "rows": 104137,
+    "date_columns": [
+      {
+        "column_name": "crawl_strdatetime",
+        "data_type": "text"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_seda_ref_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEDA",
+    "product": "LDY",
+    "table": "dx_seda.dx_seda_ldy_retail_com",
+    "rows": 104021,
+    "date_columns": [
+      {
+        "column_name": "crawl_strdatetime",
+        "data_type": "text"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_seda_ldy_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEG",
+    "product": "TV",
+    "table": "dx_seg.dx_seg_tv_retail_com",
+    "rows": 159686,
+    "date_columns": [
+      {
+        "column_name": "crawl_strdatetime",
+        "data_type": "text"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_seg_tv_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEG",
+    "product": "REF",
+    "table": "dx_seg.dx_seg_ref_retail_com",
+    "rows": 156707,
+    "date_columns": [
+      {
+        "column_name": "crawl_strdatetime",
+        "data_type": "text"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_seg_ref_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEG",
+    "product": "LDY",
+    "table": "dx_seg.dx_seg_ldy_retail_com",
+    "rows": 107909,
+    "date_columns": [
+      {
+        "column_name": "crawl_strdatetime",
+        "data_type": "text"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_seg_ldy_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEG",
+    "product": "LDY_DRYER",
+    "table": "dx_seg.dx_seg_ldy_dryer_retail",
+    "rows": 32122,
+    "date_columns": [
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_seg_ldy_dryer_retail_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SIEL",
+    "product": "TV",
+    "table": "dx_siel.dx_siel_tv_retail_com",
+    "rows": 158503,
+    "date_columns": [
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "timestamp with time zone"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "idx_dx_siel_tv_retail_com_crawl_datetime",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "11",
+        "columns": [
+          "crawl_datetime"
+        ]
+      },
+      {
+        "name": "dx_siel_tv_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "idx_dx_siel_tv_retail_com_lookup",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "6 3 4",
+        "columns": [
+          "account_name",
+          "product",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SIEL",
+    "product": "REF",
+    "table": "dx_siel.dx_siel_ref_retail_com",
+    "rows": 157940,
+    "date_columns": [
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "timestamp with time zone"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "idx_dx_siel_ref_retail_com_crawl_datetime",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "11",
+        "columns": [
+          "crawl_datetime"
+        ]
+      },
+      {
+        "name": "dx_siel_ref_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "idx_dx_siel_ref_retail_com_lookup",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "6 3 4",
+        "columns": [
+          "account_name",
+          "product",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SIEL",
+    "product": "LDY",
+    "table": "dx_siel.dx_siel_ldy_retail_com",
+    "rows": 132197,
+    "date_columns": [
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "timestamp with time zone"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "idx_dx_siel_ldy_retail_com_crawl_datetime",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "11",
+        "columns": [
+          "crawl_datetime"
+        ]
+      },
+      {
+        "name": "dx_siel_ldy_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "idx_dx_siel_ldy_retail_com_lookup",
+        "primary": false,
+        "unique": false,
+        "valid": true,
+        "attnums": "6 3 4",
+        "columns": [
+          "account_name",
+          "product",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "TSE",
+    "product": "TV",
+    "table": "dx_tse.dx_tse_tv_retail_com",
+    "rows": 43268,
+    "date_columns": [
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      },
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_tse_tv_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "uq_dx_tse_tv_retail_com_batch_item",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "4 2 5",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "TSE",
+    "product": "REF",
+    "table": "dx_tse.dx_tse_ref_retail_com",
+    "rows": 40251,
+    "date_columns": [
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      },
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_tse_ref_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "uq_dx_tse_ref_retail_com_batch_item",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "4 2 5",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "TSE",
+    "product": "LDY",
+    "table": "dx_tse.dx_tse_ldy_retail_com",
+    "rows": 36538,
+    "date_columns": [
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      },
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_tse_ldy_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "uq_dx_tse_ldy_retail_com_batch_item",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "4 2 5",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEM",
+    "product": "TV",
+    "table": "dx_sem.dx_sem_tv_retail_com",
+    "rows": 31920,
+    "date_columns": [
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      },
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_sem_tv_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "dx_sem_tv_retail_com_account_batch_item_key",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "4 2 5",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEM",
+    "product": "REF",
+    "table": "dx_sem.dx_sem_ref_retail_com",
+    "rows": 46104,
+    "date_columns": [
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      },
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_sem_ref_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "dx_sem_ref_retail_com_account_batch_item_key",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "4 2 5",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEM",
+    "product": "LDY",
+    "table": "dx_sem.dx_sem_ldy_retail_com",
+    "rows": 40283,
+    "date_columns": [
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      },
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_sem_ldy_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "dx_sem_ldy_retail_com_account_batch_item_key",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "4 2 5",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEM",
+    "product": "LDY_DRYER",
+    "table": "dx_sem.dx_sem_ldy_dryer_retail_com",
+    "rows": 3899,
+    "date_columns": [
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      },
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_sem_ldy_dryer_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "dx_sem_ldy_dryer_retail_com_account_batch_item_key",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "4 2 5",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEIB",
+    "product": "TV",
+    "table": "dx_seib.dx_seib_tv_retail_com",
+    "rows": 13828,
+    "date_columns": [
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      },
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_seib_tv_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "dx_seib_tv_retail_com_batch_item_key",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "4 2 5",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": false,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEIB",
+    "product": "REF",
+    "table": "dx_seib.dx_seib_ref_retail_com",
+    "rows": 16421,
+    "date_columns": [
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      },
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_seib_ref_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "dx_seib_ref_retail_com_batch_item_key",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "4 2 5",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEIB",
+    "product": "LDY",
+    "table": "dx_seib.dx_seib_ldy_retail_com",
+    "rows": 16767,
+    "date_columns": [
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      },
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_seib_ldy_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "dx_seib_ldy_retail_com_batch_item_key",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "4 2 5",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEIB",
+    "product": "LDY_DRYER",
+    "table": "dx_seib.dx_seib_ldy_dryer_retail_com",
+    "rows": 6645,
+    "date_columns": [
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_seib_ldy_dryer_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "dx_seib_ldy_dryer_retail_com_batch_item_key",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "3 20 4",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEUK",
+    "product": "TV",
+    "table": "dx_seuk.dx_seuk_tv_retail_com",
+    "rows": 19201,
+    "date_columns": [
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      },
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_seuk_tv_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "dx_seuk_tv_retail_com_batch_item_key",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "4 2 5",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEUK",
+    "product": "REF",
+    "table": "dx_seuk.dx_seuk_ref_retail_com",
+    "rows": 21997,
+    "date_columns": [
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      },
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_seuk_ref_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "dx_seuk_ref_retail_com_batch_item_key",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "4 2 5",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEUK",
+    "product": "LDY",
+    "table": "dx_seuk.dx_seuk_ldy_retail_com",
+    "rows": 20522,
+    "date_columns": [
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      },
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_seuk_ldy_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "dx_seuk_ldy_retail_com_batch_item_key",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "4 2 5",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  },
+  {
+    "country": "SEUK",
+    "product": "LDY_DRYER",
+    "table": "dx_seuk.dx_seuk_ldy_dryer_retail_com",
+    "rows": 12576,
+    "date_columns": [
+      {
+        "column_name": "crawl_datetime",
+        "data_type": "text"
+      },
+      {
+        "column_name": "batch_id",
+        "data_type": "text"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "dx_seuk_ldy_dryer_retail_com_pkey",
+        "primary": true,
+        "unique": true,
+        "valid": true,
+        "attnums": "1",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "dx_seuk_ldy_dryer_retail_com_batch_item_key",
+        "primary": false,
+        "unique": true,
+        "valid": true,
+        "attnums": "3 20 4",
+        "columns": [
+          "account_name",
+          "batch_id",
+          "item"
+        ]
+      }
+    ],
+    "id_catalog": {
+      "not_null": true,
+      "identity": "",
+      "has_default": true,
+      "primary": true
+    },
+    "deleted_since_stats_reset": true,
+    "updated_since_stats_reset": true,
+    "owner_privileges": true,
+    "id_owned_sequence": true
+  }
+]

@@ -1,0 +1,172 @@
+{
+  "kind": "Ego Lite, L1 column summary component, isolated SQLite worker fixture",
+  "conditions": "8 countries, 76 retail scopes, 29 days x 175 rows per scope, 5 interleaved runs per combination, OS and SQLite file cache uncontrolled. Elapsed time ends when shipped column summary sets final visible total. Simulated source rows and server, no Django production SQL or concurrent daily dashboard/incident tasks. queue_p95 is within-run task enqueue to worker start.",
+  "variants": "pair = browser requests - synthetic server workers",
+  "runs": [
+    {
+      "pair": "2-4",
+      "ms": 329,
+      "value": [
+        "16",
+        "이상 16확인 필요 0전체 미수집 0"
+      ],
+      "peak": 4,
+      "queue_p95": 31.77,
+      "scopes": 76
+    },
+    {
+      "pair": "3-5",
+      "ms": 201,
+      "value": [
+        "16",
+        "이상 16확인 필요 0전체 미수집 0"
+      ],
+      "peak": 5,
+      "queue_p95": 23.45,
+      "scopes": 76
+    },
+    {
+      "pair": "2-3",
+      "ms": 254,
+      "value": [
+        "16",
+        "이상 16확인 필요 0전체 미수집 0"
+      ],
+      "peak": 3,
+      "queue_p95": 26.41,
+      "scopes": 76
+    },
+    {
+      "pair": "2-3",
+      "ms": 307,
+      "value": [
+        "16",
+        "이상 16확인 필요 0전체 미수집 0"
+      ],
+      "peak": 3,
+      "queue_p95": 38.51,
+      "scopes": 76
+    },
+    {
+      "pair": "3-5",
+      "ms": 250,
+      "value": [
+        "16",
+        "이상 16확인 필요 0전체 미수집 0"
+      ],
+      "peak": 5,
+      "queue_p95": 28.13,
+      "scopes": 76
+    },
+    {
+      "pair": "2-4",
+      "ms": 320,
+      "value": [
+        "16",
+        "이상 16확인 필요 0전체 미수집 0"
+      ],
+      "peak": 4,
+      "queue_p95": 35.86,
+      "scopes": 76
+    },
+    {
+      "pair": "3-5",
+      "ms": 338,
+      "value": [
+        "16",
+        "이상 16확인 필요 0전체 미수집 0"
+      ],
+      "peak": 5,
+      "queue_p95": 16.58,
+      "scopes": 76
+    },
+    {
+      "pair": "2-4",
+      "ms": 570,
+      "value": [
+        "16",
+        "이상 16확인 필요 0전체 미수집 0"
+      ],
+      "peak": 4,
+      "queue_p95": 34.69,
+      "scopes": 76
+    },
+    {
+      "pair": "2-3",
+      "ms": 284,
+      "value": [
+        "16",
+        "이상 16확인 필요 0전체 미수집 0"
+      ],
+      "peak": 3,
+      "queue_p95": 23.61,
+      "scopes": 76
+    },
+    {
+      "pair": "2-4",
+      "ms": 329,
+      "value": [
+        "16",
+        "이상 16확인 필요 0전체 미수집 0"
+      ],
+      "peak": 4,
+      "queue_p95": 22.84,
+      "scopes": 76
+    },
+    {
+      "pair": "2-3",
+      "ms": 319,
+      "value": [
+        "16",
+        "이상 16확인 필요 0전체 미수집 0"
+      ],
+      "peak": 3,
+      "queue_p95": 23.34,
+      "scopes": 76
+    },
+    {
+      "pair": "3-5",
+      "ms": 204,
+      "value": [
+        "16",
+        "이상 16확인 필요 0전체 미수집 0"
+      ],
+      "peak": 5,
+      "queue_p95": 22.62,
+      "scopes": 76
+    },
+    {
+      "pair": "2-3",
+      "ms": 276,
+      "value": [
+        "16",
+        "이상 16확인 필요 0전체 미수집 0"
+      ],
+      "peak": 3,
+      "queue_p95": 29.2,
+      "scopes": 76
+    },
+    {
+      "pair": "2-4",
+      "ms": 235,
+      "value": [
+        "16",
+        "이상 16확인 필요 0전체 미수집 0"
+      ],
+      "peak": 4,
+      "queue_p95": 30.12,
+      "scopes": 76
+    },
+    {
+      "pair": "3-5",
+      "ms": 227,
+      "value": [
+        "16",
+        "이상 16확인 필요 0전체 미수집 0"
+      ],
+      "peak": 5,
+      "queue_p95": 32.71,
+      "scopes": 76
+    }
+  ]
+}

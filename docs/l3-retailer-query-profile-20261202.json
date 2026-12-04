@@ -1,0 +1,726 @@
+{
+  "mode": "local Django view, production PostgreSQL read-only; local SQLite/cache; no browser",
+  "date": "2026-12-02",
+  "seed": "history.sqlite3",
+  "records": [
+    {
+      "scope": "l3:missing:Amazon",
+      "visit": "first",
+      "path": "/dx/layer3/api/field-missing/",
+      "query": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "retailer": "Amazon"
+      },
+      "status": 200,
+      "request_ms": 1525.111,
+      "bytes": 1560,
+      "query_count": 12,
+      "sql_ms": 977.909,
+      "top20": [
+        [
+          282.552,
+          "4e234192943d8285",
+          "apps/dx/dx_layer3/field_missing/services.py:147"
+        ],
+        [
+          277.238,
+          "9adeb4ad0b0717a9",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          68.703,
+          "05983f771da4a19e",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          68.386,
+          "ff4e02e15b52f4c8",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          65.696,
+          "7c34c675c6867793",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          62.174,
+          "ca78c9140964d3b1",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          49.241,
+          "6f46d33508edcf23",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          39.313,
+          "bd5bfb553ec74985",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          28.828,
+          "26c0d0b4f99a2f30",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          22.136,
+          "0e8a9a848f4f6217",
+          "apps/dx/dx_layer3/field_missing/services.py:194"
+        ],
+        [
+          9.116,
+          "467278324a95431b",
+          "apps/common/retail_columns.py:308"
+        ],
+        [
+          4.527,
+          "42d2dab6bbd58105",
+          "apps/common/retail_columns.py:377"
+        ]
+      ],
+      "response_keys": [
+        "date",
+        "product_line",
+        "retailer",
+        "prev_dates",
+        "summary",
+        "missing_fields",
+        "inspection_date",
+        "source_date",
+        "offset_days"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "CRITICAL": 1
+      }
+    },
+    {
+      "scope": "l3:missing:Amazon",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer3/api/field-missing/",
+      "query": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "retailer": "Amazon"
+      },
+      "status": 200,
+      "request_ms": 855.82,
+      "bytes": 1560,
+      "query_count": 11,
+      "sql_ms": 743.225,
+      "top20": [
+        [
+          304.508,
+          "4e234192943d8285",
+          "apps/dx/dx_layer3/field_missing/services.py:147"
+        ],
+        [
+          76.06,
+          "ff4e02e15b52f4c8",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          61.49,
+          "9adeb4ad0b0717a9",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          59.767,
+          "6f46d33508edcf23",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          53.721,
+          "7c34c675c6867793",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          51.595,
+          "bd5bfb553ec74985",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          49.29,
+          "ca78c9140964d3b1",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          38.124,
+          "05983f771da4a19e",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          24.573,
+          "26c0d0b4f99a2f30",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          14.216,
+          "467278324a95431b",
+          "apps/common/retail_columns.py:308"
+        ],
+        [
+          9.882,
+          "0e8a9a848f4f6217",
+          "apps/dx/dx_layer3/field_missing/services.py:194"
+        ]
+      ],
+      "response_keys": [
+        "date",
+        "product_line",
+        "retailer",
+        "prev_dates",
+        "summary",
+        "missing_fields",
+        "inspection_date",
+        "source_date",
+        "offset_days"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "CRITICAL": 1
+      }
+    },
+    {
+      "scope": "l3:missing:Amazon",
+      "visit": "refresh",
+      "path": "/dx/layer3/api/field-missing/",
+      "query": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "retailer": "Amazon",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 819.24,
+      "bytes": 1560,
+      "query_count": 11,
+      "sql_ms": 713.686,
+      "top20": [
+        [
+          305.474,
+          "4e234192943d8285",
+          "apps/dx/dx_layer3/field_missing/services.py:147"
+        ],
+        [
+          75.511,
+          "ca78c9140964d3b1",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          71.221,
+          "bd5bfb553ec74985",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          52.899,
+          "ff4e02e15b52f4c8",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          43.479,
+          "9adeb4ad0b0717a9",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          39.076,
+          "7c34c675c6867793",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          37.08,
+          "6f46d33508edcf23",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          35.816,
+          "05983f771da4a19e",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          23.158,
+          "0e8a9a848f4f6217",
+          "apps/dx/dx_layer3/field_missing/services.py:194"
+        ],
+        [
+          15.503,
+          "26c0d0b4f99a2f30",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          14.468,
+          "467278324a95431b",
+          "apps/common/retail_columns.py:308"
+        ]
+      ],
+      "response_keys": [
+        "date",
+        "product_line",
+        "retailer",
+        "prev_dates",
+        "summary",
+        "missing_fields",
+        "inspection_date",
+        "source_date",
+        "offset_days"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "CRITICAL": 1
+      }
+    },
+    {
+      "scope": "l3:missing:Bestbuy",
+      "visit": "first",
+      "path": "/dx/layer3/api/field-missing/",
+      "query": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "retailer": "Bestbuy"
+      },
+      "status": 200,
+      "request_ms": 369.409,
+      "bytes": 915,
+      "query_count": 7,
+      "sql_ms": 309.666,
+      "top20": [
+        [
+          258.833,
+          "956a4e67c21d42f0",
+          "apps/dx/dx_layer3/field_missing/services.py:147"
+        ],
+        [
+          19.342,
+          "559261b6d22e2ec8",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          7.55,
+          "467278324a95431b",
+          "apps/common/retail_columns.py:308"
+        ],
+        [
+          7.175,
+          "0e8a9a848f4f6217",
+          "apps/dx/dx_layer3/field_missing/services.py:194"
+        ],
+        [
+          6.85,
+          "09438cd8a120a9fc",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          5.235,
+          "900162ed0269c9dc",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          4.681,
+          "d7422f4d0a8ce204",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ]
+      ],
+      "response_keys": [
+        "date",
+        "product_line",
+        "retailer",
+        "prev_dates",
+        "summary",
+        "missing_fields",
+        "inspection_date",
+        "source_date",
+        "offset_days"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "CRITICAL": 1
+      }
+    },
+    {
+      "scope": "l3:missing:Bestbuy",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer3/api/field-missing/",
+      "query": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "retailer": "Bestbuy"
+      },
+      "status": 200,
+      "request_ms": 380.511,
+      "bytes": 915,
+      "query_count": 7,
+      "sql_ms": 292.737,
+      "top20": [
+        [
+          242.897,
+          "956a4e67c21d42f0",
+          "apps/dx/dx_layer3/field_missing/services.py:147"
+        ],
+        [
+          14.301,
+          "559261b6d22e2ec8",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          9.844,
+          "467278324a95431b",
+          "apps/common/retail_columns.py:308"
+        ],
+        [
+          7.858,
+          "0e8a9a848f4f6217",
+          "apps/dx/dx_layer3/field_missing/services.py:194"
+        ],
+        [
+          6.457,
+          "09438cd8a120a9fc",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          6.085,
+          "900162ed0269c9dc",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          5.296,
+          "d7422f4d0a8ce204",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ]
+      ],
+      "response_keys": [
+        "date",
+        "product_line",
+        "retailer",
+        "prev_dates",
+        "summary",
+        "missing_fields",
+        "inspection_date",
+        "source_date",
+        "offset_days"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "CRITICAL": 1
+      }
+    },
+    {
+      "scope": "l3:missing:Bestbuy",
+      "visit": "refresh",
+      "path": "/dx/layer3/api/field-missing/",
+      "query": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "retailer": "Bestbuy",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 340.051,
+      "bytes": 915,
+      "query_count": 7,
+      "sql_ms": 249.853,
+      "top20": [
+        [
+          195.417,
+          "956a4e67c21d42f0",
+          "apps/dx/dx_layer3/field_missing/services.py:147"
+        ],
+        [
+          18.732,
+          "559261b6d22e2ec8",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          9.631,
+          "467278324a95431b",
+          "apps/common/retail_columns.py:308"
+        ],
+        [
+          7.97,
+          "0e8a9a848f4f6217",
+          "apps/dx/dx_layer3/field_missing/services.py:194"
+        ],
+        [
+          6.591,
+          "09438cd8a120a9fc",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          6.248,
+          "900162ed0269c9dc",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          5.265,
+          "d7422f4d0a8ce204",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ]
+      ],
+      "response_keys": [
+        "date",
+        "product_line",
+        "retailer",
+        "prev_dates",
+        "summary",
+        "missing_fields",
+        "inspection_date",
+        "source_date",
+        "offset_days"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "CRITICAL": 1
+      }
+    },
+    {
+      "scope": "l3:missing:Walmart",
+      "visit": "first",
+      "path": "/dx/layer3/api/field-missing/",
+      "query": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "retailer": "Walmart"
+      },
+      "status": 200,
+      "request_ms": 425.25,
+      "bytes": 1245,
+      "query_count": 9,
+      "sql_ms": 341.581,
+      "top20": [
+        [
+          226.262,
+          "8f71c8f3e4985ada",
+          "apps/dx/dx_layer3/field_missing/services.py:147"
+        ],
+        [
+          26.401,
+          "74a1cbd3cfb32410",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          22.793,
+          "d94c47a18a62db8d",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          19.767,
+          "db0b9b77ffee4fa4",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          14.06,
+          "3cc62bdb134f65cd",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          9.596,
+          "467278324a95431b",
+          "apps/common/retail_columns.py:308"
+        ],
+        [
+          7.917,
+          "0e8a9a848f4f6217",
+          "apps/dx/dx_layer3/field_missing/services.py:194"
+        ],
+        [
+          7.688,
+          "0049ae2d651dbc9b",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          7.097,
+          "76482e485b6d47e7",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ]
+      ],
+      "response_keys": [
+        "date",
+        "product_line",
+        "retailer",
+        "prev_dates",
+        "summary",
+        "missing_fields",
+        "inspection_date",
+        "source_date",
+        "offset_days"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "CRITICAL": 1
+      }
+    },
+    {
+      "scope": "l3:missing:Walmart",
+      "visit": "immediate-revisit",
+      "path": "/dx/layer3/api/field-missing/",
+      "query": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "retailer": "Walmart"
+      },
+      "status": 200,
+      "request_ms": 474.91,
+      "bytes": 1245,
+      "query_count": 9,
+      "sql_ms": 383.894,
+      "top20": [
+        [
+          234.603,
+          "8f71c8f3e4985ada",
+          "apps/dx/dx_layer3/field_missing/services.py:147"
+        ],
+        [
+          33.852,
+          "d94c47a18a62db8d",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          31.553,
+          "db0b9b77ffee4fa4",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          30.381,
+          "74a1cbd3cfb32410",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          15.067,
+          "3cc62bdb134f65cd",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          13.957,
+          "0049ae2d651dbc9b",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          9.891,
+          "467278324a95431b",
+          "apps/common/retail_columns.py:308"
+        ],
+        [
+          7.788,
+          "0e8a9a848f4f6217",
+          "apps/dx/dx_layer3/field_missing/services.py:194"
+        ],
+        [
+          6.803,
+          "76482e485b6d47e7",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ]
+      ],
+      "response_keys": [
+        "date",
+        "product_line",
+        "retailer",
+        "prev_dates",
+        "summary",
+        "missing_fields",
+        "inspection_date",
+        "source_date",
+        "offset_days"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "CRITICAL": 1
+      }
+    },
+    {
+      "scope": "l3:missing:Walmart",
+      "visit": "refresh",
+      "path": "/dx/layer3/api/field-missing/",
+      "query": {
+        "date": "2026-12-02",
+        "type": "tv",
+        "retailer": "Walmart",
+        "refresh": "1"
+      },
+      "status": 200,
+      "request_ms": 584.397,
+      "bytes": 1245,
+      "query_count": 9,
+      "sql_ms": 466.488,
+      "top20": [
+        [
+          319.711,
+          "8f71c8f3e4985ada",
+          "apps/dx/dx_layer3/field_missing/services.py:147"
+        ],
+        [
+          31.54,
+          "d94c47a18a62db8d",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          31.486,
+          "db0b9b77ffee4fa4",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          28.354,
+          "74a1cbd3cfb32410",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          13.801,
+          "3cc62bdb134f65cd",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          12.462,
+          "76482e485b6d47e7",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ],
+        [
+          11.177,
+          "467278324a95431b",
+          "apps/common/retail_columns.py:308"
+        ],
+        [
+          9.914,
+          "0e8a9a848f4f6217",
+          "apps/dx/dx_layer3/field_missing/services.py:194"
+        ],
+        [
+          8.044,
+          "0049ae2d651dbc9b",
+          "apps/dx/dx_layer3/field_missing/services.py:189"
+        ]
+      ],
+      "response_keys": [
+        "date",
+        "product_line",
+        "retailer",
+        "prev_dates",
+        "summary",
+        "missing_fields",
+        "inspection_date",
+        "source_date",
+        "offset_days"
+      ],
+      "error": null,
+      "partial": null,
+      "checks": 0,
+      "nested_status_counts": {
+        "CRITICAL": 1
+      }
+    }
+  ]
+}

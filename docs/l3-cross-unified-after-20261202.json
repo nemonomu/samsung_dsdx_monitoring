@@ -1,0 +1,2930 @@
+[
+  {
+    "i": 1,
+    "phase2": false,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 1940.8000000715256,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 1593.1000000238419,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-02T18:42:05.362817",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ref",
+              "detail_code": "sea_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy",
+              "detail_code": "sea_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy_dryer",
+              "detail_code": "sea_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_tv",
+              "detail_code": "siel_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ref",
+              "detail_code": "siel_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ldy",
+              "detail_code": "siel_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_tv",
+              "detail_code": "seg_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ref",
+              "detail_code": "seg_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy",
+              "detail_code": "seg_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy_dryer",
+              "detail_code": "seg_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ref",
+              "detail_code": "sem_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy",
+              "detail_code": "sem_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy_dryer",
+              "detail_code": "sem_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_tv",
+              "detail_code": "tse_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ref",
+              "detail_code": "tse_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ldy",
+              "detail_code": "tse_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 1935.1000000238419
+      }
+    ]
+  },
+  {
+    "i": 2,
+    "phase2": true,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 1468.1000000238419,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 1146.1000000238419,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-02T18:42:06.912628",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ref",
+              "detail_code": "sea_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy",
+              "detail_code": "sea_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy_dryer",
+              "detail_code": "sea_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_tv",
+              "detail_code": "siel_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ref",
+              "detail_code": "siel_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ldy",
+              "detail_code": "siel_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_tv",
+              "detail_code": "seg_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ref",
+              "detail_code": "seg_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy",
+              "detail_code": "seg_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy_dryer",
+              "detail_code": "seg_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ref",
+              "detail_code": "sem_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy",
+              "detail_code": "sem_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy_dryer",
+              "detail_code": "sem_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_tv",
+              "detail_code": "tse_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ref",
+              "detail_code": "tse_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ldy",
+              "detail_code": "tse_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 1463.1000000238419
+      }
+    ]
+  },
+  {
+    "i": 3,
+    "phase2": true,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 561.3000000715256,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 242.30000007152557,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-02T18:42:07.551980",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ref",
+              "detail_code": "sea_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy",
+              "detail_code": "sea_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy_dryer",
+              "detail_code": "sea_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_tv",
+              "detail_code": "siel_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ref",
+              "detail_code": "siel_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ldy",
+              "detail_code": "siel_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_tv",
+              "detail_code": "seg_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ref",
+              "detail_code": "seg_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy",
+              "detail_code": "seg_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy_dryer",
+              "detail_code": "seg_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ref",
+              "detail_code": "sem_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy",
+              "detail_code": "sem_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy_dryer",
+              "detail_code": "sem_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_tv",
+              "detail_code": "tse_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ref",
+              "detail_code": "tse_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ldy",
+              "detail_code": "tse_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 556
+      }
+    ]
+  },
+  {
+    "i": 4,
+    "phase2": false,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 574.3999999761581,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 249.89999997615814,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-02T18:42:08.247634",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ref",
+              "detail_code": "sea_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy",
+              "detail_code": "sea_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy_dryer",
+              "detail_code": "sea_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_tv",
+              "detail_code": "siel_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ref",
+              "detail_code": "siel_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ldy",
+              "detail_code": "siel_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_tv",
+              "detail_code": "seg_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ref",
+              "detail_code": "seg_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy",
+              "detail_code": "seg_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy_dryer",
+              "detail_code": "seg_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ref",
+              "detail_code": "sem_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy",
+              "detail_code": "sem_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy_dryer",
+              "detail_code": "sem_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_tv",
+              "detail_code": "tse_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ref",
+              "detail_code": "tse_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ldy",
+              "detail_code": "tse_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 570.1000000238419
+      }
+    ]
+  },
+  {
+    "i": 5,
+    "phase2": false,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 539.1000000238419,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 244.39999997615814,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-02T18:42:08.909458",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ref",
+              "detail_code": "sea_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy",
+              "detail_code": "sea_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy_dryer",
+              "detail_code": "sea_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_tv",
+              "detail_code": "siel_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ref",
+              "detail_code": "siel_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ldy",
+              "detail_code": "siel_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_tv",
+              "detail_code": "seg_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ref",
+              "detail_code": "seg_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy",
+              "detail_code": "seg_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy_dryer",
+              "detail_code": "seg_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ref",
+              "detail_code": "sem_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy",
+              "detail_code": "sem_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy_dryer",
+              "detail_code": "sem_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_tv",
+              "detail_code": "tse_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ref",
+              "detail_code": "tse_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ldy",
+              "detail_code": "tse_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 535.1000000238419
+      }
+    ]
+  },
+  {
+    "i": 6,
+    "phase2": true,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 579,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 246.69999992847443,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-02T18:42:09.507318",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ref",
+              "detail_code": "sea_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy",
+              "detail_code": "sea_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy_dryer",
+              "detail_code": "sea_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_tv",
+              "detail_code": "siel_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ref",
+              "detail_code": "siel_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ldy",
+              "detail_code": "siel_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_tv",
+              "detail_code": "seg_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ref",
+              "detail_code": "seg_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy",
+              "detail_code": "seg_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy_dryer",
+              "detail_code": "seg_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ref",
+              "detail_code": "sem_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy",
+              "detail_code": "sem_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy_dryer",
+              "detail_code": "sem_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_tv",
+              "detail_code": "tse_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ref",
+              "detail_code": "tse_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ldy",
+              "detail_code": "tse_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 575
+      }
+    ]
+  },
+  {
+    "i": 7,
+    "phase2": true,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 748.1000000238419,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 280.7999999523163,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-02T18:42:10.207203",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ref",
+              "detail_code": "sea_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy",
+              "detail_code": "sea_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy_dryer",
+              "detail_code": "sea_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_tv",
+              "detail_code": "siel_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ref",
+              "detail_code": "siel_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ldy",
+              "detail_code": "siel_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_tv",
+              "detail_code": "seg_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ref",
+              "detail_code": "seg_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy",
+              "detail_code": "seg_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy_dryer",
+              "detail_code": "seg_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ref",
+              "detail_code": "sem_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy",
+              "detail_code": "sem_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy_dryer",
+              "detail_code": "sem_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_tv",
+              "detail_code": "tse_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ref",
+              "detail_code": "tse_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ldy",
+              "detail_code": "tse_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 744.2000000476837
+      }
+    ]
+  },
+  {
+    "i": 8,
+    "phase2": false,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 740,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 334.7999999523163,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-02T18:42:11.086288",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ref",
+              "detail_code": "sea_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy",
+              "detail_code": "sea_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy_dryer",
+              "detail_code": "sea_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_tv",
+              "detail_code": "siel_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ref",
+              "detail_code": "siel_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ldy",
+              "detail_code": "siel_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_tv",
+              "detail_code": "seg_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ref",
+              "detail_code": "seg_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy",
+              "detail_code": "seg_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy_dryer",
+              "detail_code": "seg_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ref",
+              "detail_code": "sem_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy",
+              "detail_code": "sem_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy_dryer",
+              "detail_code": "sem_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_tv",
+              "detail_code": "tse_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ref",
+              "detail_code": "tse_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ldy",
+              "detail_code": "tse_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 735.6999999284744
+      }
+    ]
+  },
+  {
+    "i": 9,
+    "phase2": false,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 640.7999999523163,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 288.5,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-02T18:42:11.866297",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ref",
+              "detail_code": "sea_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy",
+              "detail_code": "sea_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy_dryer",
+              "detail_code": "sea_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_tv",
+              "detail_code": "siel_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ref",
+              "detail_code": "siel_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ldy",
+              "detail_code": "siel_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_tv",
+              "detail_code": "seg_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ref",
+              "detail_code": "seg_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy",
+              "detail_code": "seg_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy_dryer",
+              "detail_code": "seg_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ref",
+              "detail_code": "sem_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy",
+              "detail_code": "sem_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy_dryer",
+              "detail_code": "sem_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_tv",
+              "detail_code": "tse_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ref",
+              "detail_code": "tse_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ldy",
+              "detail_code": "tse_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 634.8999999761581
+      }
+    ]
+  },
+  {
+    "i": 10,
+    "phase2": true,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 563,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 246.89999997615814,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-02T18:42:12.540497",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ref",
+              "detail_code": "sea_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy",
+              "detail_code": "sea_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy_dryer",
+              "detail_code": "sea_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_tv",
+              "detail_code": "siel_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ref",
+              "detail_code": "siel_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ldy",
+              "detail_code": "siel_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_tv",
+              "detail_code": "seg_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ref",
+              "detail_code": "seg_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy",
+              "detail_code": "seg_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy_dryer",
+              "detail_code": "seg_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ref",
+              "detail_code": "sem_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy",
+              "detail_code": "sem_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy_dryer",
+              "detail_code": "sem_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_tv",
+              "detail_code": "tse_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ref",
+              "detail_code": "tse_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ldy",
+              "detail_code": "tse_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 551.3999999761581
+      }
+    ]
+  },
+  {
+    "i": 11,
+    "phase2": true,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 555.9000000953674,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 248.10000002384186,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-02T18:42:13.124660",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ref",
+              "detail_code": "sea_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy",
+              "detail_code": "sea_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy_dryer",
+              "detail_code": "sea_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_tv",
+              "detail_code": "siel_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ref",
+              "detail_code": "siel_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ldy",
+              "detail_code": "siel_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_tv",
+              "detail_code": "seg_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ref",
+              "detail_code": "seg_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy",
+              "detail_code": "seg_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy_dryer",
+              "detail_code": "seg_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ref",
+              "detail_code": "sem_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy",
+              "detail_code": "sem_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy_dryer",
+              "detail_code": "sem_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_tv",
+              "detail_code": "tse_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ref",
+              "detail_code": "tse_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ldy",
+              "detail_code": "tse_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 551.3000000715256
+      }
+    ]
+  },
+  {
+    "i": 12,
+    "phase2": false,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 691.1999999284744,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 261.60000002384186,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-02T18:42:13.740590",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ref",
+              "detail_code": "sea_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy",
+              "detail_code": "sea_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sea_ldy_dryer",
+              "detail_code": "sea_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_tv",
+              "detail_code": "siel_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ref",
+              "detail_code": "siel_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "siel_ldy",
+              "detail_code": "siel_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_tv",
+              "detail_code": "seg_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ref",
+              "detail_code": "seg_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy",
+              "detail_code": "seg_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "seg_ldy_dryer",
+              "detail_code": "seg_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ref",
+              "detail_code": "sem_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy",
+              "detail_code": "sem_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_ldy_dryer",
+              "detail_code": "sem_ldy_dryer",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_tv",
+              "detail_code": "tse_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ref",
+              "detail_code": "tse_ref",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "tse_ldy",
+              "detail_code": "tse_ldy",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 687
+      }
+    ]
+  }
+]

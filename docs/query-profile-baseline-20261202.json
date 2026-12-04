@@ -1,0 +1,223 @@
+{
+  "synthetic_http_fixture": {
+    "kind": "synthetic local fixture; no live or production data",
+    "route": "/fixture/",
+    "date": "2026-12-02",
+    "status": 200,
+    "request_elapsed_ms": 220.29,
+    "query_count": 24,
+    "query_total_ms": 317.99,
+    "top20": [
+      {
+        "elapsed_ms": 16.991,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 14.836,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 14.832,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 14.671,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 14.671,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 14.526,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 14.482,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 14.451,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 14.356,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 14.3,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 14.147,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 13.952,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 13.885,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 13.858,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 13.84,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 13.588,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 13.576,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 13.555,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 13.545,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      },
+      {
+        "elapsed_ms": 13.388,
+        "sql_sha256_prefix": "020d48fc78498af8",
+        "callsite": "tests/unit/test_query_profile_postgres.py:29"
+      }
+    ],
+    "coverage": "two worker threads via submit_profiled; 24 SELECT calls on temporary loopback PostgreSQL",
+    "limitations": "synthetic fixture endpoint; not a production business screen or workload; one run"
+  },
+  "real_app_fixture": {
+    "kind": "real application endpoint with synthetic isolated local PostgreSQL data",
+    "route": "/dx/layer3/api/field-missing/",
+    "inspection_date": "2026-12-02",
+    "source_date": "2026-12-01",
+    "product": "tv",
+    "retailer": "Amazon",
+    "status": 200,
+    "summary": {
+      "total_missing_cases": 1,
+      "fields_with_issues": 1,
+      "status": "WARNING"
+    },
+    "request_elapsed_ms": 42.2,
+    "query_count": 5,
+    "query_total_ms": 8.484,
+    "top20": [
+      {
+        "elapsed_ms": 3.893,
+        "sql_sha256_prefix": "2de66f7a90b49256",
+        "callsite": "apps/dx/dx_layer3/field_missing/services.py:147"
+      },
+      {
+        "elapsed_ms": 2.804,
+        "sql_sha256_prefix": "467278324a95431b",
+        "callsite": "apps/common/retail_columns.py:308"
+      },
+      {
+        "elapsed_ms": 0.679,
+        "sql_sha256_prefix": "0e8a9a848f4f6217",
+        "callsite": "apps/dx/dx_layer3/field_missing/services.py:194"
+      },
+      {
+        "elapsed_ms": 0.606,
+        "sql_sha256_prefix": "a39844ea951bb4bf",
+        "callsite": "apps/dx/dx_layer3/field_missing/services.py:189"
+      },
+      {
+        "elapsed_ms": 0.501,
+        "sql_sha256_prefix": "42d2dab6bbd58105",
+        "callsite": "apps/common/retail_columns.py:377"
+      }
+    ],
+    "limitations": "synthetic minimal data, isolated local PostgreSQL, one run; no production workload"
+  },
+  "layer1_app_fixture": {
+    "kind": "real application endpoint with synthetic isolated local PostgreSQL data",
+    "route": "/dx/layer1/api/check/status/",
+    "status": 200,
+    "fixture_result": {
+      "checked_count": 1,
+      "total_sections": 1,
+      "retail_actual_count": 1
+    },
+    "request_elapsed_ms": 73.729,
+    "query_count": 2,
+    "query_total_ms": 4.596,
+    "top20": [
+      {
+        "elapsed_ms": 2.63,
+        "sql_sha256_prefix": "5eb3334e87c063dd",
+        "callsite": "apps/dx/dx_layer1/common/services.py:57"
+      },
+      {
+        "elapsed_ms": 1.966,
+        "sql_sha256_prefix": "4b60c6f7e80ec3f4",
+        "callsite": "apps/common/dx_schedules.py:163"
+      }
+    ],
+    "limitations": "synthetic minimal data, isolated local PostgreSQL, Django Client, one run"
+  },
+  "layer2_app_fixture": {
+    "kind": "real application endpoint with synthetic isolated local PostgreSQL data",
+    "route": "/dx/layer2/api/stats/",
+    "status": 200,
+    "fixture_result": {
+      "section": "null_validation",
+      "category": "fixture",
+      "total_records": 2,
+      "null_issues": 1
+    },
+    "request_elapsed_ms": 113.872,
+    "query_count": 4,
+    "query_total_ms": 9.246,
+    "top20": [
+      {
+        "elapsed_ms": 4.152,
+        "sql_sha256_prefix": "3646553cc9aa3e89",
+        "callsite": "apps/dx/dx_layer2/null_validation/services.py:709"
+      },
+      {
+        "elapsed_ms": 2.195,
+        "sql_sha256_prefix": "54e83c75fe772d80",
+        "callsite": "apps/dx/dx_layer2/null_validation/services.py:2531"
+      },
+      {
+        "elapsed_ms": 2.124,
+        "sql_sha256_prefix": "9f1e2727cb266c02",
+        "callsite": "apps/common/retail_columns.py:184"
+      },
+      {
+        "elapsed_ms": 0.774,
+        "sql_sha256_prefix": "b5a1eee13e5e9134",
+        "callsite": "apps/dx/dx_layer2/null_validation/services.py:2561"
+      }
+    ],
+    "limitations": "synthetic minimal data, isolated local PostgreSQL, Django Client, one run"
+  }
+}

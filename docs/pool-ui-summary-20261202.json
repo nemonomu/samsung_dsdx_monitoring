@@ -1,0 +1,309 @@
+{
+  "source_sha256": "97733ddd65ad6f7c0eaff0d4d16117b5da68374a71ab6456d56f408c2a791a21",
+  "fixture_sha256": "687248b8fb69d3f6619adc54ea737c1b23e2a0f3b20395fe4ccc9d5f036a79db",
+  "conditions": "fresh Django process, local app cache, browser cache disabled, PostgreSQL restart; OS cache uncontrolled",
+  "routes": {
+    "l2_dashboard": {
+      "display_equal": true,
+      "observed_fetch_results_equal": true,
+      "all_settled": true,
+      "dates_equal": true,
+      "runs": [
+        {
+          "run": "off1",
+          "pool_size": 0,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 5,
+          "physical_count": 8,
+          "physical_failed": 0,
+          "physical_ms": 296.914,
+          "final_display_ms": 1990,
+          "field_missing_display_ms": null
+        },
+        {
+          "run": "on1",
+          "pool_size": 4,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 5,
+          "physical_count": 4,
+          "physical_failed": 0,
+          "physical_ms": 182.244,
+          "final_display_ms": 2024,
+          "field_missing_display_ms": null
+        },
+        {
+          "run": "off2",
+          "pool_size": 0,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 5,
+          "physical_count": 8,
+          "physical_failed": 0,
+          "physical_ms": 387.691,
+          "final_display_ms": 1901,
+          "field_missing_display_ms": null
+        },
+        {
+          "run": "on2",
+          "pool_size": 4,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 5,
+          "physical_count": 4,
+          "physical_failed": 0,
+          "physical_ms": 182.863,
+          "final_display_ms": 2009,
+          "field_missing_display_ms": null
+        },
+        {
+          "run": "off3",
+          "pool_size": 0,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 5,
+          "physical_count": 8,
+          "physical_failed": 0,
+          "physical_ms": 288.659,
+          "final_display_ms": 2421,
+          "field_missing_display_ms": null
+        },
+        {
+          "run": "on3",
+          "pool_size": 4,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 5,
+          "physical_count": 4,
+          "physical_failed": 0,
+          "physical_ms": 154.84,
+          "final_display_ms": 2028,
+          "field_missing_display_ms": null
+        }
+      ],
+      "display": {
+        "total": "0",
+        "null": "0",
+        "format": "0",
+        "duplicate": "0",
+        "body": "🔍\nNULL 검증\nNull Validation\n0건\nERROR\n▶\n📋\n형식 검증\nFormat Validation\n0건\nERROR\n▶\n🔄\n중복 검증\nDuplicate Validation\n0건\nERROR\n▶"
+      }
+    },
+    "l2_null_fixture": {
+      "display_equal": true,
+      "observed_fetch_results_equal": true,
+      "all_settled": true,
+      "dates_equal": true,
+      "runs": [
+        {
+          "run": "off1",
+          "pool_size": 0,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 6,
+          "physical_count": 7,
+          "physical_failed": 0,
+          "physical_ms": 196.5,
+          "final_display_ms": 207,
+          "field_missing_display_ms": null
+        },
+        {
+          "run": "on1",
+          "pool_size": 4,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 6,
+          "physical_count": 0,
+          "physical_failed": 0,
+          "physical_ms": 0,
+          "final_display_ms": 185,
+          "field_missing_display_ms": null
+        },
+        {
+          "run": "off2",
+          "pool_size": 0,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 6,
+          "physical_count": 7,
+          "physical_failed": 0,
+          "physical_ms": 194.564,
+          "final_display_ms": 205,
+          "field_missing_display_ms": null
+        },
+        {
+          "run": "on2",
+          "pool_size": 4,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 7,
+          "physical_count": 0,
+          "physical_failed": 0,
+          "physical_ms": 0,
+          "final_display_ms": 208,
+          "field_missing_display_ms": null
+        },
+        {
+          "run": "off3",
+          "pool_size": 0,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 6,
+          "physical_count": 7,
+          "physical_failed": 0,
+          "physical_ms": 193.568,
+          "final_display_ms": 263,
+          "field_missing_display_ms": null
+        },
+        {
+          "run": "on3",
+          "pool_size": 4,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 6,
+          "physical_count": 0,
+          "physical_failed": 0,
+          "physical_ms": 0,
+          "final_display_ms": 178,
+          "field_missing_display_ms": null
+        }
+      ],
+      "display": {
+        "body": "Fixture\n2건 검사 | 1건 오류\nFixture\n1건\n총 2건 중 필수값 NULL 레코드\nsku: 1"
+      }
+    },
+    "l3_dashboard": {
+      "display_equal": true,
+      "observed_fetch_results_equal": true,
+      "all_settled": true,
+      "dates_equal": true,
+      "runs": [
+        {
+          "run": "off1",
+          "pool_size": 0,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 10,
+          "physical_count": 18,
+          "physical_failed": 0,
+          "physical_ms": 561.475,
+          "final_display_ms": 577,
+          "field_missing_display_ms": 522
+        },
+        {
+          "run": "on1",
+          "pool_size": 4,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 10,
+          "physical_count": 0,
+          "physical_failed": 0,
+          "physical_ms": 0,
+          "final_display_ms": 349,
+          "field_missing_display_ms": 266
+        },
+        {
+          "run": "off2",
+          "pool_size": 0,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 10,
+          "physical_count": 18,
+          "physical_failed": 0,
+          "physical_ms": 721.144,
+          "final_display_ms": 713,
+          "field_missing_display_ms": 568
+        },
+        {
+          "run": "on2",
+          "pool_size": 4,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 10,
+          "physical_count": 0,
+          "physical_failed": 0,
+          "physical_ms": 0,
+          "final_display_ms": 376,
+          "field_missing_display_ms": 307
+        },
+        {
+          "run": "off3",
+          "pool_size": 0,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 10,
+          "physical_count": 18,
+          "physical_failed": 0,
+          "physical_ms": 653.483,
+          "final_display_ms": 654,
+          "field_missing_display_ms": 654
+        },
+        {
+          "run": "on3",
+          "pool_size": 4,
+          "settled": true,
+          "date": "2026-12-02",
+          "fetch_count": 10,
+          "physical_count": 0,
+          "physical_failed": 0,
+          "physical_ms": 0,
+          "final_display_ms": 320,
+          "field_missing_display_ms": 252
+        }
+      ],
+      "display": {
+        "total": "1",
+        "passed": "1",
+        "failed": "0",
+        "rate": "100%",
+        "missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n1\n누락 케이스\n1\n문제 필드\nWARNING",
+        "body": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n1\n검사\n0\n이상치\nOK"
+      }
+    }
+  },
+  "modes": {
+    "0": {
+      "runs": [
+        {
+          "run": "off1",
+          "physical_count": 33,
+          "physical_ms": 1054.889
+        },
+        {
+          "run": "off2",
+          "physical_count": 33,
+          "physical_ms": 1303.399
+        },
+        {
+          "run": "off3",
+          "physical_count": 33,
+          "physical_ms": 1135.71
+        }
+      ],
+      "median_physical_count": 33,
+      "median_physical_ms": 1135.71
+    },
+    "4": {
+      "runs": [
+        {
+          "run": "on1",
+          "physical_count": 4,
+          "physical_ms": 182.244
+        },
+        {
+          "run": "on2",
+          "physical_count": 4,
+          "physical_ms": 182.863
+        },
+        {
+          "run": "on3",
+          "physical_count": 4,
+          "physical_ms": 154.84
+        }
+      ],
+      "median_physical_count": 4,
+      "median_physical_ms": 182.244
+    }
+  }
+}

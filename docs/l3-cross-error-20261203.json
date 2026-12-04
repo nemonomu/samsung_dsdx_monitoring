@@ -1,0 +1,1250 @@
+[
+  {
+    "i": 1,
+    "phase2": false,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 2267.2999999523163,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 1886.8999999761581,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-03T13:10:05.191232",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM REF 논리적 일관성",
+              "detail_code": "sem_ref",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY 논리적 일관성",
+              "detail_code": "sem_ldy",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY_DRYER 논리적 일관성",
+              "detail_code": "sem_ldy_dryer",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 2262
+      }
+    ]
+  },
+  {
+    "i": 2,
+    "phase2": true,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 1692.6000000238419,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 1320,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-03T13:10:06.921923",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM REF 논리적 일관성",
+              "detail_code": "sem_ref",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY 논리적 일관성",
+              "detail_code": "sem_ldy",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY_DRYER 논리적 일관성",
+              "detail_code": "sem_ldy_dryer",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 1688.2999999523163
+      }
+    ]
+  },
+  {
+    "i": 3,
+    "phase2": true,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 714,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 336,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-03T13:10:07.668021",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM REF 논리적 일관성",
+              "detail_code": "sem_ref",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY 논리적 일관성",
+              "detail_code": "sem_ldy",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY_DRYER 논리적 일관성",
+              "detail_code": "sem_ldy_dryer",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 710
+      }
+    ]
+  },
+  {
+    "i": 4,
+    "phase2": false,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 712.1000000238419,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 360.6999999284744,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-03T13:10:08.447397",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM REF 논리적 일관성",
+              "detail_code": "sem_ref",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY 논리적 일관성",
+              "detail_code": "sem_ldy",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY_DRYER 논리적 일관성",
+              "detail_code": "sem_ldy_dryer",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 708.1000000238419
+      }
+    ]
+  },
+  {
+    "i": 5,
+    "phase2": false,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 571.7000000476837,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 293,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-03T13:10:09.137994",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM REF 논리적 일관성",
+              "detail_code": "sem_ref",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY 논리적 일관성",
+              "detail_code": "sem_ldy",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY_DRYER 논리적 일관성",
+              "detail_code": "sem_ldy_dryer",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 568.2000000476837
+      }
+    ]
+  },
+  {
+    "i": 6,
+    "phase2": true,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 564.1000000238419,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 261.60000002384186,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-03T13:10:09.713945",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM REF 논리적 일관성",
+              "detail_code": "sem_ref",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY 논리적 일관성",
+              "detail_code": "sem_ldy",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY_DRYER 논리적 일관성",
+              "detail_code": "sem_ldy_dryer",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 560.3999999761581
+      }
+    ]
+  },
+  {
+    "i": 7,
+    "phase2": true,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 541.6999999284744,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 278.6999999284744,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-03T13:10:10.327378",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM REF 논리적 일관성",
+              "detail_code": "sem_ref",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY 논리적 일관성",
+              "detail_code": "sem_ldy",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY_DRYER 논리적 일관성",
+              "detail_code": "sem_ldy_dryer",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 538.5
+      }
+    ]
+  },
+  {
+    "i": 8,
+    "phase2": false,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 524.8000000715256,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 252.5,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-03T13:10:10.902054",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM REF 논리적 일관성",
+              "detail_code": "sem_ref",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY 논리적 일관성",
+              "detail_code": "sem_ldy",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY_DRYER 논리적 일관성",
+              "detail_code": "sem_ldy_dryer",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 522.3000000715256
+      }
+    ]
+  },
+  {
+    "i": 9,
+    "phase2": false,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 621.7999999523163,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 373.60000002384186,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-03T13:10:11.591216",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM REF 논리적 일관성",
+              "detail_code": "sem_ref",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY 논리적 일관성",
+              "detail_code": "sem_ldy",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY_DRYER 논리적 일관성",
+              "detail_code": "sem_ldy_dryer",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 618.5
+      }
+    ]
+  },
+  {
+    "i": 10,
+    "phase2": true,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 609.2000000476837,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 351.3000000715256,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-03T13:10:12.253421",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM REF 논리적 일관성",
+              "detail_code": "sem_ref",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY 논리적 일관성",
+              "detail_code": "sem_ldy",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY_DRYER 논리적 일관성",
+              "detail_code": "sem_ldy_dryer",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 606.6000000238419
+      }
+    ]
+  },
+  {
+    "i": 11,
+    "phase2": true,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 576,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 259.39999997615814,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-03T13:10:12.818671",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM REF 논리적 일관성",
+              "detail_code": "sem_ref",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY 논리적 일관성",
+              "detail_code": "sem_ldy",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY_DRYER 논리적 일관성",
+              "detail_code": "sem_ldy_dryer",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 572.7999999523163
+      }
+    ]
+  },
+  {
+    "i": 12,
+    "phase2": false,
+    "summary": "검사 건수\n부분 306\n정상\n부분 305\n이상치\n부분 1\n통과율\n부분 99.67%",
+    "cross": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패",
+    "changes": [
+      {
+        "ms": 655.5,
+        "text": "🔗\n크로스 필드 검증\n▶\n부분 301\n검사\n부분 0\n이상치\n조회 실패"
+      }
+    ],
+    "calls": [
+      {
+        "start": 323.3000000715256,
+        "url": "/layer3/api/stats/?date=2026-12-02&type=all&section=cross_field",
+        "status": 200,
+        "payload": {
+          "timestamp": "2026-12-03T13:10:13.580837",
+          "date": "2026-12-02",
+          "layer": 3,
+          "name": "이상치/특수 케이스 검수",
+          "product_line": "ALL",
+          "checks": [
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV 논리적 일관성",
+              "detail_code": "tv",
+              "description": "star_rating↔count, page_type↔rank, 가격, count_of_reviews↔detail_review_content 검증",
+              "checked": 301,
+              "passed": 301,
+              "failed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "sem_tv",
+              "detail_code": "sem_tv",
+              "description": "검사 결과를 불러오지 못했습니다.",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "ERROR",
+              "error": "query_failed"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM REF 논리적 일관성",
+              "detail_code": "sem_ref",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY 논리적 일관성",
+              "detail_code": "sem_ldy",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "SEM LDY_DRYER 논리적 일관성",
+              "detail_code": "sem_ldy_dryer",
+              "description": "평점·리뷰 수와 최종가·원가 논리 검증",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "finding_count": 0,
+              "review_needed": 0,
+              "status": "OK"
+            },
+            {
+              "category": "크로스 필드 검증",
+              "name": "TV Sentiment↔리뷰 일관성",
+              "description": "sentiment 점수가 있는데 원본 리뷰 수가 NULL/빈값/0/리뷰없음",
+              "checked": 0,
+              "passed": 0,
+              "failed": 0,
+              "status": "OK"
+            }
+          ],
+          "summary": {
+            "total_checked": 301,
+            "passed": 301,
+            "failed": 0,
+            "review_needed": 0,
+            "pass_rate": 100,
+            "partial": true,
+            "status": "PARTIAL"
+          }
+        },
+        "end": 652.4000000953674
+      }
+    ]
+  }
+]
