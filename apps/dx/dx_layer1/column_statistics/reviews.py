@@ -1,4 +1,4 @@
-"""Image-backed human decisions; source counts and automatic verdicts stay intact."""
+"""Human decisions with optional image evidence."""
 import hashlib
 import io
 import json
@@ -88,8 +88,8 @@ def inspect(target):
 
 
 def read_images(files):
-    if not 1 <= len(files) <= 5 or sum(f.size for f in files) > MAX_TOTAL:
-        raise ValueError('근거 이미지는 1~5장, 합계 15MB 이하로 첨부하세요.')
+    if len(files) > 5 or sum(f.size for f in files) > MAX_TOTAL:
+        raise ValueError('근거 이미지는 최대 5장, 합계 15MB까지 첨부할 수 있습니다.')
     result = []
     for upload in files:
         if upload.size > MAX_IMAGE:

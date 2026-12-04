@@ -1,4 +1,4 @@
-"""Image-backed column reviews in isolated SQLite databases; no source DB writes."""
+"""Column reviews in isolated SQLite databases with and without images."""
 import copy
 import io
 import sys
@@ -74,8 +74,15 @@ class ColumnReviewTests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 200)
         self.assertEqual(self.row, ROW, 'manual confirmation does not overwrite automatic counts')
 
-    def test_image_required_and_invalid_file_rejected_without_partial_save(self):
-        self.assertEqual(self.save(files=False).status_code, 400)
+    def test_confirm_without_images_records_review_history(self):
+        response = self.save(files=False)
+        self.assertEqual(response.status_code, 200, response.content)
+        review = self.get_review()['review']
+        self.assertTrue(review['active'])
+        self.assertEqual(review['history'][0]['images'], [])
+        self.assertEqual(ColumnReviewImage.objects.count(), 0)
+
+    def test_invalid_file_rejected_without_partial_save(self):
         payload = dict(TARGET, token=self.get_review()['token'], action='confirm', memo='',
                        images=[SimpleUploadedFile('fake.png', b'<script>bad</script>', content_type='image/png')])
         self.assertEqual(self.client.post(PREFIX, payload).status_code, 400)
