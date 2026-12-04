@@ -7,7 +7,7 @@ const early = template.match(/{% block early_head %}\s*<script>([\s\S]*?)<\/scri
 const base = fs.readFileSync('templates/base.html', 'utf8');
 const dashboard = fs.readFileSync('apps/dx/dx_layer2/static/dx_layer2/js/dashboard.js', 'utf8');
 assert(base.indexOf('{% block early_head %}') < base.indexOf("css/common.css"));
-assert(template.includes("null_validation.js' %}?v=20261202-null-detail-render"));
+assert(template.includes("null_validation.js' %}?v=20261204-null-review-refresh"));
 assert(template.indexOf("dashboard.js' %}") < template.indexOf('<script>initializeLayer2();</script>'));
 assert(template.indexOf('<script>initializeLayer2();</script>') < template.indexOf("format_validation.js' %}"));
 

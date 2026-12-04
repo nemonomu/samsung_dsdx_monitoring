@@ -516,8 +516,10 @@ function nullFieldSummaryHtml(data) {
 }
 
 // NULL 필드별 상세 데이터 표시 — API 호출로 해당 컬럼만 조회
+let nullFieldRequestId = 0;
 function showNullFieldDetail(fieldName, pushStack = true) {
     const body = getDetailBody();
+    const requestId = ++nullFieldRequestId;
     if (body) body.innerHTML = '<div class="modal-loading">데이터 로딩 중...</div>';
 
     const tableParam = modalState.tableParam;
@@ -535,37 +537,47 @@ function showNullFieldDetail(fieldName, pushStack = true) {
         column: fieldName
     });
     const apiUrl = `/dx/layer2/api/null-detail/?${query.toString()}`;
+    const isCurrentRequest = () => requestId === nullFieldRequestId
+        && fieldName === modalState.selectedField && body === getDetailBody();
 
     return fetch(apiUrl)
         .then(parseLayer2DetailResponse)
         .then(data => {
+            if (!isCurrentRequest()) return;
             renderNullFieldDetailView(fieldName, data, pushStack);
         })
         .catch(error => {
+            if (!isCurrentRequest()) return;
             console.error('Null Field Detail Error:', error);
             if (body) body.innerHTML = '<div class="modal-loading" style="color: var(--color-critical);">상세 조회 실패</div>';
         });
 }
 
+let nullReviewSummaryRequestId = 0;
 async function refreshNullReviewDetail() {
-    const fieldName = modalState.selectedField;
-    const date = modalState.nullFieldsData?.date || getSelectedDate();
+    const state = modalState;
+    const date = state.nullFieldsData?.date || getSelectedDate();
+    const requestId = ++nullReviewSummaryRequestId;
+    const sameSummary = () => requestId === nullReviewSummaryRequestId
+        && state === modalState && date === (state.nullFieldsData?.date || getSelectedDate());
     if (typeof invalidateLayer2SidebarStats === 'function') invalidateLayer2SidebarStats(date);
+    if (isInlineMode()) ViewStack.nullReviewStatsDirty = true;
     const query = new URLSearchParams({
-        type: 'null', table: modalState.tableParam,
-        retailer: modalState.retailer || '', date: date
+        type: 'null', table: state.tableParam,
+        retailer: state.retailer || '', date: date
     });
+    const detailTask = showNullFieldDetail(state.selectedField, false);
     try {
         const response = await fetch('/dx/layer2/api/detail/?' + query.toString());
         const summary = await parseLayer2DetailResponse(response);
-        if (summary.supports_null_auto_review === true) {
-            modalState.nullFieldsData = Object.assign({}, summary, { date: date });
+        if (sameSummary() && summary.supports_null_auto_review === true) {
+            state.nullFieldsData = Object.assign({}, summary, { date: date });
+            if (state.selectedField === null && getDetailBody()) renderNullFieldSummary(state.nullFieldsData);
         }
     } catch (error) {
-        showToast('확인은 저장됐지만 요약 갱신에 실패했습니다. 다시 조회해주세요.', 'error');
+        if (sameSummary()) showToast('확인은 저장됐지만 요약 갱신에 실패했습니다. 다시 조회해주세요.', 'error');
     }
-    if (isInlineMode()) ViewStack.nullReviewStatsDirty = true;
-    return showNullFieldDetail(fieldName, false);
+    return detailTask;
 }
 
 // NULL 필드별 상세 데이터 렌더링 (API 응답 기반)
