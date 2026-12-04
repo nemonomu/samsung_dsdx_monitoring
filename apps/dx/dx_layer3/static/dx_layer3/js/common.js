@@ -102,6 +102,8 @@ async function layer3FetchAPI(url, forceRefresh = false, options) {
 let currentData = null;
 let layer3StatsRequestId = 0;
 let dashboardTimeSeriesState = 'idle';
+let renderedLayer3Data = null;
+let renderedLayer3Parts = new Map();
 
 function loadCrossFieldStats(date, forceRefresh = false, product = 'all', signal = AbortSignal.timeout(60000)) {
     return layer3FetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=${encodeURIComponent(product)}&section=cross_field`,
@@ -120,7 +122,7 @@ async function recoverCrossFieldProducts(state, date, requestId) {
     const supported = new Set(LAYER3_CROSSFIELD_SIDEBAR_REGIONS.flatMap(region => region.detailCodes));
     const pending = new Set((state.checks || []).filter(check => isCrossFieldDelay(check) && supported.has(check.detail_code))
         .map(check => check.detail_code));
-    if (pending.size === 0) return;
+    if (pending.size === 0) return false;
 
     const queue = [...pending];
     const signal = AbortSignal.timeout(30000);
@@ -150,7 +152,9 @@ async function recoverCrossFieldProducts(state, date, requestId) {
         await Promise.all([recover(), recover()]);
     } finally {
         state.crossFieldRecovering = null;
+        if (pending.size && requestId === layer3StatsRequestId) renderData(state);
     }
+    return true;
 }
 
 async function retryLayer3CrossFieldStats() {
@@ -249,6 +253,7 @@ const ViewStack = {
         const container = this.getContainer();
         if (container) {
             container.innerHTML = state.html;
+            if (state.refreshStats && currentData) renderData(currentData);
             window.scrollTo(0, state.scrollTop);
         }
         // 최상위로 돌아오면 category-section 스타일 복원
@@ -605,8 +610,8 @@ async function loadData() {
                 state.pending_sections--;
                 if (statsSection === 'cross_field') state.crossFieldLoading = false;
                 currentData = state;
-                if (statsSection === 'cross_field') await recoverCrossFieldProducts(state, date, requestId);
-                if (requestId === layer3StatsRequestId) renderData(state);
+                const recovered = statsSection === 'cross_field' && await recoverCrossFieldProducts(state, date, requestId);
+                if (!recovered && requestId === layer3StatsRequestId) renderData(state);
             }
         }));
         return;
@@ -618,9 +623,9 @@ async function loadData() {
             : await layer3FetchAPI(`/layer3/api/stats/?date=${date}&type=all${sectionParam}`);
         if (requestId !== layer3StatsRequestId) return;
         currentData = data;
-        if (section === 'cross_field') await recoverCrossFieldProducts(data, date, requestId);
+        const recovered = section === 'cross_field' && await recoverCrossFieldProducts(data, date, requestId);
         if (requestId !== layer3StatsRequestId) return;
-        renderData(data);
+        if (!recovered) renderData(data);
 
         // 필드 누락 데이터 로드
         if (section === 'field_missing') {
@@ -646,12 +651,66 @@ async function loadData() {
 }
 
 
+function patchLayer3Cards(container, nextContainer) {
+    const indexChildren = parent => {
+        const occurrences = new Map();
+        return new Map(Array.from(parent.children, child => {
+            const key = child.dataset.layer3Card;
+            const occurrence = occurrences.get(key) || 0;
+            occurrences.set(key, occurrence + 1);
+            return [`${occurrence}:${key}`, child];
+        }));
+    };
+    const current = indexChildren(container);
+    const nextChildren = indexChildren(nextContainer);
+    for (const [currentKey, child] of current) {
+        if (!nextChildren.has(currentKey)) child.remove();
+    }
+
+    let position = container.firstElementChild;
+    for (const [key, next] of nextChildren) {
+        let child = current.get(key);
+        if (!child) {
+            child = next;
+        } else if (next.hasAttribute('data-layer3-unchanged')) {
+            // The same response rows and position already have a live card.
+        } else if (child.hasAttribute('data-layer3-card-list')) {
+            if (child.id !== next.id) child.id = next.id;
+            patchLayer3Cards(child, next);
+        } else if (child.hasAttribute('data-layer3-card-header')) {
+            // Keep the user's open state and keyboard focus on both accordion headers.
+            for (const attr of ['aria-controls', 'onclick']) {
+                if (child.getAttribute(attr) !== next.getAttribute(attr)) {
+                    child.setAttribute(attr, next.getAttribute(attr));
+                }
+            }
+            const toggle = child.querySelector('.toggle-icon');
+            if (toggle) toggle.id = next.querySelector('.toggle-icon').id;
+            const stats = child.querySelector('.category-summary, .check-stats');
+            const nextStats = next.querySelector('.category-summary, .check-stats');
+            if (!stats.isEqualNode(nextStats)) stats.replaceWith(nextStats);
+        } else if (!child.isEqualNode(next)) {
+            if (child === position) position = child.nextElementSibling;
+            child.remove();
+            child = next;
+        }
+        if (child !== position) container.insertBefore(child, position);
+        position = child.nextElementSibling;
+    }
+}
+
 // 데이터 렌더링
 function renderData(data) {
     const section = (window.LAYER3 && window.LAYER3.section) || 'dashboard';
     const filterCategory = SECTION_CATEGORY_MAP[section] || null;
+    const supportsCardPatch = section === 'cross_field' || section === 'dashboard';
 
     updateLayer3SidebarIssueBadges(data);
+
+    if (supportsCardPatch && ViewStack.depth() > 0) {
+        ViewStack.stack[0].refreshStats = true;
+        return;
+    }
 
     // Summary 업데이트 (대시보드에서만 표시)
     if (!filterCategory) {
@@ -703,11 +762,25 @@ function renderData(data) {
         hasError && !hasResults ? '-' : (hasError ? '부분 ' : '') + value.toLocaleString();
 
     let html = '';
+    const catContainer = document.getElementById('categories-container');
+    const canPatch = supportsCardPatch && renderedLayer3Data === data
+        && catContainer?.firstElementChild?.hasAttribute('data-layer3-card');
+    const nextParts = new Map();
+    const reusePart = (key, checks, index) => {
+        nextParts.set(key, {checks, index});
+        if (!canPatch) return false;
+        const previous = renderedLayer3Parts.get(key);
+        if (previous?.index !== index || previous.checks.length !== checks.length
+            || !checks.every((check, position) => check === previous.checks[position])) return false;
+        html += `<div data-layer3-card="${key}" data-layer3-unchanged></div>`;
+        return true;
+    };
+
     if ((!filterCategory || section === 'cross_field')
         && (data.crossFieldLoading || (data.checks || []).some(isCrossFieldDelay))) {
-        html += data.crossFieldRecovering?.size ? '<div class="category-summary" role="status">시간 초과된 크로스필드 항목을 다시 조회하고 있습니다.</div>'
-            : data.crossFieldLoading ? '<div class="category-summary" role="status">크로스필드 조회 중…</div>'
-            : `<div class="category-summary"><span>${data.crossFieldRetryError ? '다시 조회하는 중 오류가 발생했습니다.' : '시간 제한에 도달한 결과가 있습니다.'}</span> <button type="button" class="btn btn-outline" onclick="retryLayer3CrossFieldStats()">크로스필드 다시 조회</button></div>`;
+        html += data.crossFieldRecovering?.size ? '<div data-layer3-card="retry" class="category-summary" role="status">시간 초과된 크로스필드 항목을 다시 조회하고 있습니다.</div>'
+            : data.crossFieldLoading ? '<div data-layer3-card="retry" class="category-summary" role="status">크로스필드 조회 중…</div>'
+            : `<div data-layer3-card="retry" class="category-summary"><span>${data.crossFieldRetryError ? '다시 조회하는 중 오류가 발생했습니다.' : '시간 제한에 도달한 결과가 있습니다.'}</span> <button type="button" class="btn btn-outline" onclick="retryLayer3CrossFieldStats()">크로스필드 다시 조회</button></div>`;
     }
 
     if (section === 'dashboard' && dashboardTimeSeriesState !== 'complete') {
@@ -715,9 +788,9 @@ function renderData(data) {
         const retry = dashboardTimeSeriesState === 'error' ||
             (pending && (data.checks || []).some(check => check.category === '시계열 이상치'));
         if (retry) {
-            html += `<div class="category-summary"><button type="button" class="btn btn-outline" onclick="loadDashboardTimeSeries()" ${pending ? 'disabled' : ''}>${pending ? '조회 중…' : '시계열 다시 조회'}</button></div>`;
+            html += `<div data-layer3-card="time-series" class="category-summary"><button type="button" class="btn btn-outline" onclick="loadDashboardTimeSeries()" ${pending ? 'disabled' : ''}>${pending ? '조회 중…' : '시계열 다시 조회'}</button></div>`;
         } else {
-        html += `<div class="category-section"><div class="category-header">
+        html += `<div data-layer3-card="time-series" class="category-section"><div class="category-header">
             <div class="category-title"><div class="category-icon time-series">📈</div><span>시계열 이상치</span></div>
             <div class="category-summary"><span>${pending ? '조회 중' : '선택 시 조회 · 현재 합계에서 제외'}</span>
                 <button type="button" class="btn btn-outline" onclick="loadDashboardTimeSeries()" ${pending ? 'disabled' : ''}>${pending ? '조회 중…' : '시계열 검증 조회'}</button>
@@ -726,6 +799,8 @@ function renderData(data) {
     }
 
     Object.entries(categories).forEach(([categoryName, checks], catIdx) => {
+        const categoryKey = `category:${encodeURIComponent(categoryName)}`;
+        if (categoryName !== SECTION_CATEGORY_MAP.cross_field && reusePart(categoryKey, checks, catIdx)) return;
         const config = categoryConfig[categoryName] || { icon: '📋', class: 'time-series' };
         const successfulChecks = checks.filter(c => !c.load_error && c.status !== 'ERROR');
         const totalChecked = successfulChecks.reduce((sum, c) => sum + (c.checked || 0), 0);
@@ -741,12 +816,12 @@ function renderData(data) {
 
         if (filterCategory) {
             // 섹션 페이지: 카테고리 헤더 없이 체크 항목만 표시
-            html += `<div class="category-section"><div class="category-content" id="cat-content-${catIdx}" style="display:block;">`;
+            html += `<div data-layer3-card="${categoryKey}" data-layer3-card-list class="category-section"><div data-layer3-card="content" data-layer3-card-list class="category-content" id="cat-content-${catIdx}" style="display:block;">`;
         } else {
             // 대시보드: 카테고리 헤더 + 접기/펼치기
             html += `
-            <div class="category-section">
-                <div class="category-header" onclick="toggleCategory(${catIdx})">
+            <div data-layer3-card="${categoryKey}" data-layer3-card-list class="category-section">
+                <div data-layer3-card="header" data-layer3-card-header class="category-header" onclick="toggleCategory(${catIdx})">
                     <div class="category-title">
                         <div class="category-icon ${config.class}">${config.icon}</div>
                         <span>${esc(categoryName)}</span>
@@ -768,7 +843,7 @@ function renderData(data) {
                         <span class="status-badge ${catStatus === 'error' ? 'critical' : catStatus === 'loading' ? 'warning' : catStatus}">${statusText(catStatus.toUpperCase())}</span>
                     </div>
                 </div>
-                <div class="category-content" id="cat-content-${catIdx}">
+                <div class="category-content" data-layer3-card="content" data-layer3-card-list id="cat-content-${catIdx}">
             `;
         }
 
@@ -794,7 +869,7 @@ function renderData(data) {
             const rowAction = checkError ? '' : `onclick="showDetail('${escJs(categoryName)}', '${escJs(check.name)}', '${escJs(check.detail_code || '')}')"`;
 
             return `
-                <div class="${rowClass}" ${rowAction}>
+                <div data-layer3-card="row:${encodeURIComponent(JSON.stringify([check.detail_code || '', check.name]))}" class="${rowClass}" ${rowAction}>
                     <div class="check-info">
                         <div class="check-name">
                             ${renderCountryFlagLabel(renderedDisplayName)}
@@ -873,6 +948,8 @@ function renderData(data) {
             ].forEach(region => {
                 const groupChecks = regionGroups[region.key];
                 if (groupChecks.length === 0) return;
+                const groupKey = `region:${region.key}`;
+                if (reusePart(groupKey, groupChecks, catIdx)) return;
 
                 const groupResults = groupChecks.filter(check => !check.load_error && check.status !== 'ERROR');
                 const groupChecked = groupResults.reduce((sum, check) => sum + (check.checked || 0), 0);
@@ -889,8 +966,8 @@ function renderData(data) {
                 const groupId = `crossfield-region-${catIdx}-${region.key}`;
 
                 html += `
-                    <div class="crossfield-region-group">
-                        <button type="button" class="crossfield-region-header"
+                    <div data-layer3-card="${groupKey}" data-layer3-card-list class="crossfield-region-group">
+                        <button type="button" data-layer3-card="header" data-layer3-card-header class="crossfield-region-header"
                                 aria-expanded="false" aria-controls="${groupId}"
                                 onclick="toggleCrossfieldRegion('${groupId}', this)">
                             <div class="crossfield-region-title">
@@ -920,7 +997,7 @@ function renderData(data) {
                                 <span class="status-badge ${groupHasError ? 'critical' : groupStatus}">${statusText(groupStatus.toUpperCase())}</span>
                             </div>
                         </button>
-                        <div class="crossfield-region-children" id="${groupId}">
+                        <div data-layer3-card="content" data-layer3-card-list class="crossfield-region-children" id="${groupId}">
                             ${groupChecks.map(check => {
                                 const detailCode = String(check.detail_code || '').toLowerCase();
                                 const label = ['seg_ldy_dryer', 'sea_ldy_dryer', 'seib_ldy_dryer', 'seuk_ldy_dryer', 'sem_ldy_dryer'].includes(detailCode) ? 'LDY_DRYER' : detailCode === 'tv' || detailCode === 'seda_tv' || detailCode === 'seib_tv' || detailCode === 'seuk_tv' || detailCode === 'siel_tv' || detailCode === 'seg_tv' || detailCode === 'sem_tv' || detailCode === 'tse_tv'
@@ -948,12 +1025,19 @@ function renderData(data) {
     });
 
     if (!html) {
-        html = '<div class="loading">해당 조건의 데이터가 없습니다.</div>';
+        html = '<div data-layer3-card="empty" class="loading">해당 조건의 데이터가 없습니다.</div>';
     }
 
-    const catContainer = document.getElementById('categories-container');
     if (catContainer) {
-        catContainer.innerHTML = html;
+        if (canPatch) {
+            const next = document.createElement('template');
+            next.innerHTML = html;
+            patchLayer3Cards(catContainer, next.content);
+        } else {
+            catContainer.innerHTML = html;
+        }
+        renderedLayer3Data = data;
+        renderedLayer3Parts = nextParts;
         // 섹션 페이지에서는 카테고리를 자동 펼침
         if (filterCategory) {
             catContainer.querySelectorAll('.category-content').forEach(el => el.classList.add('show'));
