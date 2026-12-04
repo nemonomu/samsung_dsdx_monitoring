@@ -34,10 +34,16 @@ class DetailTimeoutTests(unittest.TestCase):
         def connection(value=None):
             yield cursor
         def cancel(_): raise Cancelled()
-        fn = load('apps/dx/dx_layer3/dashboard/services.py', 'load_crossfield_rules',
-                  {'_crossfield_cursor': connection, '_read_crossfield_rules': cancel, 'log_error': lambda _: None})
+        path = 'apps/dx/dx_layer3/dashboard/services.py'
+        uncached = load(path, '_load_crossfield_rules_uncached',
+                        {'_crossfield_cursor': connection, '_read_crossfield_rules': cancel,
+                         'log_error': lambda _: None})
+        cached = load(path, '_cached_rules', {'rule_cache_enabled': lambda: False})
+        fn = load(path, 'load_crossfield_rules',
+                  {'_load_crossfield_rules_uncached': uncached, '_cached_rules': cached})
         self.assertEqual(fn(), [])
         with dx_statement_timeout(20), self.assertRaises(Cancelled): fn()
+        with dx_statement_timeout(20), self.assertRaises(Cancelled): fn(cursor)
 
     def test_category_summary_timeout_does_not_drop_rule(self):
         path = 'apps/dx/dx_layer3/category_spec/services.py'
