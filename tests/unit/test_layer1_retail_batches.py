@@ -2,6 +2,8 @@ import unittest
 from copy import deepcopy
 from unittest.mock import Mock, patch
 
+from psycopg2.errors import QueryCanceled
+
 from apps.common.inspection_dates import resolve_monitoring_date
 from apps.common.source_dates import source_date_sql
 from apps.dx.dx_layer1.common import retail_batches as batches
@@ -89,6 +91,77 @@ class RetailBatchTests(unittest.TestCase):
                 else:
                     self.assertNotIn('AT TIME ZONE', sql)
                     self.assertNotIn('timestamptz', sql)
+
+    def test_siel_jiomart_reuses_business_day_count_except_exact_preview(self):
+        for day, jiomart_count, execute_count in (
+            ('2026-11-19', None, 1),
+            ('2026-11-20', 1, 2),
+            ('2026-11-21', None, 1),
+            ('2026-11-22', 2, 1),
+        ):
+            with self.subTest(day=day):
+                cursor = Mock()
+                cursor.fetchall.return_value = [('amazon', 1), ('jiomart', 2)]
+                cursor.fetchone.return_value = {'batch_count': jiomart_count}
+                result = batches.fetch_batch_counts(cursor, 'siel_retail', 'siel_tv', day)
+                self.assertEqual(1, result['amazon'])
+                self.assertEqual(jiomart_count, result.get('jiomart'))
+                self.assertEqual(execute_count, cursor.execute.call_count)
+                if execute_count == 2:
+                    sql, params = cursor.execute.call_args.args
+                    self.assertIn(batches.jiomart.TEST_TIMESTAMP, sql)
+                    self.assertIn(batches.jiomart.TEST_BATCH, sql)
+                    self.assertEqual(['jiomart', day, day], params)
+
+        cursor = Mock()
+        cursor.fetchall.return_value = [('amazon', 1)]
+        cursor.fetchone.return_value = (0,)
+        result = batches.fetch_batch_counts(cursor, 'siel_retail', 'siel_ref', '2026-11-23')
+        self.assertEqual({'amazon': 1, 'jiomart': 0}, result)
+        self.assertEqual(1, cursor.execute.call_count)
+
+    def test_siel_batches_group_regular_products_with_per_scope_dates(self):
+        scopes = [('siel_tv', '2026-11-21'), ('siel_ref', '2026-11-22'),
+                  ('siel_ldy', '2026-11-23')]
+        cursor = Mock()
+        cursor.fetchall.return_value = [(0, 'jiomart', 3), (1, 'jiomart', 2), (2, 'amazon', 1)]
+        result = batches._fetch_batch_counts_for_scopes(cursor, 'siel_retail', scopes)
+        self.assertEqual([{}, {'jiomart': 2}, {'amazon': 1, 'jiomart': 0}], result)
+        cursor.execute.assert_called_once()
+        sql, params = cursor.execute.call_args.args
+        self.assertEqual(2, sql.count('UNION ALL'))
+        self.assertEqual(tuple(value for i, (_, day) in enumerate(scopes) for value in
+                               (i, day, 'Asia/Seoul', day, 'Asia/Seoul')), params)
+
+    def test_siel_batch_timeout_retries_each_product_after_rolling_back(self):
+        retailers = [{'retailer': 'Jiomart', 'status': 'OK'},
+                     {'retailer': 'Jiomart', 'status': 'COLLECTING'}]
+        check = {'check_type': 'siel_retail', 'categories': [
+            {'product_line': product, 'retailers': [row]}
+            for product, row in zip(('siel_tv', 'siel_ref'), retailers)
+        ]}
+        cursor = Mock()
+        cursor.execute.side_effect = [None, QueryCanceled(), None, None, None, None]
+        cursor.fetchall.side_effect = [[('jiomart', 2)], []]
+        batches.add_batch_counts(cursor, check, '2026-11-22')
+        commands = [call.args[0] for call in cursor.execute.call_args_list]
+        self.assertIn('UNION ALL', commands[1])
+        self.assertEqual('ROLLBACK TO SAVEPOINT layer1_retail_batch_counts', commands[2])
+        self.assertIn('dx_siel_tv_retail_com', commands[3])
+        self.assertIn('dx_siel_ref_retail_com', commands[4])
+        self.assertEqual('RELEASE SAVEPOINT layer1_retail_batch_counts', commands[5])
+        self.assertEqual([(2, 'OK'), (0, 'COLLECTING')],
+                         [(row['batch_count'], row['status']) for row in retailers])
+
+    def test_siel_batch_group_keeps_preview_exact(self):
+        scopes = [('siel_tv', '2026-11-20'), ('siel_ref', '2026-11-22')]
+        cursor = Mock()
+        cursor.fetchall.side_effect = [[('jiomart', 3)], [('jiomart', 2)]]
+        cursor.fetchone.return_value = (1,)
+        result = batches._fetch_batch_counts_for_scopes(cursor, 'siel_retail', scopes)
+        self.assertEqual([{'jiomart': 1}, {'jiomart': 2}], result)
+        self.assertEqual(3, cursor.execute.call_count)
+        self.assertIn(batches.jiomart.TEST_TIMESTAMP, cursor.execute.call_args_list[1].args[0])
 
     def test_sea_batch_membership_uses_original_day_for_every_product(self):
         for product in ('tv', 'ref', 'ldy', 'ldy_dryer'):

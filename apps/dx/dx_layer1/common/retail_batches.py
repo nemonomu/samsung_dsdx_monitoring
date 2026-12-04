@@ -3,6 +3,8 @@
 from collections.abc import Mapping
 from datetime import date, timedelta
 
+from psycopg2.errors import QueryCanceled
+
 from apps.common.source_dates import source_date_sql
 from apps.common.sem_retail import sem_account_key_sql, sem_start_date, sem_tv_observation_retailer
 from apps.dx.dx_layer1.siel_retail import jiomart
@@ -90,6 +92,14 @@ def _batch_count_query(check_type, product_line, source_date, *, scope_id=None):
     return sql, (scope_id, *params) if scope_id is not None else params
 
 
+def _apply_jiomart_activation(counts, day):
+    if day < jiomart.START:
+        counts.pop('jiomart', None)
+    else:
+        # The regular Jiomart scope uses the same SIEL business day as this grouped count.
+        counts.setdefault('jiomart', 0)
+
+
 def fetch_batch_counts(cursor, check_type, product_line, source_date):
     sql, params = _batch_count_query(check_type, product_line, source_date)
     cursor.execute(sql, params)
@@ -99,20 +109,25 @@ def fetch_batch_counts(cursor, check_type, product_line, source_date):
                       if isinstance(row, Mapping) else row)
         result[key] = int(count or 0)
     if check_type == 'siel_retail':
-        result.pop('jiomart', None)
         day = date.fromisoformat(str(source_date))
-        if day >= jiomart.START or jiomart.preview(day):
+        if jiomart.preview(day):
             source = _source(check_type, product_line)
-            ctes, p = jiomart.scope_sql(source['table_name'], day, day,
-                                        include_preview=jiomart.preview(day))
+            ctes, p = jiomart.scope_sql(source['table_name'], day, day, include_preview=True)
             cursor.execute(f"WITH {ctes} SELECT COUNT(DISTINCT NULLIF(BTRIM(batch_id), '')) AS batch_count FROM scoped", p)
             row = cursor.fetchone()
             result['jiomart'] = int(row['batch_count'] if isinstance(row, Mapping) else row[0])
+        else:
+            _apply_jiomart_activation(result, day)
     return result
 
 
+def _can_batch(check_type, scopes):
+    return len(scopes) >= 2 and (check_type != 'siel_retail'
+                                 or not any(jiomart.preview(day) for _, day in scopes))
+
+
 def _fetch_batch_counts_for_scopes(cursor, check_type, scopes):
-    if len(scopes) < 2 or check_type == 'siel_retail':
+    if not _can_batch(check_type, scopes):
         return [fetch_batch_counts(cursor, check_type, *scope) for scope in scopes]
 
     statements = [_batch_count_query(check_type, *scope, scope_id=index)
@@ -124,6 +139,9 @@ def _fetch_batch_counts_for_scopes(cursor, check_type, scopes):
         index, key, count = ((row['scope_id'], row['retailer_key'], row['batch_count'])
                              if isinstance(row, Mapping) else row)
         counts[index][key] = int(count or 0)
+    if check_type == 'siel_retail':
+        for scope_counts, (_, day) in zip(counts, scopes):
+            _apply_jiomart_activation(scope_counts, date.fromisoformat(str(day)))
     return counts
 
 
@@ -145,7 +163,14 @@ def add_batch_counts(cursor, check, target_date):
                 scopes.append((category['product_line'],
                                category.get('source_date') or check.get('source_date') or target_date))
                 category_retailers.append(retailers)
-        all_counts = _fetch_batch_counts_for_scopes(cursor, check_type, scopes)
+        try:
+            all_counts = _fetch_batch_counts_for_scopes(cursor, check_type, scopes)
+        except QueryCanceled:
+            if check_type != 'siel_retail' or not _can_batch(check_type, scopes):
+                raise
+            # Recover the original per-product statement budget if the UNION times out.
+            cursor.execute('ROLLBACK TO SAVEPOINT layer1_retail_batch_counts')
+            all_counts = [fetch_batch_counts(cursor, check_type, *scope) for scope in scopes]
         for (product_line, source_date), retailers, counts in zip(scopes, category_retailers, all_counts):
             for retailer in retailers:
                 key = _retailer_key(retailer.get('retailer'), check_type)
