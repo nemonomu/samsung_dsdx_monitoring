@@ -97,6 +97,10 @@ async function loadStats(refresh = false, reentry = false) {
     delete window.layer1InitialStats;
     const statsRequest = !refresh && initial?.date === selectedDate ? initial.response
         : readScope('daily');
+    const columnRequest = typeof ColumnAlertSummary !== 'undefined'
+        ? ColumnAlertSummary.load(selectedDate, true, refresh).catch(error => {
+            console.error('Column summary load failed:', error);
+        }) : null;
     const active = () => requestId === layer1StatsRequestId && getSelectedDate() === selectedDate;
     function scheduleDday() {
         if (!active() || selectedDate !== getLayer1SeoulDate(0)) return;
@@ -210,8 +214,7 @@ async function loadStats(refresh = false, reentry = false) {
         data._retailPending = false;
         scheduleRender();
     });
-    const columnRequest = typeof ColumnAlertSummary !== 'undefined'
-        ? ColumnAlertSummary.load(selectedDate, true, refresh) : null;
+    window.CollectionIssues?.load({date:selectedDate}, refresh);
     if (!data._dailyError) {
         if (L1.liveCollection) {
             liveCollectionPoll = L1.liveCollection.poll(() => {

@@ -4,7 +4,7 @@
 
 from datetime import timedelta
 from apps.common.db import dx_table
-from apps.common.response import log_error
+from apps.common.dx_performance import phase2_enabled
 from apps.common.retail_validation import get_tv_validation_condition
 from apps.dx.dx_layer3.dashboard.services import (
     apply_tv_retail_am_filter,
@@ -37,11 +37,6 @@ def get_time_series_detail(cursor, target_date, detail_code, days=1):
     if not stored_query:
         return {'items': [], 'total': 0, 'anomaly_count': 0}
 
-    # 이상치 item 카운트 (오늘 기준)
-    count_sql = f"SELECT COUNT(*) FROM ({stored_query}) x"
-    cursor.execute(count_sql, (target_date, target_date, prev_date))
-    anomaly_count = cursor.fetchone()[0] or 0
-
     # 이상치 item의 원본 데이터 조회 (일수 범위)
     date_select = f'd.{date_column} AS crawl_datetime' if date_column != 'crawl_datetime' else 'd.crawl_datetime'
 
@@ -52,19 +47,41 @@ def get_time_series_detail(cursor, target_date, detail_code, days=1):
         date_filter = f"DATE(d.{date_column}::timestamp) >= %s AND DATE(d.{date_column}::timestamp) <= %s"
         date_params = [str(since_date), str(target_date)]
 
-    combined_sql = f"""
-        WITH _anomaly_items AS ({stored_query})
-        SELECT d.id, d.item, d.account_name, d.final_sku_price, d.product_url, {date_select}, row_to_json(a)
-        FROM {source_table} d
-        JOIN _anomaly_items a ON d.item = a.item
-        WHERE {date_filter}
-        {f'AND {get_tv_validation_condition("d")}' if source_table == 'tv_retail_com' else ''}
-        ORDER BY d.item, d.account_name, d.{date_column} ASC
-    """
-    cursor.execute(combined_sql, (target_date, target_date, prev_date) + tuple(date_params))
+    if phase2_enabled():
+        combined_sql = f"""
+            WITH _anomaly_items AS MATERIALIZED ({stored_query}), _detail AS (
+                SELECT d.id, d.item, d.account_name, d.final_sku_price, d.product_url,
+                       {date_select}, row_to_json(a) AS anomaly_data
+                FROM {source_table} d
+                JOIN _anomaly_items a ON d.item = a.item
+                WHERE {date_filter}
+                {f'AND {get_tv_validation_condition("d")}' if source_table == 'tv_retail_com' else ''}
+            )
+            SELECT _detail.*, (SELECT COUNT(*) FROM _anomaly_items)
+            FROM (SELECT 1) AS anchor LEFT JOIN _detail ON TRUE
+            ORDER BY _detail.item, _detail.account_name, _detail.crawl_datetime ASC
+        """
+        cursor.execute(combined_sql, (target_date, target_date, prev_date) + tuple(date_params))
+    else:
+        cursor.execute(f"SELECT COUNT(*) FROM ({stored_query}) x", (target_date, target_date, prev_date))
+        anomaly_count = cursor.fetchone()[0] or 0
+        combined_sql = f"""
+            WITH _anomaly_items AS ({stored_query})
+            SELECT d.id, d.item, d.account_name, d.final_sku_price, d.product_url, {date_select}, row_to_json(a)
+            FROM {source_table} d JOIN _anomaly_items a ON d.item = a.item
+            WHERE {date_filter}
+            {f'AND {get_tv_validation_condition("d")}' if source_table == 'tv_retail_com' else ''}
+            ORDER BY d.item, d.account_name, d.{date_column} ASC
+        """
+        cursor.execute(combined_sql, (target_date, target_date, prev_date) + tuple(date_params))
 
     rows = []
-    for row in cursor.fetchall():
+    result_rows = cursor.fetchall()
+    if phase2_enabled():
+        anomaly_count = result_rows[0][7] if result_rows else 0
+    for row in result_rows:
+        if row[0] is None:
+            continue
         anomaly_data = row[6] or {}
         median = anomaly_data.get('median_val')
         rows.append({

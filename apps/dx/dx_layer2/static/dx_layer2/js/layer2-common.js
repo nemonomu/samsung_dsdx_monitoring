@@ -1881,11 +1881,15 @@ function getDetailSubtitle() {
     })();
 }
 
-document.addEventListener('DOMContentLoaded', function() {
+let layer2Initialized = false;
+function initializeLayer2() {
+    if (layer2Initialized) return;
+    layer2Initialized = true;
     initFilterBar();
     checkBackupStatus();
     fetchDXStats();
-});
+}
+document.addEventListener('DOMContentLoaded', initializeLayer2);
 
 function formatBackupPendingCounts(data) {
     return `SEA TV: ${Number(data.tv_count || 0).toLocaleString()}, ` +

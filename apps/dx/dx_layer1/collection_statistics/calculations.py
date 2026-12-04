@@ -2,6 +2,7 @@
 from collections import defaultdict
 from datetime import date, timedelta
 from statistics import median
+from apps.common.subsidiaries import COUNTRY_CODES, INSPECTION_OFFSETS
 from apps.common.dryer_onboarding import (config as dryer_config, OPERATIONAL_FROM,
     is_preview, initial_bsr_policy as dryer_initial_bsr_policy, operating_history)
 from apps.dx.dx_layer1.common.retail_verification import verification_state
@@ -14,8 +15,8 @@ from apps.dx.dx_layer1.seg_retail.sources import EXPERT_START_DATE, MEDIAMARKT_D
 from apps.dx.dx_layer1.siel_retail import jiomart
 from apps.dx.dx_layer1.seuk_retail.sources import TV_START, new_tv_retailer
 
-COUNTRIES = ('SEA', 'SEDA', 'SIEL', 'SEG', 'SEM', 'TSE', 'SEIB', 'SEUK')
-OFFSETS = {'SEA': 1, 'SEDA': 1, 'SIEL': 0, 'SEG': 0, 'SEM': 0, 'TSE': 0, 'SEIB': 0, 'SEUK': 0}
+COUNTRIES = COUNTRY_CODES
+OFFSETS = {country: -INSPECTION_OFFSETS[country] for country in COUNTRIES}
 SOURCE_START_DATES = {'SEIB': SEIB_START_DATE, 'SEUK': SEUK_START_DATE}
 METRICS = ('main', 'bsr', 'total')
 PENDING = {'PENDING', 'COLLECTING', 'ANALYZING', 'VERIFYING'}

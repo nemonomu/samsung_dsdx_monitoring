@@ -4,6 +4,7 @@ Only evidence captured at confirmation time can be reused.  Legacy
 monitoring_corrections rows are deliberately never converted into evidence.
 This module owns no database connection and never commits its caller's work.
 """
+from apps.common.subsidiaries import COUNTRY_CODES
 
 import hashlib
 import json
@@ -24,7 +25,7 @@ NON_TARGET_REQUIRED_METRICS = frozenset({
     'final_sku_price', 'original_sku_price', 'savings',
     'star_rating', 'count_of_star_ratings', 'count_of_reviews',
 })
-COUNTRIES = frozenset({'SEA', 'SEDA', 'SEM', 'SIEL', 'TSE', 'SEG', 'SEIB', 'SEUK'})
+COUNTRIES = frozenset(COUNTRY_CODES)
 ADJACENT_REVIEW_COUNTRIES = frozenset({'SEUK', 'SIEL'})
 PRODUCT_LINES = frozenset({'TV', 'REF', 'LDY', 'LDY_DRYER'})
 KOREA = ZoneInfo('Asia/Seoul')

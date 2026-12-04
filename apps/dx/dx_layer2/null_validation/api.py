@@ -6,6 +6,7 @@ import json
 import re
 
 from django.http import JsonResponse
+from django.views.decorators.gzip import gzip_page
 from apps.common.db import dx_connection
 from apps.common.response import safe_error
 from apps.common.params import parse_date
@@ -35,14 +36,18 @@ SEA_TSE_DEFAULT_HISTORY_CATEGORIES = frozenset({
 })
 
 
+@gzip_page
 def null_detail(request):
     """NULL 필드 상세 조회 API - category 기반 동적 처리"""
     target_date = parse_date(request.GET.get('date'))
     if target_date is None:
         return JsonResponse({'error': '날짜 형식이 올바르지 않습니다.'}, status=400)
     category = request.GET.get('table', 'tv_retail')
-    if category not in get_all_categories():
-        return JsonResponse({'error': '잘못된 테이블 파라미터'}, status=400)
+    try:
+        if category not in get_all_categories():
+            return JsonResponse({'error': '잘못된 테이블 파라미터'}, status=400)
+    except Exception as e:
+        return safe_error(e)
     retailer = request.GET.get('retailer')
     column = request.GET.get('column')
     default_days = (
@@ -62,11 +67,11 @@ def null_detail(request):
     try:
         with dx_connection() as (conn, cursor):
             result = services.get_null_detail(cursor, target_date, category, retailer, days, column)
-            if (result.get('results') and result.get('actual_table')
+            if ('copy_sql_columns' not in result and result.get('results') and result.get('actual_table')
                     and (category == 'tv_retail' or re.fullmatch(
                         r'(sea|seda|seib|seg|sem|siel|tse)_(tv|ref|ldy|ldy_dryer)_retail', category))):
                 result['copy_sql_columns'] = get_copy_sql_columns(cursor, result['actual_table'])
-            return JsonResponse(result)
+        return JsonResponse(result, json_dumps_params={'ensure_ascii': False, 'separators': (',', ':')})
     except Exception as e:
         return safe_error(e)
 

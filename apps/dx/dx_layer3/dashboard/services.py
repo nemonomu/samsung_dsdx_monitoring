@@ -1,6 +1,9 @@
 """
 Layer 3 대시보드 서비스 — 공통 규칙 로드, 검증, 상태 판정
 """
+from apps.common.db_timeout import raise_if_read_timeout
+from apps.common.dx_performance import phase2_enabled, rule_cache_enabled
+from apps.common.monitoring_cache import monitoring_cached_value
 
 import re
 from contextlib import contextmanager
@@ -90,37 +93,37 @@ def validate_exclude_condition(condition):
     return True
 
 
-def load_timeseries_rules():
+def _load_timeseries_rules_uncached(*, strict=False):
     """DB에서 시계열 이상치 검증 규칙 로드 (monitoring_timeseries_rules 테이블)"""
     rules = []
     table = dx_table('monitoring_timeseries_rules')
     try:
-        conn = get_dx_connection()
-        cursor = conn.cursor()
-        cursor.execute(f"""
-            SELECT id, detail_code, detail_name, section_code, section_name,
-                   table_name, date_column, product_line,
-                   check_type, threshold_pct,
-                   error_message, query, sort_order
-            FROM {table}
-            WHERE is_active = true
-            ORDER BY sort_order, id
-        """)
-        columns = [
-            'rule_id', 'detail_code', 'detail_name', 'section_code', 'section_name',
-            'table_name', 'date_column', 'product_line',
-            'check_type', 'threshold_pct',
-            'error_message', 'query', 'sort_order'
-        ]
-        for row in cursor.fetchall():
-            rule = dict(zip(columns, row))
-            if is_excluded_retail_rule(rule):
-                continue
-            rules.append(rule)
-        cursor.close()
-        conn.close()
+        with _crossfield_cursor() as cursor:
+            cursor.execute(f"""
+                SELECT id, detail_code, detail_name, section_code, section_name,
+                       table_name, date_column, product_line,
+                       check_type, threshold_pct,
+                       error_message, query, sort_order
+                FROM {table}
+                WHERE is_active = true
+                ORDER BY sort_order, id
+            """)
+            columns = [
+                'rule_id', 'detail_code', 'detail_name', 'section_code', 'section_name',
+                'table_name', 'date_column', 'product_line',
+                'check_type', 'threshold_pct',
+                'error_message', 'query', 'sort_order'
+            ]
+            for row in cursor.fetchall():
+                rule = dict(zip(columns, row))
+                if is_excluded_retail_rule(rule):
+                    continue
+                rules.append(rule)
     except Exception as e:
+        raise_if_read_timeout(e)
         log_error(e)
+        if strict:
+            raise
 
     return rules
 
@@ -141,14 +144,17 @@ def _crossfield_cursor(cursor=None):
         conn.close()
 
 
-def load_crossfield_rules(cursor=None):
+def _load_crossfield_rules_uncached(cursor=None, *, strict=False):
     """DB에서 크로스필드 검증 규칙 로드 (monitoring_validation_rules 테이블)"""
     rules = []
     try:
         with _crossfield_cursor(cursor) as cursor:
             return _read_crossfield_rules(cursor)
     except Exception as e:
+        raise_if_read_timeout(e)
         log_error(e)
+        if strict:
+            raise
     return rules
 
 
@@ -177,38 +183,64 @@ def _read_crossfield_rules(cursor):
     return rules
 
 
-def load_category_rules():
+def _load_category_rules_uncached(*, strict=False):
     """DB에서 카테고리별 특성 검증 규칙 로드 (monitoring_validation_rules 테이블)"""
     rules = []
     try:
-        conn = get_dx_connection()
-        cursor = conn.cursor()
-        cursor.execute("""
-            SELECT id, detail_code, detail_name, section_code, section_name,
-                   table_name, date_column, product_line, retailer,
-                   field1, validation_type, threshold,
-                   error_message, display_columns, query, sort_order
-            FROM monitoring_validation_rules
-            WHERE rule_type = 'category_spec' AND is_active = true
-            ORDER BY sort_order, id
-        """)
-        columns = [
-            'rule_id', 'detail_code', 'detail_name', 'section_code', 'section_name',
-            'table_name', 'date_column', 'product_line', 'retailer',
-            'field1', 'validation_type', 'threshold',
-            'error_message', 'display_columns', 'query', 'sort_order'
-        ]
-        for row in cursor.fetchall():
-            rule = dict(zip(columns, row))
-            if is_excluded_retail_rule(rule):
-                continue
-            rules.append(rule)
-        cursor.close()
-        conn.close()
+        with _crossfield_cursor() as cursor:
+            cursor.execute("""
+                SELECT id, detail_code, detail_name, section_code, section_name,
+                       table_name, date_column, product_line, retailer,
+                       field1, validation_type, threshold,
+                       error_message, display_columns, query, sort_order
+                FROM monitoring_validation_rules
+                WHERE rule_type = 'category_spec' AND is_active = true
+                ORDER BY sort_order, id
+            """)
+            columns = [
+                'rule_id', 'detail_code', 'detail_name', 'section_code', 'section_name',
+                'table_name', 'date_column', 'product_line', 'retailer',
+                'field1', 'validation_type', 'threshold',
+                'error_message', 'display_columns', 'query', 'sort_order'
+            ]
+            for row in cursor.fetchall():
+                rule = dict(zip(columns, row))
+                if is_excluded_retail_rule(rule):
+                    continue
+                rules.append(rule)
     except Exception as e:
+        raise_if_read_timeout(e)
         log_error(e)
+        if strict:
+            raise
 
     return rules
+
+
+def _cached_rules(name, loader, strict):
+    try:
+        if not rule_cache_enabled():
+            return loader()
+        return monitoring_cached_value('layer3-rules', name, loader, lock_namespace='rules')
+    except Exception as exc:
+        raise_if_read_timeout(exc)
+        if strict:
+            raise
+        return []
+
+
+def load_timeseries_rules(*, strict=False):
+    return _cached_rules('timeseries', lambda: _load_timeseries_rules_uncached(strict=True), strict)
+
+
+def load_crossfield_rules(cursor=None, *, strict=False):
+    if cursor is not None:
+        return _load_crossfield_rules_uncached(cursor, strict=strict)
+    return _cached_rules('crossfield', lambda: _load_crossfield_rules_uncached(strict=True), strict)
+
+
+def load_category_rules(*, strict=False):
+    return _cached_rules('category', lambda: _load_category_rules_uncached(strict=True), strict)
 
 
 def get_non_product_set(cursor, table_name, product_line, pairs):
@@ -217,10 +249,62 @@ def get_non_product_set(cursor, table_name, product_line, pairs):
         return set()
     pl = (product_line or '').lower()
     mst = validate_table_name('hhp_item_mst' if 'hhp' in pl or 'hhp' in table_name else 'tv_item_mst')
-    ph = ' OR '.join(['(item = %s AND account_name = %s)'] * len(pairs))
-    params = [v for p in pairs for v in p]
-    cursor.execute(f"SELECT item, account_name FROM {mst} WHERE (is_product = false OR is_checked = true) AND ({ph})", params)
+    if not phase2_enabled():
+        ph = ' OR '.join(['(item = %s AND account_name = %s)'] * len(pairs))
+        params = [value for pair in pairs for value in pair]
+        cursor.execute(f"SELECT item, account_name FROM {mst} WHERE (is_product = false OR is_checked = true) AND ({ph})", params)
+        return {(row[0], row[1]) for row in cursor.fetchall()}
+    pairs = [(item, account) for item, account in pairs if item is not None and account is not None]
+    if not pairs:
+        return set()
+    cursor.execute(f'SELECT pg_typeof(item)::text, pg_typeof(account_name)::text FROM {mst} LIMIT 1')
+    types = cursor.fetchone()
+    if not types:
+        return set()
+    if (all(value in ('text', 'character varying') for value in types)
+            and all(isinstance(value, str) for pair in pairs for value in pair)):
+        items, accounts = zip(*pairs)
+        cursor.execute(f"""
+            SELECT source.item, source.account_name FROM {mst} source
+            WHERE (source.is_product = false OR source.is_checked = true)
+              AND EXISTS (SELECT 1 FROM unnest(%s::text[], %s::text[]) AS p(item, account_name)
+                          WHERE source.item = p.item AND source.account_name = p.account_name)
+        """, (list(items), list(accounts)))
+    else:
+        ph = ' OR '.join(['(item = %s AND account_name = %s)'] * len(pairs))
+        params = [v for p in pairs for v in p]
+        cursor.execute(f"SELECT item, account_name FROM {mst} WHERE (is_product = false OR is_checked = true) AND ({ph})", params)
     return {(r[0], r[1]) for r in cursor.fetchall()}
+
+
+def count_category_anomalies(cursor, query, params, table_name, product_line):
+    """Count rule results while preserving repeated pairs and non-product exclusions."""
+    if not phase2_enabled():
+        cursor.execute(query, params)
+        rows = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description] if cursor.description else []
+        if 'item' not in columns or 'account_name' not in columns:
+            return len(rows)
+        item_idx, account_idx = columns.index('item'), columns.index('account_name')
+        pairs = {(row[item_idx], row[account_idx]) for row in rows}
+        excluded = get_non_product_set(cursor, table_name, product_line, pairs)
+        return sum((row[item_idx], row[account_idx]) not in excluded for row in rows)
+    cursor.execute(f'SELECT * FROM ({query}) _rule LIMIT 0', params)
+    columns = [desc[0] for desc in cursor.description] if cursor.description else []
+    if columns.count('item') == 1 and columns.count('account_name') == 1:
+        cursor.execute(f'SELECT item, account_name, COUNT(*) FROM ({query}) _rule GROUP BY item, account_name', params)
+        grouped = cursor.fetchall()
+        non_products = get_non_product_set(cursor, table_name, product_line, [(row[0], row[1]) for row in grouped])
+        return sum(count for item, account, count in grouped if (item, account) not in non_products)
+    if 'item' in columns and 'account_name' in columns:
+        cursor.execute(query, params)
+        rows = cursor.fetchall()
+        item_idx, account_idx = columns.index('item'), columns.index('account_name')
+        pairs = {(row[item_idx], row[account_idx]) for row in rows}
+        excluded = get_non_product_set(cursor, table_name, product_line, pairs)
+        return sum((row[item_idx], row[account_idx]) not in excluded for row in rows)
+    cursor.execute(f'SELECT COUNT(*) FROM ({query}) _rule', params)
+    return cursor.fetchone()[0] or 0
 
 
 def get_no_review_texts(account_name):
@@ -298,9 +382,15 @@ def get_category_description(category, rules):
     return ', '.join(field_names) + ' 범위 검증' if field_names else '범위 검증'
 
 
+def dashboard_error_reason(error):
+    if isinstance(error, TimeoutError) or getattr(error, 'pgcode', None) == '57014' or getattr(error, 'sqlstate', None) == '57014':
+        return 'timeout'
+    return 'query_failed'
+
+
 def validate_all_category_specs(target_date):
     """카테고리별 특성 검증 - 모든 섹션을 동적으로 처리"""
-    rules = load_category_rules()
+    rules = load_category_rules(strict=True)
     if not rules:
         return []
 
@@ -319,6 +409,7 @@ def validate_all_category_specs(target_date):
         cat_total = 0
         cat_anomaly = 0
         rule_results = []
+        errors = []
 
         for rule in sec_rules:
             rule_id = rule.get('rule_id')
@@ -330,6 +421,7 @@ def validate_all_category_specs(target_date):
             query_template = rule.get('query', '')
 
             if not query_template:
+                errors.append('query_missing')
                 continue
 
             date_col = (rule.get('date_column') or '').strip()
@@ -360,22 +452,10 @@ def validate_all_category_specs(target_date):
                 query = query.replace('%%', '%')
                 query = query.replace('%', '%%').replace('%%s', '%s')
 
-                if has_date_filter:
-                    cursor.execute(query, (rule_source_date(target_date, table_name),))
-                else:
-                    cursor.execute(query)
-
-                anomaly_rows = cursor.fetchall()
-                col_names = [desc[0] for desc in cursor.description] if cursor.description else []
-                anomaly_count = len(anomaly_rows)
-
-                item_idx = col_names.index('item') if 'item' in col_names else -1
-                acct_idx = col_names.index('account_name') if 'account_name' in col_names else -1
-                if anomaly_rows and item_idx >= 0 and acct_idx >= 0:
-                    pairs = list({(r[item_idx], r[acct_idx]) for r in anomaly_rows})
-                    non_products = get_non_product_set(cursor, table_name, rule.get('product_line'), pairs)
-                    if non_products:
-                        anomaly_count = sum(1 for r in anomaly_rows if (r[item_idx], r[acct_idx]) not in non_products)
+                params = (rule_source_date(target_date, table_name),) if has_date_filter else ()
+                anomaly_count = count_category_anomalies(
+                    cursor, query, params, table_name, rule.get('product_line'),
+                )
 
                 cat_total += total_count
                 cat_anomaly += anomaly_count
@@ -393,6 +473,7 @@ def validate_all_category_specs(target_date):
             except Exception as e:
                 conn.rollback()
                 log_error(e)
+                errors.append(dashboard_error_reason(e))
 
         results.append({
             'section_code': section,
@@ -400,7 +481,9 @@ def validate_all_category_specs(target_date):
             'description': get_category_description(section, sec_rules),
             'total': cat_total,
             'anomaly': cat_anomaly,
-            'rules': rule_results
+            'rules': rule_results,
+            'has_error': bool(errors),
+            'errors': errors,
         })
 
     cursor.close()
@@ -410,15 +493,19 @@ def validate_all_category_specs(target_date):
 
 
 def execute_crossfield_query(rule, table_name, date_col, target_date, product_line='tv',
-                            page_exclusions=None, cursor=None):
+                            page_exclusions=None, cursor=None, *, strict=False):
     """규칙의 쿼리를 실행하고 결과 건수 반환"""
     query_template = rule.get('query', '')
     rule_id = str(rule.get('rule_id', ''))
 
     if not query_template:
+        if strict:
+            raise ValueError(f'크로스필드 쿼리 없음: {rule_id}')
         return 0, []
 
     if not query_template.strip().upper().startswith('SELECT'):
+        if strict:
+            raise ValueError(f'허용되지 않은 크로스필드 쿼리: {rule_id}')
         return 0, []
 
     validate_table_name(table_name)
@@ -431,6 +518,8 @@ def execute_crossfield_query(rule, table_name, date_col, target_date, product_li
                     if page_exclusions and table_name == 'tv_retail_com' else [])
     query = apply_tv_validation_scope(query, table_name, exclude_record_ids=bool(excluded_ids), exclude_costco=True)
     if not validate_select_query(query):
+        if strict:
+            raise ValueError(f'허용되지 않은 크로스필드 쿼리: {rule_id}')
         return 0, []
 
     query = query.replace('%', '%%').replace('%%s', '%s')
@@ -463,18 +552,21 @@ def execute_crossfield_query(rule, table_name, date_col, target_date, product_li
 
         return len(results), results
     except Exception as e:
+        raise_if_read_timeout(e)
         log_error(e)
+        if strict:
+            raise
         return 0, []
 
 
-def validate_crossfield(target_date, section='tv_retail', cursor=None, rule_id=None):
+def validate_crossfield(target_date, section='tv_retail', cursor=None, rule_id=None, *, strict=False):
     """DB 기반 크로스필드 검증 실행"""
     with _crossfield_cursor(cursor) as cursor:
-        return _validate_crossfield(cursor, target_date, section, rule_id)
+        return _validate_crossfield(cursor, target_date, section, rule_id, strict=strict)
 
 
-def _validate_crossfield(cursor, target_date, section, rule_id):
-    rules = load_crossfield_rules(cursor)
+def _validate_crossfield(cursor, target_date, section, rule_id, *, strict=False):
+    rules = load_crossfield_rules(cursor, strict=strict)
     results = {
         'total_errors': 0,
         'rule_results': []
@@ -503,7 +595,7 @@ def _validate_crossfield(cursor, target_date, section, rule_id):
 
         error_count, error_details = execute_crossfield_query(
             rule, table_name, date_col, target_date, section, page_exclusions,
-            cursor=cursor,
+            cursor=cursor, strict=strict,
         )
 
         results['total_errors'] += error_count
@@ -544,13 +636,13 @@ def _validate_crossfield(cursor, target_date, section, rule_id):
     return results
 
 
-def get_crossfield_normal_counts(target_date, table_name=None, excluded_record_ids=None, cursor=None):
+def get_crossfield_normal_counts(target_date, table_name=None, excluded_record_ids=None, cursor=None, *, strict=False):
     """크로스필드 정상 처리 건수를 rule_id별로 반환."""
     with _crossfield_cursor(cursor) as cursor:
-        return _read_crossfield_normal_counts(cursor, target_date, table_name, excluded_record_ids)
+        return _read_crossfield_normal_counts(cursor, target_date, table_name, excluded_record_ids, strict=strict)
 
 
-def _read_crossfield_normal_counts(cursor, target_date, table_name, excluded_record_ids):
+def _read_crossfield_normal_counts(cursor, target_date, table_name, excluded_record_ids, *, strict=False):
     try:
         sql = """
             SELECT rule_id, COUNT(DISTINCT record_id)
@@ -570,7 +662,10 @@ def _read_crossfield_normal_counts(cursor, target_date, table_name, excluded_rec
         cursor.execute(sql, params)
         result = {row[0]: row[1] for row in cursor.fetchall()}
         return result
-    except Exception:
+    except Exception as e:
+        raise_if_read_timeout(e)
+        if strict:
+            raise
         return {}
 
 

@@ -316,7 +316,7 @@ function testAcceptedOnlyResultsRemainReachable() {
         esc: escape,
         renderNullFieldsDetail: fields => Object.keys(fields || {}).join(','),
         getDetailBody: () => body, getSelectedDate: () => '2026-09-13',
-        isInlineMode: () => true, ViewStack: { push() {} },
+        isInlineMode: () => true, ViewStack: { push(html) { body.innerHTML = html; } },
         showToast() { throw new Error('accepted rows must remain queryable'); }
     };
     vm.createContext(sandbox);

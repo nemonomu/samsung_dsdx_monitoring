@@ -64,6 +64,7 @@ function switchFieldMissingTab(pl) {
 // 리테일러별 누락 데이터 캐시 (모달 표시용)
 let retailerMissingCache = {};
 let fieldMissingRequestId = 0;
+let fieldMissingInFlight = null;
 let fieldMissingSidebarDate = '';
 let fieldMissingSidebarCounts = {};
 
@@ -84,6 +85,7 @@ async function loadAllRetailersMissing() {
         fieldMissingSidebarDate = date;
         fieldMissingSidebarCounts = {};
         retailerMissingCache = {};
+        fieldMissingInFlight = null;
     }
     delete fieldMissingSidebarCounts[productLine];
     updateFieldMissingSidebarCounts();
@@ -91,10 +93,34 @@ async function loadAllRetailersMissing() {
     let totalFields = 0;
     let allLoaded = true;
     let pending = false;
+    let confirmed = 0;
 
-    for (const retailer of retailers) {
+    let results = null;
+    if (window.LAYER3?.phase2) {
+        results = {};
+        const cacheKey = `${date}:${productLine}`;
+        if (!fieldMissingInFlight || fieldMissingInFlight.key !== cacheKey) {
+            fieldMissingInFlight = {
+                key: cacheKey,
+                promise: layer3FetchAPI(`/layer3/api/field-missing-summary/?date=${encodeURIComponent(date)}&type=${encodeURIComponent(productLine)}`)
+            };
+        }
+        const active = fieldMissingInFlight;
         try {
-            const data = await fetchAPI(`/layer3/api/field-missing/?date=${date}&type=${productLine}&retailer=${retailer}`);
+            const response = await active.promise;
+            results = response.retailers || {};
+        } catch (error) {
+            console.error('Error loading field missing:', error);
+        } finally {
+            if (fieldMissingInFlight === active) fieldMissingInFlight = null;
+        }
+    }
+    if (requestId !== fieldMissingRequestId || date !== getSelectedDate()) return;
+    for (const retailer of retailers) {
+        delete retailerMissingCache[`${productLine}-${retailer}`];
+        try {
+            const data = results ? results[retailer] : await layer3FetchAPI(`/layer3/api/field-missing/?date=${date}&type=${productLine}&retailer=${retailer}`);
+            if (!data) throw new Error('retailer result missing');
             if (requestId !== fieldMissingRequestId || date !== getSelectedDate()) return;
             if (data.error) throw new Error(data.error);
             const inspectionDate = data.inspection_date || date;
@@ -102,6 +128,7 @@ async function loadAllRetailersMissing() {
 
             const isPending = data.summary?.status === 'PENDING';
             pending ||= isPending;
+            if (!isPending) confirmed++;
             const missingCount = Number(data.summary?.total_missing_cases || 0);
             const fieldsCount = Number(data.summary?.fields_with_issues || 0);
             totalMissing += missingCount;
@@ -128,6 +155,7 @@ async function loadAllRetailersMissing() {
             // 누락 데이터 캐시 저장 (모달용)
             const cacheKey = `${currentFieldMissingPL}-${retailer}`;
             retailerMissingCache[cacheKey] = {
+                payload: data,
                 missingFields: data.missing_fields || [],
                 summary: data.summary || {},
                 date: inspectionDate,
@@ -142,11 +170,12 @@ async function loadAllRetailersMissing() {
         } catch (error) {
             if (requestId !== fieldMissingRequestId || date !== getSelectedDate()) return;
             allLoaded = false;
+            delete retailerMissingCache[`${productLine}-${retailer}`];
             console.error(`Error loading ${retailer}:`, error);
             const badgeEl = document.getElementById(`badge-${currentFieldMissingPL}-${retailer}`);
             if (badgeEl) {
                 badgeEl.className = 'retailer-badge';
-                badgeEl.textContent = '-';
+                badgeEl.textContent = '조회 실패';
             }
         }
     }
@@ -157,12 +186,15 @@ async function loadAllRetailersMissing() {
     // 헤더 요약 업데이트 (대시보드에만 존재)
     const elTotal = document.getElementById('field-missing-total');
     const elFields = document.getElementById('field-missing-fields');
-    if (elTotal) elTotal.textContent = totalMissing.toLocaleString();
-    if (elFields) elFields.textContent = totalFields;
+    if (elTotal) elTotal.textContent = allLoaded ? totalMissing.toLocaleString() : confirmed ? `${totalMissing.toLocaleString()} (일부)` : '-';
+    if (elFields) elFields.textContent = allLoaded ? totalFields : confirmed ? `${totalFields} (일부)` : '-';
 
     const statusBadge = document.getElementById('field-missing-status');
     if (statusBadge) {
-        if (totalMissing === 0 && pending) {
+        if (!allLoaded) {
+            statusBadge.className = 'status-badge warning';
+            statusBadge.textContent = confirmed ? '일부 조회 실패' : pending ? '비교 대기 · 조회 실패' : '조회 실패';
+        } else if (totalMissing === 0 && pending) {
             statusBadge.className = 'status-badge';
             statusBadge.textContent = '비교 대기';
         } else if (totalMissing === 0) {
@@ -213,7 +245,7 @@ function renderMissingSummaryFromCache(retailer) {
     const cacheKey = `${currentFieldMissingPL}-${retailer}`;
     const cached = retailerMissingCache[cacheKey];
 
-    if (!cached) {
+    if (!cached || cached.date !== getSelectedDate()) {
         AppModal.setBody('detail', '<p style="text-align: center; padding: 40px;">데이터를 먼저 로드해주세요.</p>');
         return;
     }
@@ -229,8 +261,9 @@ async function loadMissingSummaryData(retailer, date) {
     AppModal.setBody('detail', '<p style="text-align: center; padding: 40px;">데이터를 불러오는 중...</p>');
 
     try {
-        const data = await fetchAPI(`/layer3/api/field-missing/?date=${date}&type=${currentFieldMissingPL}&retailer=${retailer}`);
+        const data = await layer3FetchAPI(`/layer3/api/field-missing/?date=${date}&type=${currentFieldMissingPL}&retailer=${retailer}`);
 
+        if (data.error) throw new Error(data.error);
         const missingFields = data.missing_fields || [];
         const summary = data.summary || {};
         const prevDates = data.prev_dates || [];
@@ -348,7 +381,8 @@ async function viewMissingSummaryInline(retailer, date) {
         var loadingHtml = '<div class="detail-view-wrapper" style="padding:40px;text-align:center;">데이터를 불러오는 중...</div>';
         ViewStack.push(loadingHtml, fieldMissingProductLabel(currentFieldMissingPL) + ' - ' + retailer + ' 필드별 누락 요약');
         try {
-            var data = await fetchAPI('/layer3/api/field-missing/?date=' + (date || getSelectedDate()) + '&type=' + currentFieldMissingPL + '&retailer=' + retailer);
+            var data = await layer3FetchAPI('/layer3/api/field-missing/?date=' + (date || getSelectedDate()) + '&type=' + currentFieldMissingPL + '&retailer=' + retailer);
+            if (data.error) throw new Error(data.error);
             var missingFields = data.missing_fields || [];
             var summary = data.summary || {};
             var prevDates = data.prev_dates || [];
@@ -426,7 +460,7 @@ async function viewFieldMissingDetail(retailer, field, date) {
             field: field
         });
 
-        const data = await fetchAPI(`/layer3/api/field-missing-detail-by-field/?${params}`);
+        const data = await layer3FetchAPI(`/layer3/api/field-missing-detail-by-field/?${params}`);
 
         if (data.status === 'success') {
             renderFieldMissingDetail(data, retailer, field);
@@ -590,190 +624,6 @@ ORDER BY item, ${dateColumn};`;
     AppModal.setBody('detail', html);
 }
 
-// 누락분 보기 - 상태 관리
-let missingItemsState = {
-    retailer: '',
-    productLine: '',
-    date: '',
-    offset: 0,
-    limit: 100,
-    hasMore: true,
-    isLoading: false,
-    totalCount: 0,
-    loadedCount: 0,
-    fields: []
-};
-
-// 누락분 보기 버튼
-async function viewMissingItems(retailer) {
-    const date = getSelectedDate();
-
-    // 상태 초기화
-    missingItemsState = {
-        retailer: retailer,
-        productLine: currentFieldMissingPL,
-        date: date,
-        offset: 0,
-        limit: 100,
-        hasMore: true,
-        isLoading: false,
-        totalCount: 0,
-        loadedCount: 0,
-        fields: []
-    };
-
-    AppModal.setTitle('detail', `${fieldMissingProductLabel(currentFieldMissingPL)} - ${retailer} 필드 누락 항목`);
-    AppModal.setBody('detail', '<p>데이터를 불러오는 중...</p>');
-    AppModal.open('detail');
-
-    // 첫 데이터 로드
-    await loadMissingItems(true);
-}
-
-// 누락분 데이터 로드 (무한스크롤용)
-async function loadMissingItems(isInitial = false) {
-    if (missingItemsState.isLoading || (!isInitial && !missingItemsState.hasMore)) return;
-
-    missingItemsState.isLoading = true;
-
-    try {
-        const params = new URLSearchParams({
-            date: missingItemsState.date,
-            product_line: missingItemsState.productLine,
-            retailer: missingItemsState.retailer,
-            offset: missingItemsState.offset,
-            limit: missingItemsState.limit
-        });
-
-        const data = await fetchAPI(`/layer3/api/field-missing-detail-problem/?${params}`);
-
-        if (data.status === 'success') {
-            if (isInitial) {
-                missingItemsState.fields = data.fields;
-                missingItemsState.totalCount = data.total_count || 0;
-                renderMissingItemsModalInitial(data);
-            } else {
-                appendMissingItemsRows(data.data);
-            }
-
-            missingItemsState.offset += data.data.length;
-            missingItemsState.loadedCount += data.data.length;
-            missingItemsState.hasMore = data.has_more;
-
-            // 로드 상태 업데이트
-            updateMissingItemsLoadStatus();
-        } else {
-            if (isInitial) {
-                AppModal.setBody('detail', `<p>오류: ${esc(data.message || '데이터 로드 실패')}</p>`);
-            }
-        }
-    } catch (error) {
-        console.error('Error:', error);
-        if (isInitial) {
-            AppModal.setBody('detail', '<p>데이터 로드 실패</p>');
-        }
-    } finally {
-        missingItemsState.isLoading = false;
-    }
-}
-
-// 로드 상태 업데이트
-function updateMissingItemsLoadStatus() {
-    const statusEl = document.getElementById('missing-items-load-status');
-    if (statusEl) {
-        statusEl.innerHTML = `<strong>로드:</strong> ${missingItemsState.loadedCount} / ${missingItemsState.totalCount}건`;
-        if (!missingItemsState.hasMore) {
-            statusEl.innerHTML += ' (전체 로드 완료)';
-        }
-    }
-}
-
-// 누락분 모달 초기 렌더링
-function renderMissingItemsModalInitial(data) {
-    const items = data.data || [];
-
-    if (items.length === 0 && missingItemsState.totalCount === 0) {
-        AppModal.setBody('detail', `
-            <div style="padding: 40px; text-align: center;">
-                <div style="font-size: 48px; margin-bottom: 16px;">✅</div>
-                <div style="font-size: 16px; font-weight: 600; color: #059669;">누락된 필드가 없습니다</div>
-                <div style="font-size: 13px; margin-top: 8px; color: var(--text-secondary);">직전 2일과 비교하여 데이터일에 누락된 항목이 없습니다.</div>
-            </div>`);
-        return;
-    }
-
-    let html = `<div style="margin-bottom: 16px; padding: 12px; background: var(--bg-primary); border-radius: 8px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
-        <span><strong>검사 필드:</strong> ${data.fields?.length || 0}개</span>
-        <span><strong>누락 항목:</strong> <span style="color: #dc2626;">${missingItemsState.totalCount}건</span></span>
-        <span id="missing-items-load-status"><strong>로드:</strong> ${items.length} / ${missingItemsState.totalCount}건</span>
-    </div>`;
-
-    html += `<div id="missing-items-scroll-container" style="flex: 1; overflow-y: auto; max-height: calc(80vh - 150px);">`;
-    html += '<table class="detail-table" id="missing-items-table"><thead><tr>';
-    html += '<th>Item</th><th>Account</th><th>필드</th><th>직전 값</th><th>데이터일 값</th>';
-    html += '</tr></thead><tbody id="missing-items-tbody">';
-
-    items.forEach(row => {
-        html += getMissingItemRow(row);
-    });
-
-    html += '</tbody></table></div>';
-
-    // 로딩 인디케이터
-    html += `<div id="missing-items-loading" style="display: none; text-align: center; padding: 12px; color: #6b7280;">
-        <span>데이터 로딩 중...</span>
-    </div>`;
-
-    AppModal.setBody('detail', html);
-
-    // 스크롤 이벤트 리스너
-    const scrollContainer = document.getElementById('missing-items-scroll-container');
-    scrollContainer.addEventListener('scroll', onMissingItemsScroll);
-}
-
-// 테이블 행 HTML 생성
-function getMissingItemRow(row) {
-    const todayStyle = row.today_has_value ? 'color: #059669;' : 'color: #dc2626; font-weight: 600;';
-    const todayValue = row.today_has_value ? (row.today_value || '-') : '❌ 없음';
-    const newBadge = row.finding_type === 'new'
-        ? ' <span style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:10px;background:#dcfce7;color:#15803d;font-size:11px;font-weight:700;">신규</span>'
-        : '';
-
-    return `<tr>
-        <td>${esc(row.item || '-')}${newBadge}</td>
-        <td>${esc(row.account_name || '-')}</td>
-        <td style="font-weight: 500;">${esc(row.field_name || '-')}</td>
-        <td>${esc(row.d1_value || '-')}</td>
-        <td style="${todayStyle}">${esc(todayValue)}</td>
-    </tr>`;
-}
-
-// 행 추가 (무한 스크롤)
-function appendMissingItemsRows(items) {
-    const tbody = document.getElementById('missing-items-tbody');
-    if (!tbody) return;
-
-    items.forEach(row => {
-        tbody.insertAdjacentHTML('beforeend', getMissingItemRow(row));
-    });
-}
-
-// 스크롤 이벤트 핸들러
-function onMissingItemsScroll(e) {
-    const container = e.target;
-    const threshold = 200;
-
-    if (container.scrollHeight - container.scrollTop - container.clientHeight < threshold) {
-        if (!missingItemsState.isLoading && missingItemsState.hasMore) {
-            const loadingEl = document.getElementById('missing-items-loading');
-            if (loadingEl) loadingEl.style.display = 'block';
-
-            loadMissingItems(false)
-                .then(() => { if (loadingEl) loadingEl.style.display = 'none'; })
-                .catch(() => { if (loadingEl) loadingEl.style.display = 'none'; });
-        }
-    }
-}
 
 // 3일치 보기 - 상태 관리
 let threeDaysState = {
@@ -832,7 +682,7 @@ async function load3DaysData(isInitial = false) {
             limit: threeDaysState.limit
         });
 
-        const data = await fetchAPI(`/layer3/api/field-missing-detail-all/?${params}`);
+        const data = await layer3FetchAPI(`/layer3/api/field-missing-detail-all/?${params}`);
 
         if (data.status === 'success') {
             if (isInitial) {
@@ -1082,268 +932,6 @@ document.addEventListener('DOMContentLoaded', function() {
     setTimeout(loadAllRetailersMissing, 500);
 });
 
-// 리테일러별 필드 목록 (CSV 기반)
-const retailerFields = {
-    tv: {
-        Amazon: ['product_url', 'screen_size', 'retailer_sku_name', 'count_of_reviews', 'star_rating', 'count_of_star_ratings', 'final_sku_price', 'original_sku_price', 'number_of_units_purchased_past_month', 'shipping_info', 'available_quantity_for_purchase', 'discount_type', 'sku_popularity', 'retailer_membership_discounts', 'rank_1', 'rank_2', 'summarized_review_content', 'detailed_review_content', 'main_rank', 'bsr_rank'],
-        Bestbuy: ['product_url', 'screen_size', 'retailer_sku_name', 'count_of_reviews', 'star_rating', 'count_of_star_ratings', 'final_sku_price', 'original_sku_price', 'detailed_review_content', 'main_rank', 'bsr_rank', 'savings', 'offer', 'pick_up_availability', 'shipping_availability', 'delivery_availability', 'estimated_annual_electricity_use', 'retailer_sku_name_similar', 'top_mentions', 'recommendation_intent', 'promotion_type'],
-        Walmart: ['product_url', 'screen_size', 'retailer_sku_name', 'count_of_reviews', 'star_rating', 'count_of_star_ratings', 'final_sku_price', 'original_sku_price', 'shipping_info', 'available_quantity_for_purchase', 'discount_type', 'sku_popularity', 'retailer_membership_discounts', 'detailed_review_content', 'main_rank', 'bsr_rank', 'savings', 'offer', 'pick_up_availability', 'shipping_availability', 'delivery_availability', 'sku_status', 'inventory_status', 'number_of_ppl_purchased_yesterday', 'number_of_ppl_added_to_carts']
-    },
-    hhp: {
-        Amazon: ['product_url', 'retailer_sku_name', 'count_of_reviews', 'star_rating', 'count_of_star_ratings', 'final_sku_price', 'original_sku_price', 'main_rank', 'bsr_rank', 'detailed_review_content', 'country', 'product', 'hhp_carrier', 'hhp_storage', 'hhp_color', 'number_of_units_purchased_past_month', 'shipping_info', 'available_quantity_for_purchase', 'discount_type', 'sku_popularity', 'bundle', 'trade_in', 'retailer_membership_discounts', 'rank_1', 'rank_2', 'summarized_review_content'],
-        Bestbuy: ['product_url', 'retailer_sku_name', 'count_of_reviews', 'star_rating', 'count_of_star_ratings', 'final_sku_price', 'original_sku_price', 'main_rank', 'bsr_rank', 'detailed_review_content', 'country', 'product', 'hhp_carrier', 'hhp_storage', 'hhp_color', 'trade_in', 'savings', 'offer', 'pick_up_availability', 'shipping_availability', 'delivery_availability', 'sku_status', 'promotion_type', 'retailer_sku_name_similar', 'top_mentions', 'recommendation_intent', 'trend_rank'],
-        Walmart: ['product_url', 'retailer_sku_name', 'count_of_reviews', 'star_rating', 'count_of_star_ratings', 'final_sku_price', 'original_sku_price', 'main_rank', 'bsr_rank', 'detailed_review_content', 'hhp_carrier', 'hhp_storage', 'hhp_color', 'shipping_info', 'available_quantity_for_purchase', 'discount_type', 'sku_popularity', 'retailer_membership_discounts', 'savings', 'offer', 'pick_up_availability', 'shipping_availability', 'delivery_availability', 'sku_status', 'retailer_sku_name_similar', 'inventory_status', 'number_of_ppl_purchased_yesterday', 'number_of_ppl_added_to_carts']
-    }
-};
-
-// 필드 목록 로드
-function loadFieldList() {
-    const productLine = currentFieldMissingPL || 'tv';
-    const retailer = document.getElementById('field-missing-retailer').value;
-    const fieldSelect = document.getElementById('field-missing-field');
-
-    const fields = retailerFields[productLine]?.[retailer] || [];
-
-    fieldSelect.innerHTML = '<option value="">-- 필드 선택 --</option>';
-    fields.forEach(field => {
-        fieldSelect.innerHTML += `<option value="${esc(field)}">${esc(field)}</option>`;
-    });
-}
-
-// 리테일러 변경 시 필드 목록 업데이트
-document.getElementById('field-missing-retailer')?.addEventListener('change', loadFieldList);
-
-// 3일치 전체보기
-async function showFieldMissing3Days() {
-    const date = getSelectedDate();
-    const productLine = currentFieldMissingPL || 'tv';
-    const retailer = document.getElementById('field-missing-retailer').value;
-    const field = document.getElementById('field-missing-field').value;
-
-    if (!field) {
-        alert('필드를 선택하세요');
-        return;
-    }
-
-    AppModal.setTitle('detail', `${field} - 3일치 전체 데이터 (${retailer})`);
-    AppModal.setBody('detail', '<p>데이터를 불러오는 중...</p>');
-    AppModal.open('detail');
-
-    try {
-        const data = await fetchAPI(`/layer3/api/field-missing-detail-all/?date=${date}&type=${productLine}&retailer=${retailer}&column=${field}`);
-        renderFieldMissing3Days(data, field);
-    } catch (error) {
-        console.error('Error:', error);
-        AppModal.setBody('detail', '<p>데이터 로드 실패</p>');
-    }
-}
-
-// 3일치 전체 데이터 렌더링
-function renderFieldMissing3Days(data, fieldName) {
-    const items = data.data || [];
-    if (items.length === 0) {
-        AppModal.setBody('detail', '<p>데이터가 없습니다.</p>');
-        return;
-    }
-
-    let html = `<div style="margin-bottom: 12px; color: var(--text-secondary); font-size: 13px;">총 ${items.length}건 (최대 500건)</div>`;
-    html += '<table class="detail-table"><thead><tr>';
-    html += '<th>No.</th><th>Item</th><th>Page Type</th><th>수집일시</th><th>' + fieldName + '</th>';
-    html += '</tr></thead><tbody>';
-
-    items.forEach((row, idx) => {
-        const value = row[fieldName];
-        const isEmpty = value === null || value === '' || value === undefined;
-        const valueStyle = isEmpty ? 'color: #c62828; font-weight: bold;' : '';
-        const displayValue = isEmpty ? '(없음)' : (String(value).length > 50 ? String(value).substring(0, 50) + '...' : value);
-
-        html += '<tr>';
-        html += `<td>${idx + 1}</td>`;
-        html += `<td>${row.item || '-'}</td>`;
-        html += `<td>${row.page_type || '-'}</td>`;
-        html += `<td>${row.crawl_datetime || '-'}</td>`;
-        html += `<td style="${valueStyle}">${displayValue}</td>`;
-        html += '</tr>';
-    });
-
-    html += '</tbody></table>';
-    AppModal.setBody('detail', html);
-}
-
-// 필드 누락 탐지 데이터 로드
-async function loadFieldMissing() {
-    const date = getSelectedDate();
-    const productLine = currentFieldMissingPL || 'tv';
-    const retailer = document.getElementById('field-missing-retailer').value;
-
-    document.getElementById('field-missing-list').innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-secondary);">데이터를 불러오는 중...</div>';
-
-    try {
-        const data = await fetchAPI(`/layer3/api/field-missing/?date=${date}&type=${productLine}&retailer=${retailer}`);
-        renderFieldMissing(data);
-    } catch (error) {
-        console.error('Error:', error);
-        document.getElementById('field-missing-list').innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-secondary);">데이터 로드 실패</div>';
-    }
-}
-
-// 필드 누락 탐지 결과 렌더링
-function renderFieldMissing(data) {
-    // Summary 업데이트
-    const totalMissing = data.total_missing_cases || 0;
-    const problemFields = data.problem_fields_count || 0;
-    document.getElementById('field-missing-total').textContent = totalMissing.toLocaleString();
-    document.getElementById('field-missing-fields').textContent = problemFields;
-
-    // 상태 배지 업데이트
-    const statusBadge = document.getElementById('field-missing-status');
-    if (totalMissing === 0) {
-        statusBadge.className = 'status-badge ok';
-        statusBadge.textContent = 'OK';
-    } else if (totalMissing < 10) {
-        statusBadge.className = 'status-badge warning';
-        statusBadge.textContent = 'WARNING';
-    } else {
-        statusBadge.className = 'status-badge critical';
-        statusBadge.textContent = 'CRITICAL';
-    }
-
-    const missingFields = data.missing_fields || [];
-
-    if (missingFields.length === 0) {
-        document.getElementById('field-missing-list').innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-secondary);">필드 누락이 감지되지 않았습니다.</div>';
-        return;
-    }
-
-    let html = '';
-    missingFields.forEach((field, idx) => {
-        html += `
-            <div class="check-item" style="cursor: pointer;" onclick="showFieldMissingDetail('${escJs(field.retailer)}', '${escJs(field.field_name)}')">
-                <div class="check-info">
-                    <div class="check-name">
-                        ${esc(field.field_name)}
-                        <span class="threshold-badge">${esc(field.retailer)}</span>
-                    </div>
-                    <div class="check-description">직전 2일 값은 있었으나 데이터일에 누락된 케이스</div>
-                </div>
-                <div class="check-stats">
-                    <div class="check-stat">
-                        <div class="value" style="color: var(--color-critical);">${field.missing_count || 0}</div>
-                        <div class="label">누락 건수</div>
-                    </div>
-                    <div style="display: flex; gap: 8px;">
-                        <button class="btn-rules" onclick="event.stopPropagation(); showFieldMissingDetailAll('${escJs(field.retailer)}', '${escJs(field.field_name)}')">전체보기</button>
-                        <button class="btn-rules" style="background: #fef3c7; color: #d97706;" onclick="event.stopPropagation(); showFieldMissingDetailProblem('${escJs(field.retailer)}', '${escJs(field.field_name)}')">문제만</button>
-                    </div>
-                </div>
-            </div>
-        `;
-    });
-
-    document.getElementById('field-missing-list').innerHTML = html;
-}
-
-// 필드 누락 상세 - 전체 데이터
-async function showFieldMissingDetailAll(retailer, fieldName) {
-    const date = getSelectedDate();
-    const productLine = currentFieldMissingPL || 'tv';
-
-    AppModal.setTitle('detail', `${fieldName} - 전체 데이터 (${retailer})`);
-    AppModal.setBody('detail', '<p>데이터를 불러오는 중...</p>');
-    AppModal.open('detail');
-
-    try {
-        const data = await fetchAPI(`/layer3/api/field-missing-detail-all/?date=${date}&type=${productLine}&retailer=${retailer}&field=${fieldName}`);
-        renderFieldMissingDetailAll(data, fieldName);
-    } catch (error) {
-        console.error('Error:', error);
-        AppModal.setBody('detail', '<p>데이터 로드 실패</p>');
-    }
-}
-
-// 필드 누락 상세 - 문제 데이터만
-async function showFieldMissingDetailProblem(retailer, fieldName) {
-    const date = getSelectedDate();
-    const productLine = currentFieldMissingPL || 'tv';
-
-    AppModal.setTitle('detail', `${fieldName} - 문제 데이터 (${retailer})`);
-    AppModal.setBody('detail', '<p>데이터를 불러오는 중...</p>');
-    AppModal.open('detail');
-
-    try {
-        const data = await fetchAPI(`/layer3/api/field-missing-detail-problem/?date=${date}&type=${productLine}&retailer=${retailer}&field=${fieldName}`);
-        renderFieldMissingDetailProblem(data, fieldName);
-    } catch (error) {
-        console.error('Error:', error);
-        AppModal.setBody('detail', '<p>데이터 로드 실패</p>');
-    }
-}
-
-// 클릭시 기본 동작
-function showFieldMissingDetail(retailer, fieldName) {
-    if (window.LAYER3 && window.LAYER3.section === 'field_missing') {
-        showFieldMissingDetailInline(retailer, fieldName);
-    } else {
-        showFieldMissingDetailProblem(retailer, fieldName);
-    }
-}
-
-// 전체 데이터 모달 렌더링
-function renderFieldMissingDetailAll(data, fieldName) {
-    const items = data.items || [];
-    if (items.length === 0) {
-        AppModal.setBody('detail', '<p>데이터가 없습니다.</p>');
-        return;
-    }
-
-    let html = '<table class="detail-table"><thead><tr>';
-    html += '<th>No.</th><th>Item</th><th>Retailer</th><th>수집일시</th><th>' + fieldName + '</th>';
-    html += '</tr></thead><tbody>';
-
-    items.forEach((row, idx) => {
-        const value = row.field_value;
-        const isEmpty = value === null || value === '' || value === 'NULL';
-        const valueStyle = isEmpty ? 'color: #c62828; font-weight: bold;' : '';
-        const displayValue = isEmpty ? '(없음)' : value;
-
-        html += '<tr>';
-        html += `<td>${idx + 1}</td>`;
-        html += `<td>${row.item || '-'}</td>`;
-        html += `<td>${row.account_name || '-'}</td>`;
-        html += `<td>${row.crawl_datetime || '-'}</td>`;
-        html += `<td style="${valueStyle}">${displayValue}</td>`;
-        html += '</tr>';
-    });
-
-    html += '</tbody></table>';
-    AppModal.setBody('detail', html);
-}
-
-// 문제 데이터 모달 렌더링
-function renderFieldMissingDetailProblem(data, fieldName) {
-    const items = data.items || [];
-    if (items.length === 0) {
-        AppModal.setBody('detail', '<p>문제 데이터가 없습니다.</p>');
-        return;
-    }
-
-    let html = '<table class="detail-table"><thead><tr>';
-    html += '<th>No.</th><th>Item</th><th>Retailer</th><th>직전 값</th><th>데이터일 값</th>';
-    html += '</tr></thead><tbody>';
-
-    items.forEach((row, idx) => {
-        html += '<tr>';
-        html += `<td>${idx + 1}</td>`;
-        html += `<td>${row.item || '-'}</td>`;
-        html += `<td>${row.account_name || '-'}</td>`;
-        html += `<td style="color: #2e7d32;">${row.prev_value || '-'}</td>`;
-        html += `<td style="color: #c62828; font-weight: bold;">(없음)</td>`;
-        html += '</tr>';
-    });
-
-    html += '</tbody></table>';
-    AppModal.setBody('detail', html);
-}
 
 // 검증 규칙 데이터
 // getValidationRules → common.js로 이동
@@ -1360,7 +948,7 @@ async function showFieldMissingDetailInline(retailer, fieldName) {
     var days = 3;
 
     try {
-        var data = await fetchAPI('/layer3/api/field-missing-detail-by-field/?date=' + date + '&product_line=' + productLine + '&retailer=' + encodeURIComponent(retailer) + '&field=' + encodeURIComponent(fieldName) + '&days=' + days);
+        var data = await layer3FetchAPI('/layer3/api/field-missing-detail-by-field/?date=' + date + '&product_line=' + productLine + '&retailer=' + encodeURIComponent(retailer) + '&field=' + encodeURIComponent(fieldName) + '&days=' + days);
         if (data.status !== 'success') {
             showToast(data.message || '데이터 로드 실패', 'error');
             return;
@@ -1545,7 +1133,7 @@ window.reloadFmDays = function() {
     var productLine = window._fmCurrentPL;
     var date = window._fmDate;
 
-    fetchAPI('/layer3/api/field-missing-detail-by-field/?date=' + date + '&product_line=' + productLine + '&retailer=' + encodeURIComponent(retailer) + '&field=' + encodeURIComponent(fieldName) + '&days=' + days)
+    layer3FetchAPI('/layer3/api/field-missing-detail-by-field/?date=' + date + '&product_line=' + productLine + '&retailer=' + encodeURIComponent(retailer) + '&field=' + encodeURIComponent(fieldName) + '&days=' + days)
         .then(function(data) {
             if (data.status !== 'success') { showToast(data.message || '재조회 실패', 'error'); return; }
             var st = window._fmDetailState;
@@ -1997,6 +1585,7 @@ window._fmSaveAllEdits = function() {
             var failedResults = results.filter(function(r) { return !r.success; });
             if (failedResults.length > 0) console.warn('fm save failures:', failedResults);
             var successCount = results.filter(function(r) { return r.success; }).length;
+            if (successCount) markLayer3Changed();
             showToast(successCount + '건 저장 완료', 'success');
             document.querySelectorAll('td.cell-pending').forEach(function(td) {
                 td.setAttribute('data-original', td.textContent.trim() === '-' ? '' : td.textContent.trim());
@@ -2192,6 +1781,7 @@ function _fmSubmitReviews(cells, status, reason, memo) {
         _fmClearReviewSelection();
         window._fmSelectedCell = null;
         if (successCount > 0) {
+            markLayer3Changed();
             showToast(successCount + '건 확인 처리 완료', 'success');
             if (st) {
                 _fmRenderPage(st.pager ? st.pager.currentPage || 1 : 1);

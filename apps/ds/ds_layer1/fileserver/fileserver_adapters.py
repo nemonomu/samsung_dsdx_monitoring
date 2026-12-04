@@ -1,4 +1,3 @@
-import paramiko
 from config.config import FILE_SERVER_CONFIG
 
 class FileServerAdapter:
@@ -12,6 +11,8 @@ class FileServerAdapter:
         self.base_path = FILE_SERVER_CONFIG['upload_path']
 
     def __enter__(self):
+        import paramiko
+
         self.transport = paramiko.Transport((FILE_SERVER_CONFIG['host'], FILE_SERVER_CONFIG['port']))
         self.transport.connect(
             username=FILE_SERVER_CONFIG['username'],

@@ -220,7 +220,7 @@ function setupStats(search) {
         {product:'TV', retailer:'Walmart', comparisons:[{status:'abnormal'}]},
     ]});
     await groupedRun;
-    assert.deepEqual(pastIssueReads, [['2026-09-23', true]], 'manual load refreshes the past list once');
+    assert.deepEqual(pastIssueReads, [], 'dashboard schedules the past list separately');
     assert.equal(grouped.nodes.get('l1-column-alert-total').textContent, '일부 조회 실패');
     assert.match(grouped.nodes.get('l1-column-alert-breakdown').textContent, /2\/3개 대상 조회 완료 · 조회된 이상 1건 · 확인 필요 0건/);
     console.log('Layer1 column alert summary: global badge, totals, links, loading, retries, failures, stale dates and statistics pages passed.');

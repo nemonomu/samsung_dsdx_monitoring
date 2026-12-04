@@ -40,6 +40,24 @@ context.window = context;
 vm.runInNewContext(fs.readFileSync(base + 'retail-query.js', 'utf8'), context);
 vm.runInNewContext(fs.readFileSync(base + 'retail-status.js', 'utf8'), context);
 const query = context.L1.retailQuery;
+const samsSql = query.buildQuery('SEM', 'TV', "Sam's Club", 's1', '2026-11-30');
+assert(samsSql.includes("IN ('sam''s club', 'samsclub')"));
+assert(samsSql.includes("batch_id = 's1'"));
+const walmartSql = query.buildQuery('SEM', 'TV', 'Walmart', '', '2026-11-30');
+assert(walmartSql.includes('SELECT batch_id FROM dx_sem.dx_sem_tv_retail_com'));
+assert(walmartSql.includes("NULLIF(BTRIM(batch_id), '') IS NOT NULL ORDER BY id DESC LIMIT 1"));
+query.button('SEM', {name: 'TV', source_date: '2026-11-30', retailers: [
+    {retailer: 'Walmart', batch_id: null}, {retailer: "Sam's Club", batch_id: 's1'}
+]}, 9, 0);
+query.open('SEM-9-0');
+assert(nodes['l1-query-sql'].textContent.includes('SELECT batch_id FROM dx_sem.dx_sem_tv_retail_com'));
+assert(!nodes['l1-query-copy'].disabled);
+nodes['l1-query-retailer'].value = '1';
+query.update();
+assert(nodes['l1-query-sql'].textContent.includes("IN ('sam''s club', 'samsclub')"));
+nodes['l1-query-date'].value = '2026-11-29';
+query.update();
+assert(nodes['l1-query-sql'].textContent.includes('SELECT batch_id FROM dx_sem.dx_sem_tv_retail_com'));
 const dryerSql = query.buildQuery('SEG', 'LDY_DRYER', 'Expert', 'e20261011_105243', '2026-10-11');
 assert(dryerSql.includes('FROM dx_seg.dx_seg_ldy_dryer_retail\n'));
 assert(dryerSql.includes("account_name = 'expert'"));

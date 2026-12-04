@@ -1,4 +1,5 @@
 """Field-missing checks backed by the latest batch per retailer and date."""
+from apps.common.db_timeout import raise_if_read_timeout
 
 from datetime import timedelta
 import re
@@ -359,7 +360,7 @@ def field_missing_detection(
 
         if sem_tv and any(stats['findings'] for stats in field_stats.values()):
             if normal_reviews is None:
-                normal_reviews = _normal_reviews(cursor, inspection_date or target_date, source['table_name'])
+                normal_reviews = _normal_reviews(cursor, inspection_date or target_date, source['table_name'], strict=True)
             for column, stats in field_stats.items():
                 for finding in stats['findings']:
                     count = sum(f"{row['id']}_{column}" in normal_reviews
@@ -369,25 +370,22 @@ def field_missing_detection(
                         stats['missing_count'] -= 1
                         stats['existing_count'] -= 1
         elif not sem_tv:
-            try:
-                cursor.execute("""
-                    SELECT column_name, COUNT(DISTINCT item)
-                    FROM monitoring_corrections
-                    WHERE layer = 3 AND correction_type = 'field_missing'
-                      AND table_name = %s AND crawl_date = %s
-                      AND retailer = %s AND status = 'normal'
-                    GROUP BY column_name
-                """, (
-                    source['table_name'], str(inspection_date or target_date),
-                    current_retailer,
-                ))
-                for column, count in cursor.fetchall():
-                    if column in field_stats:
-                        field_stats[column]['missing_count'] = max(
-                            0, field_stats[column]['missing_count'] - count
-                        )
-            except Exception:
-                pass
+            cursor.execute("""
+                SELECT column_name, COUNT(DISTINCT item)
+                FROM monitoring_corrections
+                WHERE layer = 3 AND correction_type = 'field_missing'
+                  AND table_name = %s AND crawl_date = %s
+                  AND retailer = %s AND status = 'normal'
+                GROUP BY column_name
+            """, (
+                source['table_name'], str(inspection_date or target_date),
+                current_retailer,
+            ))
+            for column, count in cursor.fetchall():
+                if column in field_stats:
+                    field_stats[column]['missing_count'] = max(
+                        0, field_stats[column]['missing_count'] - count
+                    )
 
         for column in columns:
             stats = field_stats[column]
@@ -532,7 +530,7 @@ def field_missing_detail_problem(
     }
 
 
-def _normal_reviews(cursor, inspection_date, table_name):
+def _normal_reviews(cursor, inspection_date, table_name, *, strict=False):
     reviews = {}
     try:
         cursor.execute("""
@@ -549,8 +547,10 @@ def _normal_reviews(cursor, inspection_date, table_name):
                 'memo': row[3] or '',
                 'created_id': row[4] or '',
             }
-    except Exception:
-        pass
+    except Exception as e:
+        raise_if_read_timeout(e)
+        if strict:
+            raise
     return reviews
 
 

@@ -826,7 +826,7 @@ async function reloadCfDays() {
     if (tableArea) tableArea.innerHTML = '<p style="text-align:center;padding:20px;">데이터를 불러오는 중...</p>';
 
     try {
-        var data = await fetchAPI(`/layer3/api/cross-field-detail/?date=${date}&type=${productLine}&rule_id=${ruleId}&days=${days}`);
+        var data = await layer3FetchAPI(`/layer3/api/cross-field-detail/?date=${date}&type=${productLine}&rule_id=${ruleId}&days=${days}`);
         if (data.error) {
             if (tableArea) tableArea.innerHTML = '<p style="color:red;">오류: ' + esc(data.error) + '</p>';
             return;
@@ -1309,6 +1309,7 @@ function _cfDoSaveEdits(memo) {
                 failCount++;
             }
         });
+        if (successCount > 0) markLayer3Changed();
         if (successCount > 0) showToast(successCount + '건 저장 완료', 'success');
         if (failCount > 0) showToast(failCount + '건 저장 실패', 'error');
         _cfUpdateSaveButton();
@@ -1530,6 +1531,7 @@ function _cfSubmitReviews(cells, status, memo, reason) {
         _cfClearReviewSelection();
         window._cfSelectedCell = null;
         if (successCount > 0) {
+            markLayer3Changed();
             showToast(successCount + '건 확인 처리 완료', 'success');
             // 테이블 재렌더링 (정상 처리 행 제외 + 건수 갱신)
             _cfSortAndRender();

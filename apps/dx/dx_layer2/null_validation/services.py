@@ -13,13 +13,16 @@ from apps.common.source_dates import source_date_sql as raw_source_date_sql
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from apps.common.db import execute_dx_query, dx_table
+from apps.common.db_timeout import raise_if_read_timeout
+from apps.common.dx_performance import phase2_enabled, rule_cache_enabled
+from apps.dx.dx_layer2.null_validation.fast_rows import null_batch_rows
 from apps.common.response import log_error
 from apps.common.retail_columns import load_retail_columns, get_editable_columns
 from apps.common.retail_validation import get_tv_validation_condition
 from apps.common.monitoring_exclusions import DISABLED_SOURCE_TABLES
 from apps.common.null_review_evidence import uses_new_policy, is_non_target_metric
 from apps.dx.dx_layer2.null_review_state import review_state, add_review_totals
-from apps.dx.dx_layer2.common.context import get_status
+from apps.dx.dx_layer2.common.context import get_status, append_stats_safely, normalize_stats_error
 from apps.dx.dx_layer2 import seuk_null_validation, sem_validation, seda_null_validation, seda_format_validation, seib_null_validation, seib_format_validation
 
 try:
@@ -104,6 +107,7 @@ except (ImportError, AttributeError):
 _CACHE_TTL = 60
 _null_check_config_cache = None
 _null_check_config_cache_time = None
+_null_check_config_cache_generation = None
 EXCLUDED_RETAIL_TABLES = {'hhp_retail_com'}
 EXCLUDED_RETAIL_CATEGORIES = {'hhp_retail'}
 YOUTUBE_NULL_TABLES = {
@@ -657,7 +661,7 @@ _YOUTUBE_REVIEW_COLUMNS = {
 }
 
 
-def load_null_check_config():
+def load_null_check_config(*, cursor=None):
     """
     DB에서 NULL 검증 설정 로드 (3계층: 카테고리 → 그룹 → 컬럼)
 
@@ -682,9 +686,19 @@ def load_null_check_config():
         ...
     }
     """
-    global _null_check_config_cache, _null_check_config_cache_time
+    global _null_check_config_cache, _null_check_config_cache_time, _null_check_config_cache_generation
+    generation_cache = rule_cache_enabled()
+    generation = None
+    if generation_cache:
+        from apps.common.monitoring_cache import monitoring_cache_generation
+        try:
+            generation = monitoring_cache_generation()
+        except (OSError, ValueError):
+            pass
     now = time.time()
-    if _null_check_config_cache is not None and _null_check_config_cache_time and (now - _null_check_config_cache_time) < _CACHE_TTL:
+    if ((not generation_cache or (generation is not None and generation == _null_check_config_cache_generation))
+            and _null_check_config_cache is not None and _null_check_config_cache_time
+            and (now - _null_check_config_cache_time) < _CACHE_TTL):
         return _null_check_config_cache
 
     result = {}
@@ -706,7 +720,7 @@ def load_null_check_config():
               AND c.is_active = TRUE AND c.is_del = false
             ORDER BY c.display_order, g.display_order, col.id
         """
-        rows = execute_dx_query(query)
+        rows = execute_dx_query(query, **({'cursor': cursor, 'protect_transaction': True} if cursor is not None else {}))
 
         for row in rows:
             category = row.get('category', '')
@@ -832,7 +846,10 @@ def load_null_check_config():
         db_load_succeeded = True
 
     except Exception as e:
+        raise_if_read_timeout(e)
         log_error(e, 'db')
+        if cursor is not None:
+            raise
 
     # Jiomart uses the fixed Layer 2 columns and needs no DB rule registration.
     for key, source in SIEL_SOURCE_CONFIG.items():
@@ -870,8 +887,16 @@ def load_null_check_config():
 
     # DB 조회 실패 시 설정을 60초간 빈 상태로 고정하지 않는다.
     if db_load_succeeded:
-        _null_check_config_cache = result
-        _null_check_config_cache_time = now
+        unchanged = not generation_cache
+        if generation_cache and generation is not None:
+            try:
+                unchanged = generation == monitoring_cache_generation()
+            except (OSError, ValueError):
+                unchanged = False
+        if unchanged:
+            _null_check_config_cache = result
+            _null_check_config_cache_time = now
+            _null_check_config_cache_generation = generation
 
     return result
 
@@ -884,6 +909,7 @@ def get_all_categories():
         try:
             tse_config = runtime['load_columns']()
         except Exception as exc:
+            raise_if_read_timeout(exc)
             log_error(exc, 'db')
             tse_config = {}
         for product_line, source in runtime['sources'].items():
@@ -1390,6 +1416,9 @@ def get_auto_applied_null_reviews(cursor, target_date, category=None, *, strict=
         from .auto_review_scope import load_scope, collect
         scope = load_scope(cursor, target_date)
         if category is None:
+            from django.conf import settings
+            if getattr(settings, 'DX_DB_POOL_SIZE', 0):
+                return collect(scope, target_date, strict=strict, cursor=cursor)
             return collect(scope, target_date, strict=strict)
         history_options['review_filter'] = scope
     if category == 'tv_retail':
@@ -1407,10 +1436,9 @@ def get_auto_applied_null_reviews(cursor, target_date, category=None, *, strict=
         **({'category': category} if category else {}),
         **history_options,
     )
-    if strict:
-        from apps.common.monitoring_cache import _has_error
-        if _has_error(validation):
-            raise RuntimeError('NULL 자동확인 이력을 완전히 조회하지 못했습니다.')
+    from apps.common.monitoring_cache import _has_error
+    if _has_error(validation):
+        raise RuntimeError('NULL 자동확인 이력을 완전히 조회하지 못했습니다.')
     return validation.get('auto_null_reviews', [])
 
 
@@ -1864,16 +1892,21 @@ def _append_tse_null_stats(cursor, target_date, validation, category=None, revie
         })
         if not runtime['sources']:
             return 0
-    try:
-        tse_config = runtime['load_columns']()
-    except Exception as exc:
-        log_error(exc, 'db')
-        return 0
-    if not any(tse_config.get(key) for key in runtime['sources']):
-        return 0
-
     savepoint = 'layer2_tse_null_stats'
     cursor.execute(f'SAVEPOINT {savepoint}')
+    try:
+        tse_config = runtime['load_columns'](cursor=cursor)
+    except Exception as exc:
+        cursor.execute(f'ROLLBACK TO SAVEPOINT {savepoint}')
+        cursor.execute(f'RELEASE SAVEPOINT {savepoint}')
+        log_error(exc, 'db')
+        validation['load_error'] = True
+        validation.setdefault('failed_sources', []).append('TSE')
+        validation.setdefault('source_errors', {})['TSE'] = normalize_stats_error(exc)
+        return 0
+    if not any(tse_config.get(key) for key in runtime['sources']):
+        cursor.execute(f'RELEASE SAVEPOINT {savepoint}')
+        return 0
     try:
         tables, issue_count = _get_tse_null_tables(
             cursor, target_date, runtime, tse_config,
@@ -1883,8 +1916,9 @@ def _append_tse_null_stats(cursor, target_date, validation, category=None, revie
         cursor.execute(f'ROLLBACK TO SAVEPOINT {savepoint}')
         cursor.execute(f'RELEASE SAVEPOINT {savepoint}')
         log_error(exc, 'db')
-        if uses_new_policy(target_date, 'TSE'):
-            raise
+        validation['load_error'] = True
+        validation.setdefault('failed_sources', []).append('TSE')
+        validation.setdefault('source_errors', {})['TSE'] = normalize_stats_error(exc)
         return 0
 
     cursor.execute(f'RELEASE SAVEPOINT {savepoint}')
@@ -2265,9 +2299,9 @@ def _get_tse_unassigned_null_detail(
     }
 
 
-def get_null_check_query_parts(category, check_name):
+def get_null_check_query_parts(category, check_name, *, check_config=None):
     """NULL 체크 쿼리 파트 생성 (stats 건수 체크용)"""
-    category_config = get_null_check_config(category, check_name)
+    category_config = check_config if check_config is not None else get_null_check_config(category, check_name)
     if not category_config:
         return None
 
@@ -2387,6 +2421,55 @@ def get_non_product_exclusion_condition(table_name, use_public_master=False):
 
 
 
+def _legacy_null_counts(cursor, query_parts, date_where, params, target_date, retailer_name,
+                        has_retailer, monitoring_date, *, optimized=False):
+    if not optimized:
+        cursor.execute(f"""
+            SELECT COUNT(*) as total, {', '.join(query_parts['count_parts'])}
+            FROM {query_parts['table_name']} WHERE {date_where}
+        """, params)
+        counts = cursor.fetchone()
+        correction_where = "table_name = %s AND crawl_date = %s AND correction_type = 'null_check' AND status = 'normal'"
+        correction_params = [query_parts['table_name'], str(target_date)]
+        if has_retailer:
+            correction_where += ' AND retailer = %s'
+            correction_params.append(retailer_name)
+        if monitoring_date:
+            correction_where += f" AND record_id IN (SELECT id FROM {query_parts['table_name']} WHERE {date_where})"
+            correction_params.extend(params)
+        cursor.execute(f"SELECT column_name, COUNT(*) FROM monitoring_corrections WHERE {correction_where} GROUP BY column_name", correction_params)
+        corrections = dict(cursor.fetchall())
+        row = (*counts, corrections)
+    else:
+        columns = list(dict.fromkeys((['id'] if monitoring_date else []) + query_parts['column_names']))
+        correction_where = "table_name = %s AND crawl_date = %s AND correction_type = 'null_check' AND status = 'normal' AND column_name IS NOT NULL"
+        correction_params = [query_parts['table_name'], str(target_date)]
+        if has_retailer:
+            correction_where += ' AND retailer = %s'
+            correction_params.append(retailer_name)
+        if monitoring_date:
+            correction_where += ' AND record_id IN (SELECT id FROM scoped)'
+        cursor.execute(f"""
+            WITH scoped AS MATERIALIZED (
+                SELECT {', '.join(columns)} FROM {query_parts['table_name']} WHERE {date_where}
+            ), corrections AS (
+                SELECT column_name, COUNT(*) AS amount FROM monitoring_corrections
+                WHERE {correction_where} GROUP BY column_name
+            )
+            SELECT counts.*, COALESCE((SELECT jsonb_object_agg(column_name, amount) FROM corrections), '{{}}'::jsonb)
+            FROM (SELECT COUNT(*) AS total, {', '.join(query_parts['count_parts'])} FROM scoped) counts
+        """, [*params, *correction_params])
+        row = cursor.fetchone()
+    total = row[0] or 0
+    fields = {name: row[i + 1] or 0 for i, name in enumerate(query_parts['column_names'])}
+    total_null_count = sum(fields.values())
+    for column, count in (row[-1] or {}).items():
+        if column in fields:
+            fields[column] = max(0, fields[column] - count)
+            total_null_count = max(0, total_null_count - count)
+    return total, fields, total_null_count
+
+
 def get_null_stats(cursor, target_date, include_youtube=False, category=None,
                    use_public_tv_master=False, review_filter=None):
     """NULL 검증 통계 — 대시보드용"""
@@ -2403,291 +2486,277 @@ def get_null_stats(cursor, target_date, include_youtube=False, category=None,
 
     requested_category = category
     config = {
-        key: info for key, info in load_null_check_config().items()
+        key: info for key, info in load_null_check_config(cursor=cursor).items()
         if key != 'youtube' and (category is None or key == category)
     }
 
     for category, cat_info in config.items():
-        if (
-            sem_validation.product_line_for(category)
-            or seg_validation.product_line_for(category)
-            or seda_null_validation.product_line_for(category)
-            or seib_null_validation.product_line_for(category)
-            or seuk_null_validation.product_line_for(category)
-        ):
-            continue
-        if not include_youtube and str(category).lower() == 'youtube':
-            continue
-        if not cat_info['checks']:
-            continue
-
-        display_name = cat_info['display_name']
-        has_retailer = cat_info['has_retailer']
-
         cat_retailers = []
         cat_total_records = 0
         cat_total_issues = 0
-        all_cat_fields = []
-        sea_source = _get_sea_null_source_for_category(category)
-        siel_source = _get_siel_null_source_for_category(category)
-        sea_date = (
-            _resolve_sea_null_date(target_date, sea_source)
-            if sea_source else None
-        )
-        siel_date = (
-            _resolve_siel_null_date(target_date, siel_source)
-            if siel_source else None
-        )
-        monitoring_date = (
-            _resolve_youtube_null_date(target_date)
-            if str(category).lower() == 'youtube'
-            else sea_date or siel_date
-        )
-
-        for check_name, check_info in cat_info['checks'].items():
-            query_parts = get_null_check_query_parts(category, check_name)
-            if not query_parts:
+        savepoint = 'layer2_null_category'
+        cursor.execute(f'SAVEPOINT {savepoint}')
+        try:
+            if (
+                sem_validation.product_line_for(category)
+                or seg_validation.product_line_for(category)
+                or seda_null_validation.product_line_for(category)
+                or seib_null_validation.product_line_for(category)
+                or seuk_null_validation.product_line_for(category)
+            ):
+                continue
+            if not include_youtube and str(category).lower() == 'youtube':
+                continue
+            if not cat_info['checks']:
                 continue
 
-            retailer_name = check_info['display_name']
-            if review_filter is not None and not review_filter(query_parts['table_name'], retailer_name):
-                continue
-            is_jiomart = siel_source and retailer_name == 'Jiomart'
-            if is_jiomart:
-                from apps.dx.dx_layer1.siel_retail import jiomart
-                if siel_date['source_date'] < str(jiomart.START):
+            display_name = cat_info['display_name']
+            has_retailer = cat_info['has_retailer']
+
+            all_cat_fields = []
+            sea_source = _get_sea_null_source_for_category(category)
+            siel_source = _get_siel_null_source_for_category(category)
+            sea_date = (
+                _resolve_sea_null_date(target_date, sea_source)
+                if sea_source else None
+            )
+            siel_date = (
+                _resolve_siel_null_date(target_date, siel_source)
+                if siel_source else None
+            )
+            monitoring_date = (
+                _resolve_youtube_null_date(target_date)
+                if str(category).lower() == 'youtube'
+                else sea_date or siel_date
+            )
+
+            for check_name, check_info in cat_info['checks'].items():
+                query_parts = get_null_check_query_parts(category, check_name, check_config=check_info)
+                if not query_parts:
                     continue
-            if sea_source and sea_date and costco_layer2.lowes_dryer.matches(sea_source['product_key'], retailer_name) and not costco_layer2.lowes_dryer.enabled(sea_date['source_date']):
-                continue
-            if sea_source and sea_date and costco_layer2.homedepot_dryer.matches(sea_source['product_key'], retailer_name) and not costco_layer2.homedepot_dryer.enabled(sea_date['source_date']):
-                continue
-            if sea_source and sea_date and costco_layer2.bestbuy_dryer.matches(sea_source['product_key'], retailer_name) and not costco_layer2.bestbuy_dryer.enabled(sea_date['source_date']):
-                continue
-            if category == 'tv_retail':
-                sea_source = (costco_layer2.tv_source(SEA_RETAIL_SOURCES)
-                              if is_costco(retailer_name) else SEA_RETAIL_SOURCES.get('tv'))
-            if is_costco(retailer_name) and sea_date and not costco_layer2.costco.enabled(sea_date['source_date'], sea_source['product_key']):
-                continue
-            anchor_batch_id = None
 
-            if siel_source and siel_date:
-                has_anchor, anchor_batch_id = _get_siel_null_anchor_batch(
-                    cursor, siel_source, siel_date['source_date'], retailer_name
-                )
-                if has_anchor:
-                    date_where, params = _build_siel_null_scope(
-                        siel_source, siel_date['source_date'], retailer_name,
+                retailer_name = check_info['display_name']
+                if review_filter is not None and not review_filter(query_parts['table_name'], retailer_name):
+                    continue
+                is_jiomart = siel_source and retailer_name == 'Jiomart'
+                if is_jiomart:
+                    from apps.dx.dx_layer1.siel_retail import jiomart
+                    if siel_date['source_date'] < str(jiomart.START):
+                        continue
+                if sea_source and sea_date and costco_layer2.lowes_dryer.matches(sea_source['product_key'], retailer_name) and not costco_layer2.lowes_dryer.enabled(sea_date['source_date']):
+                    continue
+                if sea_source and sea_date and costco_layer2.homedepot_dryer.matches(sea_source['product_key'], retailer_name) and not costco_layer2.homedepot_dryer.enabled(sea_date['source_date']):
+                    continue
+                if sea_source and sea_date and costco_layer2.bestbuy_dryer.matches(sea_source['product_key'], retailer_name) and not costco_layer2.bestbuy_dryer.enabled(sea_date['source_date']):
+                    continue
+                if category == 'tv_retail':
+                    sea_source = (costco_layer2.tv_source(SEA_RETAIL_SOURCES)
+                                  if is_costco(retailer_name) else SEA_RETAIL_SOURCES.get('tv'))
+                if is_costco(retailer_name) and sea_date and not costco_layer2.costco.enabled(sea_date['source_date'], sea_source['product_key']):
+                    continue
+                anchor_batch_id = None
+
+                if siel_source and siel_date:
+                    has_anchor, anchor_batch_id = _get_siel_null_anchor_batch(
+                        cursor, siel_source, siel_date['source_date'], retailer_name
+                    )
+                    if has_anchor:
+                        date_where, params = _build_siel_null_scope(
+                            siel_source, siel_date['source_date'], retailer_name,
+                            anchor_batch_id,
+                        )
+                    else:
+                        date_where, params = 'FALSE', []
+                elif (
+                    sea_source and sea_date
+                    and sea_source.get('latest_main_batch')
+                ):
+                    anchor_batch_id = _get_sea_null_anchor_batch(
+                        cursor, sea_source, sea_date['source_date'], retailer_name
+                    )
+                    date_where, params = _build_sea_null_scope(
+                        sea_source, sea_date['source_date'], retailer_name,
                         anchor_batch_id,
                     )
                 else:
-                    date_where, params = 'FALSE', []
-            elif (
-                sea_source and sea_date
-                and sea_source.get('latest_main_batch')
-            ):
-                anchor_batch_id = _get_sea_null_anchor_batch(
-                    cursor, sea_source, sea_date['source_date'], retailer_name
-                )
-                date_where, params = _build_sea_null_scope(
-                    sea_source, sea_date['source_date'], retailer_name,
-                    anchor_batch_id,
-                )
-            else:
-                date_where, params = _build_null_date_where(
-                    query_parts,
-                    (
-                        monitoring_date['source_date']
-                        if monitoring_date else target_date
-                    ),
-                )
-                date_where, params = _apply_static_scope(
-                    date_where, params, query_parts
-                )
-
-                if has_retailer:
-                    date_where += " AND account_name = %s"
-                    params.append(retailer_name)
-
-            if query_parts['table_name'] == 'tv_retail_com':
-                date_where += f" AND {get_tv_validation_condition()}"
-                master_options = ({'use_public_master': True}
-                                  if use_public_tv_master else {})
-                date_where += ' AND ' + get_non_product_exclusion_condition(
-                    query_parts['table_name'], **master_options)
-
-            review_source = siel_source or sea_source
-            review_country = 'SIEL' if siel_source else 'SEA'
-            new_review_policy = review_source and uses_new_policy(target_date, review_country)
-            for column in query_parts['column_names']:
-                if column not in all_cat_fields:
-                    all_cat_fields.append(column)
-            if not new_review_policy:
-                query = f"""
-                    SELECT COUNT(*) as total,
-                           {', '.join(query_parts['count_parts'])}
-                    FROM {query_parts['table_name']}
-                    WHERE {date_where}
-                """
-                cursor.execute(query, params)
-
-                row = cursor.fetchone()
-
-                total = row[0] or 0
-                fields_detail = {}
-                total_null_count = 0
-                for i, col_name in enumerate(query_parts['column_names']):
-                    null_count = row[i + 1] or 0
-                    fields_detail[col_name] = null_count
-                    total_null_count += null_count
-                    if col_name not in all_cat_fields:
-                        all_cat_fields.append(col_name)
-
-                # 정상처리(normal) 건 차감
-                correction_where = "table_name = %s AND crawl_date = %s AND correction_type = 'null_check' AND status = 'normal'"
-                correction_params = [query_parts['table_name'], str(target_date)]
-
-                if has_retailer:
-                    correction_where += " AND retailer = %s"
-                    correction_params.append(retailer_name)
-
-                if monitoring_date:
-                    correction_where += (
-                        f" AND record_id IN ("
-                        f"SELECT id FROM {query_parts['table_name']} "
-                        f"WHERE {date_where})"
+                    date_where, params = _build_null_date_where(
+                        query_parts,
+                        (
+                            monitoring_date['source_date']
+                            if monitoring_date else target_date
+                        ),
                     )
-                    correction_params.extend(params)
+                    date_where, params = _apply_static_scope(
+                        date_where, params, query_parts
+                    )
 
-                cursor.execute(f"""
-                    SELECT column_name, COUNT(*) FROM monitoring_corrections
-                    WHERE {correction_where}
-                    GROUP BY column_name
-                """, correction_params)
+                    if has_retailer:
+                        date_where += " AND account_name = %s"
+                        params.append(retailer_name)
 
-                for correction_row in cursor.fetchall():
-                    correction_col, correction_count = correction_row[0], correction_row[1]
-                    if correction_col in fields_detail:
-                        fields_detail[correction_col] = max(0, fields_detail[correction_col] - correction_count)
-                        total_null_count = max(0, total_null_count - correction_count)
+                if query_parts['table_name'] == 'tv_retail_com':
+                    date_where += f" AND {get_tv_validation_condition()}"
+                    master_options = ({'use_public_master': True}
+                                      if use_public_tv_master else {})
+                    date_where += ' AND ' + get_non_product_exclusion_condition(
+                        query_parts['table_name'], **master_options)
 
-            review_stats = {}
-            if new_review_policy:
-                columns = query_parts['column_names']
-                record_columns = list(dict.fromkeys((
-                    'id', 'item', 'retailer_sku_name', *columns,
-                )))
-                cursor.execute(f"""
-                    SELECT {', '.join(record_columns)}
-                    FROM {query_parts['table_name']}
-                    WHERE {date_where}
-                """, params)
-                current_rows = [
-                    dict(zip(record_columns, source_row))
-                    for source_row in cursor.fetchall()
-                ]
-                total = len(current_rows)
-                manual_reviews = _load_current_null_reviews(
-                    cursor, query_parts['table_name'], target_date,
-                    columns, retailer_name,
-                )
-                column_config = get_null_check_config(
-                    category, check_name,
-                )['columns']
-                normal_reviews, review_stats, auto_logs = review_state(
-                    cursor, target_date, current_rows, columns,
-                    manual_reviews, table_name=query_parts['table_name'],
-                    country=review_country,
-                    product_line=review_source['source_key'],
-                    retailer=retailer_name,
-                    is_null=lambda value, field: _is_field_null(
-                        value, column_config[field].get('check_type', 'both'),
-                    ),
-                )
-                fields_detail = {
-                    field: (review_stats['raw_fields_detail'][field]
-                            - review_stats['reviewed_fields_detail'][field])
-                    for field in columns
+                review_source = siel_source or sea_source
+                review_country = 'SIEL' if siel_source else 'SEA'
+                new_review_policy = review_source and uses_new_policy(target_date, review_country)
+                for column in query_parts['column_names']:
+                    if column not in all_cat_fields:
+                        all_cat_fields.append(column)
+                if not new_review_policy:
+                    total, fields_detail, total_null_count = _legacy_null_counts(
+                        cursor, query_parts, date_where, params, target_date, retailer_name,
+                        has_retailer, monitoring_date, optimized=phase2_enabled(),
+                    )
+
+                review_stats = {}
+                if new_review_policy:
+                    columns = query_parts['column_names']
+                    record_columns = list(dict.fromkeys((
+                        'id', 'item', 'retailer_sku_name', *columns,
+                    )))
+                    column_config = check_info['columns']
+                    optimized_rows = (null_batch_rows(cursor, query_parts['table_name'], date_where,
+                                                     params, columns, column_config)
+                                      if phase2_enabled() else None)
+                    if optimized_rows is None:
+                        cursor.execute(f"""
+                            SELECT {', '.join(record_columns)}
+                            FROM {query_parts['table_name']}
+                            WHERE {date_where}
+                        """, params)
+                        current_rows = [
+                            dict(zip(record_columns, source_row))
+                            for source_row in cursor.fetchall()
+                        ]
+                        evidence_records = None
+                        total = len(current_rows)
+                    else:
+                        current_rows, evidence_records, total = optimized_rows
+                    manual_reviews = _load_current_null_reviews(
+                        cursor, query_parts['table_name'], target_date,
+                        columns, retailer_name,
+                    )
+                    normal_reviews, review_stats, auto_logs = review_state(
+                        cursor, target_date, current_rows, columns,
+                        manual_reviews, table_name=query_parts['table_name'],
+                        country=review_country,
+                        product_line=review_source['source_key'],
+                        retailer=retailer_name,
+                        **({'evidence_records': evidence_records} if evidence_records is not None else {}),
+                        is_null=lambda value, field: _is_field_null(
+                            value, column_config[field].get('check_type', 'both'),
+                        ),
+                    )
+                    fields_detail = {
+                        field: (review_stats['raw_fields_detail'][field]
+                                - review_stats['reviewed_fields_detail'][field])
+                        for field in columns
+                    }
+                    total_null_count = sum(fields_detail.values())
+                    null_validation.setdefault('auto_null_reviews', []).extend(
+                        auto_logs,
+                    )
+
+                retailer_stats = {
+                    'retailer': retailer_name,
+                    'total': total,
+                    'total_null_count': total_null_count,
+                    'status': get_status(total_null_count),
+                    'fields_detail': fields_detail,
+                    **review_stats,
                 }
-                total_null_count = sum(fields_detail.values())
-                null_validation.setdefault('auto_null_reviews', []).extend(
-                    auto_logs,
-                )
+                if sea_source and is_homedepot(retailer_name) and total == 0:
+                    retailer_stats.update(status='PENDING',
+                        validation_label=homedepot_inspection_label(target_date))
+                if sea_source and (is_costco(retailer_name) or sea_source['product_key'] == 'ldy_dryer') and total == 0:
+                    retailer_stats.update(status='PENDING', validation_label='미수집')
+                if is_jiomart and total == 0:
+                    retailer_stats.update(status='PENDING', validation_label='검증할 데이터 없음')
+                if monitoring_date:
+                    retailer_stats.update({
+                        'inspection_date': monitoring_date['inspection_date'],
+                        'source_date': monitoring_date['source_date'],
+                        'offset_days': monitoring_date['offset_days'],
+                        'source_key': monitoring_date['source_key'],
+                        'batch_id': anchor_batch_id,
+                    })
+                cat_retailers.append(retailer_stats)
+                cat_total_records += total
+                cat_total_issues += total_null_count
 
-            retailer_stats = {
-                'retailer': retailer_name,
-                'total': total,
-                'total_null_count': total_null_count,
-                'status': get_status(total_null_count),
-                'fields_detail': fields_detail,
-                **review_stats,
+            table_stats = {
+                'table': category,
+                'table_name': display_name,
+                'total_records': cat_total_records,
+                'total_issues': cat_total_issues,
+                'status': get_status(cat_total_issues),
+                'retailers': cat_retailers,
+                'fields': all_cat_fields
             }
-            if sea_source and is_homedepot(retailer_name) and total == 0:
-                retailer_stats.update(status='PENDING',
-                    validation_label=homedepot_inspection_label(target_date))
-            if sea_source and (is_costco(retailer_name) or sea_source['product_key'] == 'ldy_dryer') and total == 0:
-                retailer_stats.update(status='PENDING', validation_label='미수집')
-            if is_jiomart and total == 0:
-                retailer_stats.update(status='PENDING', validation_label='검증할 데이터 없음')
             if monitoring_date:
-                retailer_stats.update({
+                table_stats.update({
                     'inspection_date': monitoring_date['inspection_date'],
                     'source_date': monitoring_date['source_date'],
                     'offset_days': monitoring_date['offset_days'],
                     'source_key': monitoring_date['source_key'],
-                    'batch_id': anchor_batch_id,
                 })
-            cat_retailers.append(retailer_stats)
-            cat_total_records += total
-            cat_total_issues += total_null_count
+            null_validation['tables'].append(table_stats)
+            add_review_totals(table_stats, cat_retailers)
+            total_null_issues += cat_total_issues
 
-        table_stats = {
-            'table': category,
-            'table_name': display_name,
-            'total_records': cat_total_records,
-            'total_issues': cat_total_issues,
-            'status': get_status(cat_total_issues),
-            'retailers': cat_retailers,
-            'fields': all_cat_fields
-        }
-        if monitoring_date:
-            table_stats.update({
-                'inspection_date': monitoring_date['inspection_date'],
-                'source_date': monitoring_date['source_date'],
-                'offset_days': monitoring_date['offset_days'],
-                'source_key': monitoring_date['source_key'],
+        except Exception as exc:
+            cursor.execute(f'ROLLBACK TO SAVEPOINT {savepoint}')
+            log_error(exc, 'db')
+            null_validation['load_error'] = True
+            null_validation.setdefault('failed_sources', []).append(category)
+            null_validation.setdefault('source_errors', {})[category] = normalize_stats_error(exc)
+            null_validation['tables'].append({
+                'table': category, 'table_name': cat_info.get('display_name', category),
+                'total_records': cat_total_records, 'total_issues': cat_total_issues, 'status': 'ERROR',
+                'error': normalize_stats_error(exc), 'retailers': cat_retailers,
+                'partial': bool(cat_retailers),
             })
-        null_validation['tables'].append(table_stats)
-        add_review_totals(table_stats, cat_retailers)
-        total_null_issues += cat_total_issues
+            total_null_issues += cat_total_issues
+        finally:
+            cursor.execute(f'RELEASE SAVEPOINT {savepoint}')
 
     review_options = {'review_filter': review_filter} if review_filter is not None else {}
     total_null_issues += _append_tse_null_stats(
         cursor, target_date, null_validation,
         **review_options,
-        **({'category': requested_category} if requested_category else {})
+        **({'category': requested_category} if requested_category else {}),
     )
-    total_null_issues += seg_validation.append_null_stats(
-        cursor, target_date, null_validation,
+    total_null_issues += append_stats_safely(
+        cursor, target_date, null_validation, 'SEG', seg_validation.append_null_stats,
         **review_options,
         **({'category': requested_category} if requested_category else {})
     )
-    total_null_issues += seuk_null_validation.append_null_stats(
-        cursor, target_date, null_validation, category=requested_category, **review_options)
-    total_null_issues += seib_null_validation.append_null_stats(
-        cursor, target_date, null_validation, category=requested_category, **review_options)
-    total_null_issues += seda_null_validation.append_null_stats(
-        cursor, target_date, null_validation,
+    total_null_issues += append_stats_safely(
+        cursor, target_date, null_validation, 'SEUK', seuk_null_validation.append_null_stats, category=requested_category, **review_options)
+    total_null_issues += append_stats_safely(
+        cursor, target_date, null_validation, 'SEIB', seib_null_validation.append_null_stats, category=requested_category, **review_options)
+    total_null_issues += append_stats_safely(
+        cursor, target_date, null_validation, 'SEDA', seda_null_validation.append_null_stats,
         **review_options,
         **({'category': requested_category} if requested_category else {})
     )
     if any(sem_validation.product_line_for(category) for category in config):
-        total_null_issues += sem_validation.append_null_stats(
-            cursor, target_date, null_validation,
+        total_null_issues += append_stats_safely(
+            cursor, target_date, null_validation, 'SEM', sem_validation.append_null_stats,
             **review_options,
             **({'category': requested_category} if requested_category else {})
         )
     null_validation['total_issues'] = total_null_issues
-    null_validation['status'] = get_status(total_null_issues)
+    null_validation['status'] = ('ERROR' if null_validation.get('load_error') or any(
+        table.get('status') == 'ERROR' or any(
+            row.get('status') == 'ERROR' for row in table.get('retailers', [])
+        ) for table in null_validation['tables']
+    ) else get_status(total_null_issues))
     add_review_totals(null_validation, null_validation['tables'])
     return null_validation, total_null_issues
 
@@ -2717,7 +2786,7 @@ def get_null_detail(cursor, target_date, category, retailer, days, column):
     runtime = _get_tse_runtime()
     product_line = _get_tse_product_line_for_category(category, runtime)
     if runtime and product_line:
-        tse_config = runtime['load_columns']()
+        tse_config = runtime['load_columns'](cursor=cursor)
         return _get_tse_null_detail(
             cursor, target_date, category, retailer, column,
             runtime, tse_config, days=days,
@@ -2729,7 +2798,7 @@ def get_null_detail(cursor, target_date, category, retailer, days, column):
     next_date = target_date + timedelta(days=1)
 
     # 카테고리 정보 가져오기
-    config = load_null_check_config()
+    config = load_null_check_config(cursor=cursor)
     cat_info = config.get(category)
     if not cat_info or not cat_info['checks']:
         return {'results': [], 'display_config': {}, 'query_config': {}, 'date': str(target_date)}
@@ -2747,7 +2816,7 @@ def get_null_detail(cursor, target_date, category, retailer, days, column):
         check_name = list(cat_info['checks'].keys())[0]
 
     # 설정 가져오기
-    category_config = get_null_check_config(category, check_name)
+    category_config = cat_info['checks'].get(check_name)
     if not category_config or column not in category_config['columns']:
         return {'results': [], 'display_config': {}, 'query_config': {}, 'date': str(target_date)}
 
@@ -3001,34 +3070,22 @@ def get_null_detail(cursor, target_date, category, retailer, days, column):
                 is_expanded = True
 
     results = []
-    col_idx = col_index.get(column)
+    field_indexes = [(field, col_index[field]) for field in related_columns if field in col_index]
+    costco_dates = is_costco(retailer)
     for row in rows:
-        # 정상처리 건이면 스킵
         if not new_review_policy and row[id_idx] in normal_set:
             continue
-
-        # 확장 조회(days > 1)면 전체 이력 표시, 1일치면 NULL만 필터
-        if not is_expanded:
-            if not any(c in col_index and _is_field_null(row[col_index[c]], check_type) for c in related_columns):
-                continue
-
-        record_data = {}
-        for col_name in select_cols:
-            idx = col_index.get(col_name)
-            if idx is not None:
-                val = row[idx]
-                if isinstance(val, datetime) and is_costco(retailer):
-                    record_data[col_name] = val.isoformat()
-                elif isinstance(val, datetime):
-                    record_data[col_name] = _format_detail_datetime(
-                        val,
-                        SIEL_BUSINESS_TIMEZONE if siel_source else None,
-                    )
-                else:
-                    record_data[col_name] = val
-        record_data['null_fields'] = [c for c in related_columns if c in col_index and _is_field_null(row[col_index[c]], check_type)]
+        null_fields = [field for field, idx in field_indexes if _is_field_null(row[idx], check_type)]
+        if not is_expanded and not null_fields:
+            continue
+        record_data = dict(zip(select_cols, row))
+        for name, value in record_data.items():
+            if isinstance(value, datetime):
+                record_data[name] = (value.isoformat() if costco_dates else
+                                     _format_detail_datetime(value, SIEL_BUSINESS_TIMEZONE if siel_source else None))
+        record_data['null_fields'] = null_fields
         if sea_source and sea_source.get('latest_main_batch'):
-            annotate_source_date(record_data, retailer, display_kst=is_costco(retailer))
+            annotate_source_date(record_data, retailer, display_kst=costco_dates)
         results.append(record_data)
 
     # display_config, query_config 생성
@@ -3057,15 +3114,15 @@ def get_null_detail(cursor, target_date, category, retailer, days, column):
             all_retail_cols = list(select_cols)
             editable_cols = get_editable_columns(
                 sea_source.get('product_line', sea_source['source_key']),
-                retailer,
+                retailer, cursor=cursor,
             )
             if is_costco(retailer):
                 editable_cols = list(dict.fromkeys((*costco_layer2.NULL_COLUMNS[sea_source['product_key']], *costco_layer2.PRICES)))
         else:
             product_line = 'tv' if category == 'tv_retail' else 'hhp'
-            retail_cols_data = load_retail_columns()
+            retail_cols_data = load_retail_columns(cursor=cursor)
             all_retail_cols = retail_cols_data.get(product_line, {}).get(retailer, [])
-            editable_cols = get_editable_columns(product_line, retailer)
+            editable_cols = get_editable_columns(product_line, retailer, cursor=cursor)
 
     response = {
         'results': results,
@@ -3079,6 +3136,9 @@ def get_null_detail(cursor, target_date, category, retailer, days, column):
         'date': str(target_date),
         **review_stats,
     }
+    # SELECT * already supplied the physical column order for this source.
+    if results and (sea_source or siel_source):
+        response['copy_sql_columns'] = select_cols
     if monitoring_date:
         supports_day_history = bool(has_retailer)
         response.update({

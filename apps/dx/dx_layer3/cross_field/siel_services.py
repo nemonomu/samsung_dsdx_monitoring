@@ -1,3 +1,4 @@
+from apps.common.dx_performance import phase2_enabled
 """SIEL TV/REF/LDY cross-field validation.
 
 Rule metadata is enabled through ``monitoring_validation_rules``. The
@@ -311,19 +312,23 @@ def parse_siel_savings_rate(value):
         return None
 
 
-def _evaluate_jiomart_row(row):
+def _evaluate_jiomart_row(row, rule_key=None):
     errors = set()
-    rating_value, count_value, review_value = (row.get(field) for field in _RATING_FIELDS)
-    rating, star_count, reviews = map(parse_siel_number, (rating_value, count_value, review_value))
-    if ((rating is not None and rating > 0 and (star_count == 0 or not _has_value(count_value)))
-            or (star_count is not None and star_count > 0
-                and (rating == 0 or not _has_value(rating_value)))):
-        errors.add('jiomart_rating_count_presence')
-    if reviews is not None and (
-        (star_count is not None and reviews > star_count)
-        or (reviews >= 1 and not _has_value(count_value))
-    ):
-        errors.add('jiomart_review_gt_star_count')
+    if rule_key is None or rule_key in ('jiomart_rating_count_presence', 'jiomart_review_gt_star_count'):
+        rating_value, count_value, review_value = (row.get(field) for field in _RATING_FIELDS)
+        rating, star_count, reviews = map(parse_siel_number, (rating_value, count_value, review_value))
+        if ((rating is not None and rating > 0 and (star_count == 0 or not _has_value(count_value)))
+                or (star_count is not None and star_count > 0
+                    and (rating == 0 or not _has_value(rating_value)))):
+            errors.add('jiomart_rating_count_presence')
+        if reviews is not None and (
+            (star_count is not None and reviews > star_count)
+            or (reviews >= 1 and not _has_value(count_value))
+        ):
+            errors.add('jiomart_review_gt_star_count')
+
+        if rule_key is not None:
+            return errors & {rule_key}
 
     original_value, final_value, savings_value = (row.get(field) for field in _PRICE_FIELDS)
     original, final = map(parse_siel_money, (original_value, final_value))
@@ -345,12 +350,12 @@ def _evaluate_jiomart_row(row):
     return errors
 
 
-def evaluate_siel_row(row):
+def evaluate_siel_row(row, rule_key=None):
     """Return canonical SIEL rule keys failed by one source row."""
     errors = set()
     retailer = display_siel_retailer(row.get('account_name'))
     if retailer == jiomart.RETAILER:
-        return _evaluate_jiomart_row(row)
+        return _evaluate_jiomart_row(row, rule_key)
     if retailer not in SIEL_RETAILERS:
         return errors
 
@@ -388,6 +393,9 @@ def evaluate_siel_row(row):
             errors.add('rank_page_type')
         if page_type == 'bsr' and not _has_value(row.get('bsr_rank')):
             errors.add('rank_page_type')
+
+    if rule_key in ('rating_count_presence', 'rating_range', 'no_review_rating_count', 'rank_page_type'):
+        return errors & {rule_key}
 
     final_present = _has_value(row.get('final_sku_price'))
     original_present = _has_value(row.get('original_sku_price'))
@@ -695,11 +703,13 @@ def _load_normal_corrections(
 
 
 def build_siel_crossfield_result(
-        cursor, inspection_date, product_line, from_date=None):
+        cursor, inspection_date, product_line, from_date=None, rule_id=None):
     key = normalize_siel_product_line(product_line)
     source = get_siel_source(key)
     contract = _date_contract(inspection_date, source)
     rules = load_active_siel_rules(cursor, key)
+    if rule_id is not None and phase2_enabled():
+        rules = [rule for rule in rules if str(rule['rule_id']) == str(rule_id)]
     if contract['source_date_value'] < jiomart.START:
         rules = [rule for rule in rules if not _rule_applies_to_retailer(rule, jiomart.RETAILER)]
     rows = load_latest_siel_rows(
@@ -731,8 +741,9 @@ def build_siel_crossfield_result(
         cursor, inspection_date, rows, table_name=source['table_name'],
         country='SIEL', product_line=key.rsplit('_', 1)[-1],
     )
+    selected_key = rules[0]['rule_key'] if phase2_enabled() and rule_id is not None and rules else None
     evaluations = {
-        str(row.get('id')): evaluate_siel_row(row)
+        str(row.get('id')): evaluate_siel_row(row, selected_key)
         for row in rows
     }
     amazon_findings, amazon_evidence = amazon_review_history.load_findings(
@@ -1044,28 +1055,12 @@ def _detail_row_source_date(row, date_column):
     return str(value or '').strip()[:10]
 
 
-def _detail_row_item_key(row):
-    retailer = str(row.get('account_name') or '').strip().casefold()
-    item = str(row.get('item') or '').strip()
-    if not retailer or not item:
-        return None
-    return retailer, item
-
-
-def _detail_row_sort_key(row, date_column):
-    retailer = str(row.get('account_name') or '').strip().casefold()
-    item = str(row.get('item') or '').strip().casefold()
-    source_date = _detail_row_source_date(row, date_column)
-    row_id = str(row.get('id') or '')
-    return retailer, item, source_date, row_id.zfill(20)
-
-
 def get_siel_cross_field_rule_detail(
         cursor, inspection_date, product_line, rule_id, days=1):
     day_count = min(30, max(1, int(days)))
     from_date = inspection_date - timedelta(days=day_count - 1)
     result = build_siel_crossfield_result(
-        cursor, inspection_date, product_line, from_date=from_date,
+        cursor, inspection_date, product_line, from_date=from_date, rule_id=rule_id,
     )
     selected = next((
         rule for rule in result['rule_results']

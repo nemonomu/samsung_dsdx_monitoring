@@ -35,6 +35,13 @@ def alerts_page(request):
 
 
 @require_GET
+def scope_catalog(request):
+    if not getattr(getattr(request, 'user', None), 'is_authenticated', False):
+        return JsonResponse({'error': '로그인이 필요합니다.'}, status=401)
+    return JsonResponse({'scopes': catalog()})
+
+
+@require_GET
 def overview(request):
     from .overview import country_overview, selected_scopes
 
@@ -63,6 +70,30 @@ def overview(request):
         return JsonResponse({'error': '수집 통계를 조회하지 못했습니다. 잠시 후 다시 조회해주세요.'}, status=503)
     return JsonResponse({**result, 'country': country, 'product': product, 'retailer': retailer,
                          'inspection_date': str(day)})
+
+
+@require_GET
+def samples(request):
+    from .services import ComparisonSnapshotChanged, comparison_rows
+
+    if not getattr(getattr(request, 'user', None), 'is_authenticated', False):
+        return JsonResponse({'error': '로그인이 필요합니다.'}, status=401)
+    try:
+        target = date.fromisoformat(request.GET.get('source_date', ''))
+        if target > timezone.localdate(timezone=tz(timedelta(hours=9))):
+            raise ValueError('Future date')
+        page = {}
+        if 'offset' in request.GET or 'snapshot' in request.GET:
+            page = {'offset': int(request.GET.get('offset', '0')), 'snapshot': request.GET.get('snapshot')}
+        result = comparison_rows(request.GET.get('country'), request.GET.get('product'),
+                                 request.GET.get('retailer'), request.GET.get('column'), target, **page)
+    except (TypeError, ValueError):
+        return JsonResponse({'error': '컬럼과 데이터일을 확인해주세요.'}, status=400)
+    except ComparisonSnapshotChanged:
+        return JsonResponse({'error': '비교 행 또는 배치가 변경되었습니다.'}, status=409)
+    except Exception:
+        return JsonResponse({'error': '컬럼 비교 행을 조회하지 못했습니다.'}, status=503)
+    return JsonResponse(result)
 
 
 @require_GET

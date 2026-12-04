@@ -1,3 +1,4 @@
+from apps.common.db_timeout import is_read_timeout
 """
 Layer 2 공통 상수 및 컨텍스트
 """
@@ -405,14 +406,54 @@ def build_sidebar_groups(section, focus=''):
 
 
 def build_context(section, request):
+    from django.conf import settings
+    from apps.common.dx_performance import phase2_enabled
+
     focus = request.GET.get('focus', '')
+    sidebar_items = {}
+    sidebar_groups = []
+    sidebar_unavailable = False
+    try:
+        sidebar_items = get_sidebar_items()
+        sidebar_groups = build_sidebar_groups(section, focus)
+    except Exception as exc:
+        if not is_read_timeout(exc):
+            raise
+        sidebar_unavailable = True
     return {
         'layer': LAYER_CONTEXT,
         'section': section,
         'section_title': SECTION_TITLES.get(section, ''),
         'target_date': request.GET.get('date', ''),
-        'sidebar_items': get_sidebar_items(),
+        'sidebar_items': sidebar_items,
+        'sidebar_unavailable': sidebar_unavailable,
+        'parallel_sidebar': (section in ('null_validation', 'anomaly_validation')
+                             and phase2_enabled() and getattr(settings, 'DX_DB_POOL_SIZE', 0) != 1),
         'sidebar_title': 'Layer 2 검증',
         'sidebar_base_url': '/dx/layer2/',
-        'sidebar_groups': build_sidebar_groups(section, focus),
+        'sidebar_groups': sidebar_groups,
     }
+
+
+def normalize_stats_error(exc):
+    return ('timeout' if isinstance(exc, TimeoutError)
+            or getattr(exc, 'pgcode', None) == '57014'
+            or getattr(exc, 'sqlstate', None) == '57014' else 'error')
+
+
+def append_stats_safely(cursor, target_date, validation, name, function, **kwargs):
+    """Keep confirmed tables when one independent source fails."""
+    savepoint = 'layer2_source_stats'
+    cursor.execute(f'SAVEPOINT {savepoint}')
+    before = len(validation['tables'])
+    try:
+        return function(cursor, target_date, validation, **kwargs)
+    except Exception as exc:
+        cursor.execute(f'ROLLBACK TO SAVEPOINT {savepoint}')
+        print(f'[WARN] layer2_{name}_stats: {exc}')
+        validation['load_error'] = True
+        validation.setdefault('failed_sources', []).append(name)
+        validation.setdefault('source_errors', {})[name] = normalize_stats_error(exc)
+        return sum(table.get('total_issues', 0) for table in validation['tables'][before:])
+    finally:
+        cursor.execute(f'RELEASE SAVEPOINT {savepoint}')

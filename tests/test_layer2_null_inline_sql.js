@@ -132,5 +132,6 @@ assert(semTvSql.includes("BETWEEN '2026-11-27' AND '2026-11-28'"));
 assert(semTvSql.includes("LOWER('Sam''s Club')"));
 assert(semTvSql.includes("NULLIF(BTRIM(latest.batch_id), '') IS NOT NULL"));
 assert(semTvSql.includes("item IN ('000123')"));
+assert(semTvSql.includes("= 'samsclub' THEN 'sam''s club'"));
 
 console.log('Layer2 NULL detail SQL appears beside the item list for every retail country.');

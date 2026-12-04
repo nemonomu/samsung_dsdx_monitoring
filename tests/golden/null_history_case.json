@@ -1,0 +1,168 @@
+{
+  "origin": "Production read-only Sample. Original field values and observed record order retained. Actor and free-text memo omitted. Independent reads during 2026-12-02 KST.",
+  "evidence": {
+    "record_id": 32578,
+    "revoked_at": null,
+    "id": 2408,
+    "retailer": "expert",
+    "value_snapshot": {
+      "type": "null",
+      "value": null
+    },
+    "item": "32028114017",
+    "policy_version": 1,
+    "inspection_date": "2026-11-30",
+    "reason": "상품페이지 내 항목 부재",
+    "column_name": "loading_type",
+    "auto_apply_from": "2026-12-01",
+    "product_name": "BAUKNECHT BTSW 9B WB Wärmepumpentrockner (Freistehend, EEK B, 9 kg Fassungsvermögen, Wärmepumpe, 59,8 cm Breite, 84,6 cm Höhe, Weiß)",
+    "subject_key": "bc11ad2d6c981079b20b97fd0eb440a58abff4ea38ad4b4e745f6edc49f9634d",
+    "reviewed_at": "2026-11-30 03:43:20.176795+00:00",
+    "product_line": "LDY_DRYER",
+    "table_name": "dx_seg.dx_seg_ldy_dryer_retail",
+    "correction_id": 25297,
+    "country": "SEG"
+  },
+  "correction": {
+    "crawl_date": "2026-11-30",
+    "correction_type": "null_check",
+    "retailer": "expert",
+    "status": "normal",
+    "column_name": "loading_type",
+    "record_id": 32578,
+    "id": 25297
+  },
+  "records": [
+    {
+      "crawl_datetime": "2026-12-01T07:27:38+09:00",
+      "account_name": "expert",
+      "item": "32028114017",
+      "loading_type": null,
+      "retailer_sku_name": "BAUKNECHT BTSW 9B WB Wärmepumpentrockner (Freistehend, EEK B, 9 kg Fassungsvermögen, Wärmepumpe, 59,8 cm Breite, 84,6 cm Höhe, Weiß)",
+      "id": 33282
+    },
+    {
+      "crawl_datetime": "2026-11-30T07:28:13+09:00",
+      "account_name": "expert",
+      "item": "32028114017",
+      "loading_type": null,
+      "retailer_sku_name": "BAUKNECHT BTSW 9B WB Wärmepumpentrockner (Freistehend, EEK B, 9 kg Fassungsvermögen, Wärmepumpe, 59,8 cm Breite, 84,6 cm Höhe, Weiß)",
+      "id": 32578
+    }
+  ],
+  "expected": {
+    "2026-12-01": {
+      "reviews": {
+        "33282_loading_type": {
+          "reason": "상품페이지 내 항목 부재",
+          "memo": "",
+          "created_id": "",
+          "created_at": "2026-11-30T12:43:20.176795+09:00",
+          "auto_applied": true,
+          "original_crawl_date": "2026-11-30",
+          "original_created_at": "2026-11-30T12:43:20.176795+09:00",
+          "evidence_id": 2408,
+          "correction_id": 25297,
+          "auto_apply_from": "2026-12-01",
+          "auto_eligible": true,
+          "auto_exclusion_reason": "",
+          "revoked_at": null,
+          "revoked_by": "",
+          "revoke_memo": ""
+        }
+      },
+      "counts": {
+        "supports_null_auto_review": true,
+        "raw_null_count": 1,
+        "manual_reviewed_count": 0,
+        "auto_reviewed_count": 1,
+        "reviewed_null_count": 1,
+        "raw_fields_detail": {
+          "loading_type": 1
+        },
+        "reviewed_fields_detail": {
+          "loading_type": 1
+        },
+        "manual_reviewed_fields_detail": {
+          "loading_type": 0
+        },
+        "auto_reviewed_fields_detail": {
+          "loading_type": 1
+        }
+      },
+      "auto_null_reviews": [
+        {
+          "reason": "상품페이지 내 항목 부재",
+          "memo": "",
+          "created_id": "",
+          "created_at": "2026-11-30T12:43:20.176795+09:00",
+          "auto_applied": true,
+          "original_crawl_date": "2026-11-30",
+          "original_created_at": "2026-11-30T12:43:20.176795+09:00",
+          "evidence_id": 2408,
+          "correction_id": 25297,
+          "auto_apply_from": "2026-12-01",
+          "auto_eligible": true,
+          "auto_exclusion_reason": "",
+          "revoked_at": null,
+          "revoked_by": "",
+          "revoke_memo": "",
+          "id": "auto:dx_seg.dx_seg_ldy_dryer_retail:33282:loading_type:2026-12-01",
+          "application_type": "자동확인",
+          "table_name": "dx_seg.dx_seg_ldy_dryer_retail",
+          "record_id": 33282,
+          "column_name": "loading_type",
+          "retailer": "expert",
+          "country": "SEG",
+          "product_line": "LDY_DRYER",
+          "item": "32028114017",
+          "retailer_sku_name": "BAUKNECHT BTSW 9B WB Wärmepumpentrockner (Freistehend, EEK B, 9 kg Fassungsvermögen, Wärmepumpe, 59,8 cm Breite, 84,6 cm Höhe, Weiß)",
+          "crawl_date": "2026-12-01",
+          "applied_date": "2026-12-01"
+        }
+      ]
+    },
+    "2026-11-30": {
+      "reviews": {
+        "32578_loading_type": {
+          "reason": "상품페이지 내 항목 부재",
+          "memo": "",
+          "created_id": "",
+          "created_at": "2026-11-30T12:43:20.176795+09:00",
+          "auto_applied": false,
+          "original_crawl_date": "2026-11-30",
+          "original_created_at": "2026-11-30T12:43:20.176795+09:00",
+          "evidence_id": 2408,
+          "correction_id": 25297,
+          "auto_apply_from": "2026-12-01",
+          "auto_eligible": true,
+          "auto_exclusion_reason": "",
+          "revoked_at": null,
+          "revoked_by": "",
+          "revoke_memo": ""
+        }
+      },
+      "counts": {
+        "supports_null_auto_review": true,
+        "raw_null_count": 1,
+        "manual_reviewed_count": 1,
+        "auto_reviewed_count": 0,
+        "reviewed_null_count": 1,
+        "raw_fields_detail": {
+          "loading_type": 1
+        },
+        "reviewed_fields_detail": {
+          "loading_type": 1
+        },
+        "manual_reviewed_fields_detail": {
+          "loading_type": 1
+        },
+        "auto_reviewed_fields_detail": {
+          "loading_type": 0
+        }
+      },
+      "auto_null_reviews": []
+    }
+  },
+  "expected_source": "Deployed code 3956eafbf3852925392cc1e5b48bba5cdca524f7; frozen rows supplied in place of database cursor."
+}

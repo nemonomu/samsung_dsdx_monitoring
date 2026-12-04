@@ -3,6 +3,7 @@ from .dashboard import views as dashboard_views, api as dashboard_api
 from .check_log import views as cl_views, api as cl_api
 from .corrections import views as corr_views, api as corr_api
 from .corrections.review_target import review_target
+from .corrections.scoped_history import corrections_null_crossfield
 from .report import views as report_views, api as report_api
 from .tools import views as tools_views
 from .collection_status import views as cs_views, api as cs_api
@@ -41,6 +42,7 @@ urlpatterns = [
 
     # API — 검수기록
     path('api/corrections/', corr_api.corrections_list, name='api_corrections'),
+    path('api/corrections/null-crossfield-v1/', corrections_null_crossfield, name='api_corrections_null_crossfield_v1'),
     path('api/review-target/', review_target, name='api_review_target'),
     path('api/corrections/detail/', corr_api.correction_detail, name='api_correction_detail'),
     path('api/corrections/query/', corr_api.correction_query, name='api_correction_query'),

@@ -2,6 +2,8 @@
 Layer 1 공통 context — 상수 및 사이드바 헬퍼
 """
 
+from django.conf import settings
+
 from apps.common.dx_schedules import load_collection_schedules
 from apps.common.monitoring_exclusions import DISABLED_CHECK_TYPES
 
@@ -147,6 +149,7 @@ def build_context(section, request):
 
     return {
         'column_alert_catalog': catalog(),
+        'column_country_requests': getattr(settings, 'DX_COLUMN_COUNTRY_REQUESTS', 2),
         'layer': LAYER_CONTEXT,
         'section': section,
         'section_title': SECTION_TITLES.get(section, ''),

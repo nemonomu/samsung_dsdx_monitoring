@@ -40,10 +40,11 @@
         if (country === 'SIEL' && retailer === 'Jiomart') return '';
         if (country === 'SEA' && product === 'LDY_DRYER' && !['Bestbuy', 'Costco'].includes(retailer)) return '';
         var config = source(country, product);
-        if (!config || !retailer || !batch || !/^\d{4}-\d{2}-\d{2}$/.test(day || '')) return '';
+        var newSemTv = country === 'SEM' && product === 'TV' && ['Walmart', "Sam's Club"].includes(retailer);
+        if (!config || !retailer || (!batch && !newSemTv) || !/^\d{4}-\d{2}-\d{2}$/.test(day || '')) return '';
         // SEA summaries join multiple collected batch IDs with a comma.
-        var batches = [...new Set(String(batch).split(',').map(function(value) { return value.trim(); }).filter(Boolean))];
-        if (!batches.length) return '';
+        var batches = [...new Set(String(batch || '').split(',').map(function(value) { return value.trim(); }).filter(Boolean))];
+        if (!batches.length && !newSemTv) return '';
         var batchFilter = batches.length === 1 ? '= ' + literal(batches[0])
             : 'IN (' + batches.map(literal).join(', ') + ')';
         var accountName = retailer;
@@ -52,13 +53,16 @@
         if (country === 'SEDA' && accountName === 'Casas Bahia') {
             accountName = 'CasasBahia';
         }
-        var newSemTv = country === 'SEM' && product === 'TV' && ['Walmart', "Sam's Club"].includes(retailer);
         var dateFilter = config.dateColumn + ' >= ' + literal(day);
         var accountFilter = 'account_name = ' + literal(accountName);
         if (newSemTv) {
             dateFilter = 'LEFT(BTRIM(CAST(' + config.dateColumn + ' AS TEXT)), 10) = ' + literal(day);
-            accountFilter = 'LOWER(BTRIM(account_name)) = LOWER(' + literal(accountName) + ')';
-            batchFilter = '= ' + literal(batch);
+            accountFilter = retailer === "Sam's Club"
+                ? "LOWER(BTRIM(account_name)) IN ('sam''s club', 'samsclub')"
+                : 'LOWER(BTRIM(account_name)) = LOWER(' + literal(accountName) + ')';
+            batchFilter = batch ? '= ' + literal(batch) : '= (SELECT batch_id FROM ' + config.table +
+                ' WHERE ' + dateFilter + ' AND ' + accountFilter +
+                " AND NULLIF(BTRIM(batch_id), '') IS NOT NULL ORDER BY id DESC LIMIT 1)";
         }
         if (country === 'SEUK' && product === 'TV') {
             var next = new Date(day + 'T00:00:00Z');
@@ -193,7 +197,9 @@
             }
         }
         var query = row && row.query && day === active.sourceDay ? row.query
-            : row ? buildQuery(active.entry.country, active.entry.product, row.retailer, row.batch, day) : '';
+            : row ? buildQuery(active.entry.country, active.entry.product, row.retailer,
+                active.entry.country === 'SEM' && active.entry.product === 'TV' &&
+                ['Walmart', "Sam's Club"].includes(row.retailer) && day !== active.sourceDay ? '' : row.batch, day) : '';
         var message = row && !row.batch ? '수집 배치가 없어 조회 SQL을 만들 수 없습니다.' : '리테일러와 데이터일을 확인해주세요.';
         setQuery(query, message);
     }

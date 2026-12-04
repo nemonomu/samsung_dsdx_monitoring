@@ -158,8 +158,8 @@ def common_stubs():
         ),
         'apps.common.retail_columns': module_stub(
             'apps.common.retail_columns',
-            load_retail_columns=lambda: {},
-            get_editable_columns=lambda *_args: [],
+            load_retail_columns=lambda *, cursor=None: {},
+            get_editable_columns=lambda *_args, cursor=None: [],
         ),
         'apps.common.retail_validation': module_stub(
             'apps.common.retail_validation',

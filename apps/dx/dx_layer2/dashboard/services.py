@@ -122,8 +122,14 @@ def get_layer_stats(cursor, target_date, section='', category=None):
         'null_issues': total_null_issues,
         'format_issues': total_format_issues,
         'duplicate_issues': total_anomaly_issues,
-        'overall_status': 'OK' if total_issues == 0 else 'CRITICAL'
+        'overall_status': ('ERROR' if any(item.get('status') == 'ERROR'
+                                        for item in results['validation_types'])
+                           else 'OK' if total_issues == 0 else 'CRITICAL')
     }
+
+    if any(item.get('type') in ('null', 'duplicate') and item.get('status') == 'ERROR'
+           for item in results['validation_types']):
+        results['summary']['partial'] = True
 
     return results
 
@@ -146,6 +152,9 @@ def get_retailer_detail(cursor, validation_type, table_name, retailer, target_da
         validation, _total_issues = get_null_stats(
             cursor, target_date, include_youtube=False, category=table_code,
         )
+        if validation.get('status') == 'ERROR':
+            results['error'] = 'NULL 조회가 완료되지 않았습니다.'
+            return results
         for table in validation.get('tables', []):
             if table.get('table') != table_code:
                 continue

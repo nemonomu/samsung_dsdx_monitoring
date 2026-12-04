@@ -14,6 +14,9 @@ const layer2CommonSource = fs.readFileSync(
 
 const sandbox = {
     console,
+    esc(value) {
+        return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    },
     renderCountryFlagLabel(value) {
         const flags = { SEA: 'us', SIEL: 'in', TSE: 'th' };
         const text = String(value || '');
@@ -101,7 +104,8 @@ assert.ok(html.includes('데이터일 2026-08-30'));
 assert.ok(html.includes('D-1'));
 assert.ok(!html.includes('offset_days='));
 assert.ok(!html.includes('batch_id:'));
-assert.ok(html.includes("this.dataset.fields, 'sea_ldy_retail'"));
+assert.ok(html.includes('data-code="sea_ldy_retail"'));
+assert.ok(html.includes('this.dataset.fields, this.dataset.code'));
 
 assert.ok(nullSource.includes("/^sea_(ref|ldy|ldy_dryer)_retail$/.test(tableParam)"));
 assert.ok(!nullSource.includes('WITH latest_batches'));

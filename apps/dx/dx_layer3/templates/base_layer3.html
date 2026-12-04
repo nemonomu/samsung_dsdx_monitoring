@@ -18,6 +18,7 @@
 
     <!-- 콘텐츠 영역 -->
     <div class="l3-content">
+        {% if sidebar_unavailable %}<p role="alert">사이드바 메뉴를 불러오지 못했습니다. 다시 조회해 주세요.</p>{% endif %}
         {% if section == 'dashboard' %}
         <!-- Layer 헤더 (대시보드만) -->
         <div class="layer-header">
@@ -46,6 +47,7 @@
     window.LAYER3 = {
         color: '{{ layer.color|escapejs }}',
         section: '{{ section|escapejs }}',
+        phase2: {% if phase2_enabled %}true{% else %}false{% endif %},
         targetDate: '{{ target_date|default:""|escapejs }}',
         username: '{{ request.user.username|default:""|escapejs }}'
     };

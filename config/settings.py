@@ -6,16 +6,30 @@ Django settings for monitoring_dsdx project.
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from apps.common.dx_performance import phase2_enabled
 from .config import DB_CONFIG, DB_CONFIG_V2, SERVER_CONFIG
 
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+DX_MONITORING_CACHE_TTL_BY_LAYER = {
+    layer: int(os.getenv(f'DX_LAYER{layer}_CACHE_TTL_SECONDS', '60'))
+    for layer in range(1, 6)
+}
+DX_DB_POOL_SIZE = int(os.getenv('DX_DB_POOL_SIZE', '0'))
+DX_WEB_STATEMENT_TIMEOUT_SECONDS = int(os.getenv('DX_WEB_STATEMENT_TIMEOUT_SECONDS', '20'))
+DX_COLUMN_COUNTRY_REQUESTS = int(os.getenv('DX_COLUMN_COUNTRY_REQUESTS', '2')) if phase2_enabled() else 2
+DX_COLUMN_OVERVIEW_WORKERS = int(os.getenv('DX_COLUMN_OVERVIEW_WORKERS', '4')) if phase2_enabled() else 4
+if DX_COLUMN_COUNTRY_REQUESTS < 1 or DX_COLUMN_OVERVIEW_WORKERS < 1:
+    raise ValueError('Column overview concurrency must be positive')
 DX_DDAY_COLLECTION_REVISIONS = os.getenv('DX_DDAY_COLLECTION_REVISIONS') == '1'
 DX_DDAY_RECEIPTS_DIR = os.getenv('DX_DDAY_RECEIPTS_DIR')
 # Enable only where every correction to the retained history invalidates the cache.
 DX_COLUMN_HISTORY_REUSE_SCOPES = frozenset(
     scope.strip() for scope in os.getenv('DX_COLUMN_HISTORY_REUSE_SCOPES', '').split(',') if scope.strip()
+)
+DX_COLUMN_PREPARED_SCOPES = frozenset(
+    scope.strip() for scope in os.getenv('DX_COLUMN_PREPARED_SCOPES', '').split(',') if scope.strip()
 )
 
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'your-secret-key-here-change-in-production')
@@ -67,6 +81,10 @@ MIDDLEWARE = [
     'apps.accounts.middleware.LoginRequiredMiddleware',  # 로그인 필수
     'apps.common.monitoring_cache.MonitoringCacheInvalidationMiddleware',
 ]
+
+# Local-only diagnostics; no profiling middleware is installed by default.
+if DEBUG and os.getenv('DX_QUERY_PROFILE') == '1':
+    MIDDLEWARE.insert(0, 'apps.common.query_profile.QueryProfileMiddleware')
 
 ROOT_URLCONF = 'config.urls'
 

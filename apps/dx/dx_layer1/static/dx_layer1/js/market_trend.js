@@ -1,58 +1,6 @@
 // ============================================================
 // Market Trend Render Functions
 // ============================================================
-function renderMarketTrendCategory(cat, checkIdx, catIdx) {
-    const catStatusClass = getStatusClass(cat.status);
-    const hasItems = cat.items && cat.items.length > 0;
-
-    // Event/News를 2열 레이아웃으로 표시
-    let itemsHtml = '';
-    if (hasItems) {
-        itemsHtml = '<div class="sentiment-two-column no-side-padding" id="market-cat-' + checkIdx + '-' + catIdx + '">' +
-            cat.items.map(item => {
-                const itemStatusClass = getStatusClass(item.status);
-                var detailUrl = '/dx/layer1/market-trend/?category=' + encodeURIComponent(cat.name) + '&content_type=' + encodeURIComponent(item.name) + '&date=' + getSelectedDate();
-                return '<a class="sentiment-column ' + itemStatusClass + '" href="' + detailUrl + '" style="cursor: pointer; text-decoration: none; color: inherit; display: block;">' +
-                    '<div class="sentiment-column-header">' +
-                        '<span class="sentiment-column-title">' + item.name + '</span>' +
-                        '<div class="sentiment-column-stats">' +
-                            '<span class="sentiment-column-count">' + item.collected.toLocaleString() + '/' + item.expected.toLocaleString() + '</span>' +
-                            '<span class="sentiment-column-rate ' + itemStatusClass + '">' + item.rate + '%</span>' +
-                            getStatusBadge(item.status) +
-                        '</div>' +
-                    '</div>' +
-                '</a>';
-            }).join('') +
-        '</div>';
-    }
-
-    return '<div class="sentiment-category-item">' +
-        '<div class="sentiment-category-header" onclick="toggleMarketCategory(this, ' + checkIdx + ', ' + catIdx + ')">' +
-            '<div class="sentiment-category-info">' +
-                '<span class="toggle-icon-small">▶</span>' +
-                '<span class="sentiment-category-name">' + cat.name + '</span>' +
-            '</div>' +
-            '<div class="sentiment-category-stats">' +
-                '<span class="sentiment-category-count">' + cat.total.toLocaleString() + '/' + cat.expected.toLocaleString() + '</span>' +
-                '<span class="sentiment-category-rate ' + catStatusClass + '">' + cat.rate + '%</span>' +
-                getStatusBadge(cat.status) +
-            '</div>' +
-        '</div>' +
-        itemsHtml +
-    '</div>';
-}
-
-function toggleMarketCategory(element, checkIdx, catIdx) {
-    const container = document.getElementById('market-cat-' + checkIdx + '-' + catIdx);
-    const icon = element.querySelector('.toggle-icon-small');
-
-    if (container) {
-        container.classList.toggle('show');
-        if (icon) {
-            icon.classList.toggle('expanded');
-        }
-    }
-}
 
 function renderMarketTrendCheck(check, checkIdx) {
     const hasCategories = check.categories && check.categories.length > 0;

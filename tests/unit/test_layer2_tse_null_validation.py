@@ -32,7 +32,7 @@ TSE_SOURCES = {
 }
 
 
-def tse_columns_config():
+def tse_columns_config(*, cursor=None):
     return {
         'tse_tv': {
             'Homepro': {

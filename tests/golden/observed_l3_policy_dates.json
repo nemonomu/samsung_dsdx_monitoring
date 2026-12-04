@@ -1,0 +1,7 @@
+{
+  "provenance": {"kind": "live_dom_observation", "environment": "production dashboard, Ego Lite, network unblocked", "deployed_commit": "unverified", "cache_state": "unknown", "scope": "visible default dashboard summaries; time-series requires selection", "duration": "wall time from navigation to observation, not first display"},
+  "observations": [
+    {"date": "2026-09-11", "observation_ms": 31147, "summary": ["1,712", "1,712", "0", "100%"], "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n147\n누락 케이스\n12\n문제 필드\nCRITICAL", "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n0\n검사\n0\n이상치\nCRITICAL\n📊\n카테고리별 특성\n▶\n1,712\n검사\n0\n이상치\nOK"},
+    {"date": "2026-09-12", "observation_ms": 20036, "summary": ["11,594", "11,591", "3", "99.97%"], "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n115\n누락 케이스\n12\n문제 필드\nCRITICAL", "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n9,876\n검사\n3\n이상치\n257\n확인 필요\nWARNING\n📊\n카테고리별 특성\n▶\n1,718\n검사\n0\n이상치\nOK"}
+  ]
+}

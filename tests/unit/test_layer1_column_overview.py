@@ -1,8 +1,10 @@
 """Country overview reads existing comparisons without recording incidents."""
 import json
 import unittest
+from contextlib import nullcontext
 from datetime import date, datetime, timedelta
 from tempfile import TemporaryDirectory
+from threading import Event
 from unittest.mock import Mock, patch
 
 from django.test import RequestFactory, override_settings
@@ -30,6 +32,10 @@ class ColumnOverviewTests(unittest.TestCase):
     def setUp(self):
         directory = self.enterContext(TemporaryDirectory())
         self.enterContext(override_settings(MONITORING_CACHE_DIR=directory))
+        self.cursor = Mock()
+        self.connections = self.enterContext(patch.object(
+            overview, 'dx_connection', side_effect=lambda: nullcontext((None, self.cursor)),
+        ))
 
     def test_country_filter_resolves_all_scopes_and_preserves_source_date(self):
         siel = overview.selected_scopes('SIEL', 'all', 'all', DAY)
@@ -69,17 +75,17 @@ class ColumnOverviewTests(unittest.TestCase):
     def test_live_read_reuses_prepared_history_and_does_not_finalize_partial_counts(self):
         target = DAY + timedelta(days=1)
         before = NOW.replace(hour=1)
-        history = overview._window(raw_window(), DAY, {str(DAY): 117}, NOW)
+        history = overview._window(raw_window(), DAY, {str(DAY): 117}, before - timedelta(minutes=1))
         for index, row in enumerate(history['daily']):
             row.update(total=100 + index, counts={'sku': 80 + index})
-        with patch.object(overview, 'monitoring_cached_value', side_effect=lambda _ns, _key, read: read()), \
+        with patch.object(overview, 'monitoring_cached_value', side_effect=lambda _ns, _key, read, *, scope: read()), \
                 patch.object(overview, 'prepared_generation', return_value='g1'), \
                 patch.object(overview, '_prepared_counts', return_value={(SCOPE, DAY): history}), \
                 patch.object(overview.timezone, 'now', return_value=before), \
                 patch.object(overview, 'daily_counts', return_value=raw_window(end=target, days=1)) as counts, \
                 patch.object(overview, 'raw_counts', return_value={str(target): 100}):
             result = overview.live_counts(SCOPE, target)
-        counts.assert_called_once_with(*SCOPE, target, 1)
+        counts.assert_called_once_with(*SCOPE, target, 1, cursor=self.cursor)
         self.assertEqual([*history['dates'][-28:], str(target)], result['dates'])
         history_rows = [{key: val for key, val in row.items() if key != 'raw_total'} for row in history['daily'][-28:]]
         self.assertEqual(history_rows, result['daily'][:-1])
@@ -96,7 +102,7 @@ class ColumnOverviewTests(unittest.TestCase):
         available = {}
         responses = {}
 
-        def cached(namespace, identity, load):
+        def cached(namespace, identity, load, *, scope):
             key = (namespace, tuple(identity))
             if key not in responses:
                 responses[key] = load()
@@ -104,9 +110,10 @@ class ColumnOverviewTests(unittest.TestCase):
 
         with patch.object(overview, 'monitoring_cached_value', side_effect=cached), \
                 patch.object(overview, 'prepared_generation', return_value='g1'), \
+                patch.object(overview.timezone, 'now', return_value=NOW), \
                 patch.object(overview, '_prepared_counts', side_effect=lambda *args, **kwargs: available), \
                 patch.object(overview, 'daily_counts',
-                             side_effect=lambda *args: raw_window(end=target, days=args[-1])) as reads, \
+                             side_effect=lambda *args, **kwargs: raw_window(end=target, days=args[-1])) as reads, \
                 patch.object(overview, 'raw_counts', return_value={str(target): 100}):
             full = overview.live_counts(SCOPE, target)
             previous = raw_window(last_value=100)
@@ -127,11 +134,11 @@ class ColumnOverviewTests(unittest.TestCase):
         prior.set.side_effect = saved.__setitem__
         with patch.object(overview, '_prepared_cache', return_value=prior), \
                 patch.object(overview, '_prepared_counts', return_value={}), \
-                patch.object(overview, 'monitoring_cached_value', side_effect=lambda _ns, _identity, read: read()), \
+                patch.object(overview, 'monitoring_cached_value', side_effect=lambda _ns, _identity, read, *, scope: read()), \
                 patch.object(overview, 'prepared_generation', return_value='generation'), \
                 patch.object(overview.timezone, 'now', return_value=NOW), \
                 patch.object(overview, 'daily_counts',
-                             side_effect=lambda *args: raw_window(end=target, days=args[-1])) as counts, \
+                             side_effect=lambda *args, **kwargs: raw_window(end=target, days=args[-1])) as counts, \
                 patch.object(overview, 'raw_counts', return_value={str(target): 100}):
             full = overview.live_counts(SCOPE, target)
             incremental = overview.live_counts(SCOPE, target)
@@ -148,16 +155,32 @@ class ColumnOverviewTests(unittest.TestCase):
         ]:
             with self.subTest(enabled=enabled), \
                     override_settings(DX_COLUMN_HISTORY_REUSE_SCOPES={'SIEL:TV:Amazon'} if enabled else set()), \
-                    patch.object(overview, 'monitoring_cached_value', side_effect=lambda _ns, _key, read: read()), \
+                    patch.object(overview, 'monitoring_cached_value', side_effect=lambda _ns, _key, read, *, scope: read()), \
                     patch.object(overview, '_prepared_counts', return_value={(SCOPE, DAY): raw_window()}) as prepared, \
                     patch.object(overview, 'prepared_generation', side_effect=generation), \
+                    patch.object(overview.timezone, 'now', return_value=NOW), \
                     patch.object(overview, 'daily_counts',
-                                 side_effect=lambda *args: raw_window(end=target, days=args[-1])) as counts, \
+                                 side_effect=lambda *args, **kwargs: raw_window(end=target, days=args[-1])) as counts, \
                     patch.object(overview, 'raw_counts', return_value={str(target): 100}):
                 result = overview.live_counts(SCOPE, target)
             self.assertEqual([call.args[-1] for call in counts.call_args_list], expected)
             self.assertEqual(len(result['dates']), 29)
             self.assertEqual(prepared.call_count, int(enabled))
+
+    @override_settings(DX_COLUMN_HISTORY_REUSE_SCOPES={'SIEL:TV:Amazon'})
+    def test_prior_counts_expire_from_original_read_even_if_written_to_cache_late(self):
+        target = DAY + timedelta(days=1)
+        generation = overview.prepared_generation()
+        old = NOW - timedelta(minutes=21)
+        recent_key = overview._key(SCOPE, DAY, generation)
+        prior_key = overview._prior_key(SCOPE, target, generation)
+        recent = overview._window(raw_window(), DAY, {str(DAY): 100}, old)
+        prior = {**recent, 'dates': recent['dates'][1:], 'daily': recent['daily'][1:]}
+        overview._prepared_cache().set(recent_key, recent)
+        overview._prepared_cache().set(prior_key, prior)
+
+        with patch.object(overview.timezone, 'now', return_value=NOW):
+            self.assertEqual(overview._prior_window(SCOPE, target), (generation, None))
 
     def test_overview_shows_confirmed_state_and_identifies_failed_scopes(self):
         prepared = overview._window(raw_window(), DAY, {str(DAY): 100}, NOW)
@@ -200,12 +223,82 @@ class ColumnOverviewTests(unittest.TestCase):
         with patch.object(overview, '_prior_window') as history, \
                 patch.object(overview, 'monitoring_cached_value') as cache, \
                 patch.object(overview, 'daily_counts', return_value=raw_window()) as counts, \
-                patch.object(overview, 'raw_counts', return_value={str(DAY): 100}):
+                patch.object(overview, 'raw_counts', return_value={str(DAY): 100}) as totals:
             result = overview.live_counts(SCOPE, DAY, refresh=True)
         history.assert_not_called()
         cache.assert_not_called()
-        counts.assert_called_once_with(*SCOPE, DAY, 29)
+        self.connections.assert_called_once_with()
+        counts.assert_called_once_with(*SCOPE, DAY, 29, cursor=self.cursor)
+        totals.assert_called_once_with(*SCOPE, DAY, DAY, cursor=self.cursor)
         self.assertEqual(result['read_days'], 29)
+
+    def test_dashboard_records_ready_results_while_a_source_is_still_loading(self):
+        slow, fast = SCOPE, ('SIEL', 'TV', 'Flipkart')
+        observed = Event()
+
+        def read(scope, day, **options):
+            if scope == slow and not observed.wait(timeout=2):
+                raise RuntimeError('The earlier source blocked ready observations')
+            return overview._window(raw_window(scope), day, {str(day): 100}, NOW)
+
+        def record(data, day, now):
+            if data['retailer'] == fast[2]:
+                observed.set()
+            return overview.attach_comparisons(data, day, now)
+
+        with patch.object(overview, 'live_counts', side_effect=read), \
+                patch.object(overview, '_observe', side_effect=record) as observations:
+            result = overview.country_overview('SIEL', [(slow, DAY), (fast, DAY)],
+                                               include_reviews=False, now=NOW,
+                                               record_issues=True, refresh=True)
+
+        self.assertEqual([call.args[0]['retailer'] for call in observations.call_args_list],
+                         [fast[2], slow[2]])
+        self.assertEqual([row['retailer'] for row in result['rows']], [slow[2], fast[2]])
+        self.assertTrue(all(not row.get('error') for row in result['rows']))
+
+    @override_settings(DX_COLUMN_HISTORY_REUSE_SCOPES={'SIEL:TV:Amazon'},
+                       DX_COLUMN_PREPARED_SCOPES={'SIEL:TV:Amazon'})
+    def test_dashboard_uses_recent_finished_snapshot_and_preserves_issue_recording(self):
+        selection = (SCOPE, DAY)
+        key = overview._key(SCOPE, DAY, overview.prepared_generation())
+        prepared = overview._window(raw_window(), DAY, {str(DAY): 130}, NOW)
+        for data, collected, at, read_days in (
+            (prepared, True, NOW, 0),
+            (prepared, False, NOW, 29),
+            (prepared, True, NOW + timedelta(minutes=6), 29),
+            ({**prepared, 'updated_at': 'invalid'}, True, NOW, 29),
+            ({**prepared, 'dates': []}, True, NOW, 29),
+        ):
+            with self.subTest(read_days=read_days, at=at, collected=collected, dates=data['dates']), \
+                    patch.object(overview, 'collection_complete', return_value=collected), \
+                    patch.object(overview, 'live_counts', return_value={**prepared, 'read_days': 29}) as live, \
+                    patch('apps.dx.dx_layer1.column_statistics.observations.remember_comparison') as observe:
+                overview._prepared_cache().set(key, data)
+                result = overview.country_overview('SIEL', [selection], include_reviews=False,
+                                                   now=at, record_issues=True)
+                self.assertEqual(result['rows'][0]['read_days'], read_days)
+                self.assertEqual(live.call_count, int(read_days != 0))
+                self.assertEqual(observe.call_args.args[1], DAY)
+                self.assertEqual(observe.call_args.args[0]['daily'][-1]['raw_total'], 130)
+
+    @override_settings(DX_COLUMN_HISTORY_REUSE_SCOPES=set(),
+                       DX_COLUMN_PREPARED_SCOPES={'SIEL:TV:Amazon'})
+    def test_dashboard_does_not_use_prepared_counts_without_history_scope(self):
+        prepared = overview._window(raw_window(), DAY, {str(DAY): 130}, NOW)
+        with patch.object(overview, '_prepared_counts') as snapshots, \
+                patch.object(overview, 'live_counts', return_value=prepared) as live, \
+                patch('apps.dx.dx_layer1.column_statistics.observations.remember_comparison'):
+            overview.country_overview('SIEL', [(SCOPE, DAY)], include_reviews=False,
+                                      now=NOW, record_issues=True)
+        snapshots.assert_not_called()
+        live.assert_called_once_with(SCOPE, DAY)
+
+    def test_prepared_read_ignores_invalidated_generation(self):
+        prepared = overview._window(raw_window(), DAY, {str(DAY): 130}, NOW)
+        overview._prepared_cache().set(overview._key(SCOPE, DAY, 'old'), prepared)
+        with patch.object(overview, 'prepared_generation', side_effect=['old', 'new']):
+            self.assertEqual(overview._prepared_counts([(SCOPE, DAY)]), {})
 
     def test_country_request_uses_the_new_summary_without_requesting_details(self):
         factory = RequestFactory()

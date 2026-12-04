@@ -36,130 +36,48 @@ def format_time(time_value):
     return time_str
 
 
-def load_monitoring_targets():
-    """
-    DB에서 모니터링 대상 목록을 로드
-
-    Returns:
-        list of tuples: (table_name, retailer, region, korea_time, country, mall_name)
-    """
+def _load_targets(columns, time_columns):
     targets = []
-
     try:
         conn = get_ds_connection()
         cursor = conn.cursor()
-
-        query = """
-            SELECT table_name, retailer, region, korea_time, country, mall_name
+        cursor.execute(f"""
+            SELECT {columns}
             FROM ssd_crawl_db.ds_monitoring_targets
             WHERE is_active = TRUE
             ORDER BY sort_order
-        """
-        cursor.execute(query)
-        rows = cursor.fetchall()
-
-        for row in rows:
-            targets.append((
-                row[0],                 # table_name
-                row[1],                 # retailer
-                row[2],                 # region
-                format_time(row[3]),    # korea_time (HH:MM)
-                row[4],                 # country
-                row[5]                  # mall_name
+        """)
+        for row in cursor.fetchall():
+            targets.append(tuple(
+                format_time(value) if index in time_columns else value
+                for index, value in enumerate(row)
             ))
-
         cursor.close()
         conn.close()
-
     except Exception as e:
         print(f"Error loading monitoring targets from DB: {e}")
-
     return targets
+
+
+def load_monitoring_targets():
+    """활성 모니터링 대상과 한국 시각을 조회한다."""
+    return _load_targets(
+        'table_name, retailer, region, korea_time, country, mall_name', (3,),
+    )
 
 
 def load_monitoring_targets_with_local_time():
-    """
-    DB에서 모니터링 대상 목록을 로드 (local_time 포함)
-
-    Returns:
-        list of tuples: (table_name, retailer, region, korea_time, local_time, country, mall_name)
-    """
-    targets = []
-
-    try:
-        conn = get_ds_connection()
-        cursor = conn.cursor()
-
-        query = """
-            SELECT table_name, retailer, region, korea_time, local_time, country, mall_name
-            FROM ssd_crawl_db.ds_monitoring_targets
-            WHERE is_active = TRUE
-            ORDER BY sort_order
-        """
-        cursor.execute(query)
-        rows = cursor.fetchall()
-
-        for row in rows:
-            targets.append((
-                row[0],                 # table_name
-                row[1],                 # retailer
-                row[2],                 # region
-                format_time(row[3]),    # korea_time (HH:MM)
-                format_time(row[4]),    # local_time (HH:MM)
-                row[5],                 # country
-                row[6]                  # mall_name
-            ))
-
-        cursor.close()
-        conn.close()
-
-    except Exception as e:
-        print(f"Error loading monitoring targets from DB: {e}")
-
-    return targets
+    """한국 시각과 현지 시각을 함께 조회한다."""
+    return _load_targets(
+        'table_name, retailer, region, korea_time, local_time, country, mall_name', (3, 4),
+    )
 
 
 def load_monitoring_targets_with_instance():
-    """
-    DB에서 모니터링 대상 목록을 로드 (instance_id 포함)
-
-    Returns:
-        list of tuples: (table_name, retailer, region, korea_time, country, mall_name, instance_id, schedule_name)
-    """
-    targets = []
-
-    try:
-        conn = get_ds_connection()
-        cursor = conn.cursor()
-
-        query = """
-            SELECT table_name, retailer, region, korea_time, country, mall_name, instance_id, schedule_name
-            FROM ssd_crawl_db.ds_monitoring_targets
-            WHERE is_active = TRUE
-            ORDER BY sort_order
-        """
-        cursor.execute(query)
-        rows = cursor.fetchall()
-
-        for row in rows:
-            targets.append((
-                row[0],                 # table_name
-                row[1],                 # retailer
-                row[2],                 # region
-                format_time(row[3]),    # korea_time (HH:MM)
-                row[4],                 # country
-                row[5],                 # mall_name
-                row[6],                 # instance_id
-                row[7]                  # schedule_name
-            ))
-
-        cursor.close()
-        conn.close()
-
-    except Exception as e:
-        print(f"Error loading monitoring targets from DB: {e}")
-
-    return targets
+    """활성 모니터링 대상의 인스턴스와 스케줄을 함께 조회한다."""
+    return _load_targets(
+        'table_name, retailer, region, korea_time, country, mall_name, instance_id, schedule_name', (3,),
+    )
 
 
 def get_retailer_map():

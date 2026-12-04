@@ -105,7 +105,7 @@ def recommendation_valid(value):
     return bool(match and 0 <= int(match.group(1)) <= 100)
 
 
-def evaluate_seda_row(row):
+def evaluate_seda_row(row, rule_key=None):
     """Return rule -> (severity, issue) without coercing missing/invalid values to zero."""
     retailer = display_seda_retailer(row.get('account_name'))
     if retailer not in SEDA_RETAILERS:
@@ -115,10 +115,22 @@ def evaluate_seda_row(row):
     def add(key, issue=None, level='anomaly'):
         findings[key] = (level, issue or SEDA_RULE_SPECS[key]['detail_name'])
 
+    if rule_key == 'recommendation_intent':
+        if retailer == 'Casas Bahia' and not recommendation_valid(row.get('recommendation_intent')):
+            add(rule_key)
+        return findings
+    if rule_key == 'final_original_price':
+        original, final = money(row.get('original_sku_price')), money(row.get('final_sku_price'))
+        if original is not None and final is not None and original < final:
+            add(rule_key)
+        return findings
+
     page = str(row.get('page_type') or '').strip().upper()
     if ((page == 'MAIN' and missing(row.get('main_rank')))
             or (page == 'BSR' and missing(row.get('bsr_rank')))):
         add('rank_page_type')
+    if rule_key == 'rank_page_type':
+        return findings
     original, final = money(row.get('original_sku_price')), money(row.get('final_sku_price'))
     if original is not None and final is not None and original < final:
         add('final_original_price')
@@ -140,6 +152,9 @@ def evaluate_seda_row(row):
             add('review_count_match')
         if retailer == 'Magalu' and reviews > stars:
             add('review_gt_star_count')
+
+    if rule_key in ('rating_count_presence', 'reviews_require_rating', 'review_count_match', 'review_gt_star_count'):
+        return {key: value for key, value in findings.items() if key == rule_key}
 
     body = row.get('detailed_review_content')
     numbers = body_numbers(body)

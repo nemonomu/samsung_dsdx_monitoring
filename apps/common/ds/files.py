@@ -3,7 +3,6 @@ DS 파일 공통함수 (업로드, 정리)
 """
 
 import uuid
-import boto3
 from apps.common.db import get_ds_connection
 from apps.common.ds.id_generator import generate_ds_id
 from config.config import S3_CONFIG
@@ -34,6 +33,7 @@ def ds_upload_file(file, object_document_id, username, upload_type=1):
     s3_key = f'{s3_path}/{s3_file_name}'
 
     # S3 업로드
+    import boto3
     s3_client = boto3.client(
         's3',
         region_name=S3_CONFIG['region'],
@@ -79,6 +79,7 @@ def ds_cleanup_orphan_files(cursor, object_document_id, content, username):
         content: 에디터 HTML 내용
         username: 삭제 처리자
     """
+    import boto3
     if not object_document_id:
         return
 

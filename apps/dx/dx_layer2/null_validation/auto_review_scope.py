@@ -1,4 +1,5 @@
 """Conservative source pruning for automatic review history, never approvals."""
+from apps.common.query_profile import submit_profiled
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
@@ -46,19 +47,25 @@ def load_scope(cursor, inspection_date):
     return ReviewScope(scopes)
 
 
-def collect(scope, inspection_date, *, strict):
+def collect(scope, inspection_date, *, strict, cursor=None):
     from apps.common.db import dx_connection
     from apps.common.monitoring_cache import _has_error
     from .services import get_null_stats
 
-    def read(part):
-        with dx_connection() as (_, cursor):
-            validation, _ = get_null_stats(cursor, inspection_date, review_filter=part)
-            if strict and _has_error(validation):
-                raise RuntimeError('NULL 자동확인 이력을 완전히 조회하지 못했습니다.')
-            return validation.get('auto_null_reviews', [])
+    def scan(active_cursor, part):
+        validation, _ = get_null_stats(active_cursor, inspection_date, review_filter=part)
+        if _has_error(validation):
+            raise RuntimeError('NULL 자동확인 이력을 완전히 조회하지 못했습니다.')
+        return validation.get('auto_null_reviews', [])
 
-    futures = [_POOL.submit(read, part) for part in scope.partitions()]
+    if cursor is not None:
+        return [row for part in scope.partitions() for row in scan(cursor, part)]
+
+    def read(part):
+        with dx_connection() as (_, active_cursor):
+            return scan(active_cursor, part)
+
+    futures = [submit_profiled(_POOL, read, part) for part in scope.partitions()]
     try:
         return [row for future in futures for row in future.result()]
     except Exception:

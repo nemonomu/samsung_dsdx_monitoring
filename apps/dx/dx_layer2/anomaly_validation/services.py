@@ -6,6 +6,7 @@ cursor + params 를 받아 plain dict 를 반환한다.
 from datetime import date, datetime
 import re
 from zoneinfo import ZoneInfo
+from apps.common.dx_performance import phase2_enabled
 from apps.common.sea_collection import homedepot_source_enabled, homedepot_inspection_label
 from apps.common.sea_layer2 import (
     is_homedepot, layer2_sources,
@@ -19,7 +20,7 @@ from apps.common.retail_columns import (
 )
 from apps.common.retail_validation import get_tv_validation_condition
 from apps.common.monitoring_exclusions import DISABLED_SOURCE_TABLES
-from apps.dx.dx_layer2.common.context import get_status
+from apps.dx.dx_layer2.common.context import get_status, append_stats_safely, normalize_stats_error
 from apps.dx.dx_layer2 import seg_validation, sem_validation
 from apps.dx.dx_layer2 import seda_duplicate_validation, seib_duplicate_validation, seuk_duplicate_validation
 
@@ -195,7 +196,7 @@ def _resolve_sea_duplicate_retailer(source, retailer):
     return None
 
 
-def _fetch_sea_duplicate_rows(cursor, source_date, source, retailer_value):
+def _fetch_sea_duplicate_rows(cursor, source_date, source, retailer_value, *, keys_only=False):
     """Fetch the latest SEA appliance batch using each retailer's date/page policy."""
     if costco_layer2.homedepot_dryer.matches(source['product_key'], retailer_value) and not costco_layer2.homedepot_dryer.enabled(source_date):
         return []
@@ -213,7 +214,9 @@ def _fetch_sea_duplicate_rows(cursor, source_date, source, retailer_value):
         'sku', 'retailer_sku_name', 'final_sku_price', date_column,
         'product_url',
     ]
-    if source['product_key'] == 'tv':
+    if keys_only:
+        select_columns = ['id', 'batch_id', 'account_name', 'page_type', 'item']
+    elif source['product_key'] == 'tv':
         select_columns.remove('sku')
     if source['product_key'] == 'ldy_dryer':
         select_columns.remove('page_type')
@@ -395,12 +398,15 @@ def _append_sea_anomaly_stats(cursor, target_date, validation, category=None):
     if not resolve_monitoring_date:
         return 0
     savepoint = 'layer2_sea_duplicate_stats'
-    cursor.execute(f'SAVEPOINT {savepoint}')
     total_issues = 0
-    try:
-        for product_key, section_code in (('tv', 'tv_retail'), *SEA_DUPLICATE_SECTION_BY_PRODUCT.items()):
-            if category and category != section_code:
-                continue
+    for product_key, section_code in (('tv', 'tv_retail'), *SEA_DUPLICATE_SECTION_BY_PRODUCT.items()):
+        if category and category != section_code:
+            continue
+        retailer_rows = []
+        table_records = 0
+        table_issues = 0
+        cursor.execute(f'SAVEPOINT {savepoint}')
+        try:
             source = SEA_RETAIL_SOURCES.get(product_key)
             if not source:
                 continue
@@ -410,9 +416,6 @@ def _append_sea_anomaly_stats(cursor, target_date, validation, category=None):
             source_date = date.fromisoformat(date_mapping['source_date'])
             if product_key == 'ldy_dryer' and not costco_layer2.costco.enabled(source_date, product_key):
                 continue
-            retailer_rows = []
-            table_records = 0
-            table_issues = 0
             for retailer_value in source.get('retailers', ()):
                 if product_key == 'tv' and not is_costco(retailer_value):
                     continue
@@ -423,7 +426,8 @@ def _append_sea_anomaly_stats(cursor, target_date, validation, category=None):
                 if costco_layer2.bestbuy_dryer.matches(product_key, retailer_value) and not costco_layer2.bestbuy_dryer.enabled(source_date):
                     continue
                 rows = _fetch_sea_duplicate_rows(
-                    cursor, source_date, source, retailer_value
+                    cursor, source_date, source, retailer_value,
+                    **({'keys_only': True} if phase2_enabled() else {}),
                 )
                 duplicate_count = len(build_sea_duplicate_groups(rows, retailer_value, product_key))
                 retailer_rows.append({
@@ -443,7 +447,10 @@ def _append_sea_anomaly_stats(cursor, target_date, validation, category=None):
                     tv_table['total_records'] += table_records
                     tv_table['total_issues'] += table_issues
                     tv_table['duplicate_groups'] += table_issues
-                    tv_table['status'] = get_status(tv_table['total_issues'])
+                    if tv_table.get('status') == 'ERROR':
+                        tv_table['partial'] = True
+                    else:
+                        tv_table['status'] = get_status(tv_table['total_issues'])
                 total_issues += table_issues
                 continue
             validation['tables'].append({
@@ -460,12 +467,30 @@ def _append_sea_anomaly_stats(cursor, target_date, validation, category=None):
                 'offset_days': date_mapping['offset_days'],
             })
             total_issues += table_issues
-    except Exception as exc:
-        cursor.execute(f'ROLLBACK TO SAVEPOINT {savepoint}')
-        cursor.execute(f'RELEASE SAVEPOINT {savepoint}')
-        print(f'[WARN] layer2_sea_duplicate_stats: {exc}')
-        return 0
-    cursor.execute(f'RELEASE SAVEPOINT {savepoint}')
+        except Exception as exc:
+            cursor.execute(f'ROLLBACK TO SAVEPOINT {savepoint}')
+            print(f'[WARN] layer2_sea_duplicate_stats: {exc}')
+            validation['load_error'] = True
+            validation.setdefault('failed_sources', []).append('SEA')
+            validation.setdefault('source_errors', {})['SEA'] = normalize_stats_error(exc)
+            failed_code = section_code
+            failed_table = next((table for table in validation['tables'] if table['table'] == failed_code), None)
+            if failed_table is None:
+                failed_table = {'table': failed_code, 'table_name': f'SEA {product_key.upper()}',
+                                'total_records': 0, 'total_issues': 0,
+                                'duplicate_groups': 0, 'retailers': []}
+                validation['tables'].append(failed_table)
+            failed_table['status'] = 'ERROR'
+            failed_table['error'] = normalize_stats_error(exc)
+            if retailer_rows or failed_table.get('total_records'):
+                failed_table['partial'] = True
+            failed_table.setdefault('retailers', []).extend(retailer_rows)
+            failed_table['total_records'] += table_records
+            failed_table['total_issues'] += table_issues
+            failed_table['duplicate_groups'] = failed_table.get('duplicate_groups', 0) + table_issues
+            total_issues += table_issues
+        finally:
+            cursor.execute(f'RELEASE SAVEPOINT {savepoint}')
     return total_issues
 
 
@@ -744,19 +769,19 @@ def _append_siel_anomaly_stats(cursor, target_date, validation, category=None):
     from apps.dx.dx_layer1.siel_retail import jiomart
 
     savepoint = 'layer2_siel_duplicate_stats'
-    cursor.execute(f'SAVEPOINT {savepoint}')
     total_issues = 0
-    try:
-        for source_key, source in SIEL_SOURCE_CONFIG.items():
-            if category and category != source['section_code']:
-                continue
+    for source_key, source in SIEL_SOURCE_CONFIG.items():
+        if category and category != source['section_code']:
+            continue
+        retailer_rows = []
+        table_records = 0
+        table_issues = 0
+        cursor.execute(f'SAVEPOINT {savepoint}')
+        try:
             date_mapping = resolve_monitoring_date(
                 target_date, 'SIEL', source['source_key']
             )
             source_date = date.fromisoformat(date_mapping['source_date'])
-            retailer_rows = []
-            table_records = 0
-            table_issues = 0
             retailers = source.get('retailers', ())
             if source_date >= jiomart.START:
                 retailers = (*retailers, jiomart.RETAILER)
@@ -798,12 +823,30 @@ def _append_siel_anomaly_stats(cursor, target_date, validation, category=None):
                 'offset_days': date_mapping['offset_days'],
             })
             total_issues += table_issues
-    except Exception as exc:
-        cursor.execute(f'ROLLBACK TO SAVEPOINT {savepoint}')
-        cursor.execute(f'RELEASE SAVEPOINT {savepoint}')
-        print(f'[WARN] layer2_siel_duplicate_stats: {exc}')
-        return 0
-    cursor.execute(f'RELEASE SAVEPOINT {savepoint}')
+        except Exception as exc:
+            cursor.execute(f'ROLLBACK TO SAVEPOINT {savepoint}')
+            print(f'[WARN] layer2_siel_duplicate_stats: {exc}')
+            validation['load_error'] = True
+            validation.setdefault('failed_sources', []).append('SIEL')
+            validation.setdefault('source_errors', {})['SIEL'] = normalize_stats_error(exc)
+            failed_code = SIEL_DUPLICATE_SECTION_BY_SOURCE[source_key]
+            failed_table = next((table for table in validation['tables'] if table['table'] == failed_code), None)
+            if failed_table is None:
+                failed_table = {'table': failed_code, 'table_name': f'SIEL {source_key.upper()}',
+                                'total_records': 0, 'total_issues': 0,
+                                'duplicate_groups': 0, 'retailers': []}
+                validation['tables'].append(failed_table)
+            failed_table['status'] = 'ERROR'
+            failed_table['error'] = normalize_stats_error(exc)
+            if retailer_rows or failed_table.get('total_records'):
+                failed_table['partial'] = True
+            failed_table.setdefault('retailers', []).extend(retailer_rows)
+            failed_table['total_records'] += table_records
+            failed_table['total_issues'] += table_issues
+            failed_table['duplicate_groups'] = failed_table.get('duplicate_groups', 0) + table_issues
+            total_issues += table_issues
+        finally:
+            cursor.execute(f'RELEASE SAVEPOINT {savepoint}')
     return total_issues
 
 
@@ -1027,16 +1070,16 @@ def _append_tse_anomaly_stats(cursor, target_date, validation, category=None):
     if not TSE_SOURCE_CONFIG or not get_tse_retailer_columns:
         return 0
     savepoint = 'layer2_tse_duplicate_stats'
-    cursor.execute(f'SAVEPOINT {savepoint}')
     total_issues = 0
-    try:
-        for product_line, source in TSE_SOURCE_CONFIG.items():
-            if category and category != source['section_code']:
-                continue
+    for product_line, source in TSE_SOURCE_CONFIG.items():
+        if category and category != source['section_code']:
+            continue
+        retailer_rows = []
+        table_records = 0
+        table_issues = 0
+        cursor.execute(f'SAVEPOINT {savepoint}')
+        try:
             configs = get_tse_retailer_columns(product_line)
-            retailer_rows = []
-            table_records = 0
-            table_issues = 0
             for display_name, retailer_config in configs.items():
                 rows = _fetch_tse_duplicate_rows(
                     cursor, target_date, source,
@@ -1069,12 +1112,30 @@ def _append_tse_anomaly_stats(cursor, target_date, validation, category=None):
                     'retailers': retailer_rows,
                 })
                 total_issues += table_issues
-    except Exception as exc:
-        cursor.execute(f'ROLLBACK TO SAVEPOINT {savepoint}')
-        cursor.execute(f'RELEASE SAVEPOINT {savepoint}')
-        print(f'[WARN] layer2_tse_duplicate_stats: {exc}')
-        return 0
-    cursor.execute(f'RELEASE SAVEPOINT {savepoint}')
+        except Exception as exc:
+            cursor.execute(f'ROLLBACK TO SAVEPOINT {savepoint}')
+            print(f'[WARN] layer2_tse_duplicate_stats: {exc}')
+            validation['load_error'] = True
+            validation.setdefault('failed_sources', []).append('TSE')
+            validation.setdefault('source_errors', {})['TSE'] = normalize_stats_error(exc)
+            failed_code = source['section_code']
+            failed_table = next((table for table in validation['tables'] if table['table'] == failed_code), None)
+            if failed_table is None:
+                failed_table = {'table': failed_code, 'table_name': source['display_name'],
+                                'total_records': 0, 'total_issues': 0,
+                                'duplicate_groups': 0, 'retailers': []}
+                validation['tables'].append(failed_table)
+            failed_table['status'] = 'ERROR'
+            failed_table['error'] = normalize_stats_error(exc)
+            if retailer_rows or failed_table.get('total_records'):
+                failed_table['partial'] = True
+            failed_table.setdefault('retailers', []).extend(retailer_rows)
+            failed_table['total_records'] += table_records
+            failed_table['total_issues'] += table_issues
+            failed_table['duplicate_groups'] = failed_table.get('duplicate_groups', 0) + table_issues
+            total_issues += table_issues
+        finally:
+            cursor.execute(f'RELEASE SAVEPOINT {savepoint}')
     return total_issues
 
 
@@ -1981,157 +2042,189 @@ def get_anomaly_stats(cursor, target_date, include_youtube=False, category=None)
         'tables': []
     }
 
-    if category in (None, 'tv_retail'):
-        # TV Retail 중복 검증
-        tv_dup_keys = get_retail_duplicate_keys('tv')
-        if not tv_dup_keys:
-            tv_dup_keys = ['item', 'account_name']
-        tv_date_col = 'crawl_datetime'
+    cursor.execute('SAVEPOINT layer2_duplicate_tv')
+    try:
+        if category in (None, 'tv_retail'):
+            # TV Retail 중복 검증
+            tv_dup_keys = get_retail_duplicate_keys('tv', cursor=cursor)
+            if not tv_dup_keys:
+                tv_dup_keys = ['item', 'account_name']
+            tv_date_col = 'crawl_datetime'
 
-        cursor.execute(
-            f"SELECT COUNT(*) FROM tv_retail_com "
-            f"WHERE DATE({tv_date_col}::timestamp) = %s "
-            f"AND LOWER(TRIM(COALESCE(account_name, ''))) <> 'costco' "
-            f"AND {get_tv_validation_condition()}",
-            (target_date,),
-        )
-        tv_total_records = cursor.fetchone()[0] or 0
+            cursor.execute(
+                f"SELECT COUNT(*) FROM tv_retail_com "
+                f"WHERE DATE({tv_date_col}::timestamp) = %s "
+                f"AND LOWER(TRIM(COALESCE(account_name, ''))) <> 'costco' "
+                f"AND {get_tv_validation_condition()}",
+                (target_date,),
+            )
+            tv_total_records = cursor.fetchone()[0] or 0
 
-        retailer_list = get_retailer_list()
-        tv_dup_dict = get_duplicate_count(cursor, 'tv_retail_com', tv_date_col, tv_dup_keys, target_date, use_period=True, group_by_col='account_name')
+            retailer_list = get_retailer_list()
+            tv_dup_dict = get_duplicate_count(cursor, 'tv_retail_com', tv_date_col, tv_dup_keys, target_date, use_period=True, group_by_col='account_name')
 
-        # 정상처리 차감
-        tv_dup_normal = {}
-        try:
-            cursor.execute("""
-                SELECT retailer, COUNT(*) FROM monitoring_corrections
-                WHERE table_name = 'tv_retail_com' AND crawl_date = %s
-                  AND correction_type = 'duplicate_check' AND status = 'normal'
-                GROUP BY retailer
-            """, (str(target_date),))
-            for nr in cursor.fetchall():
-                tv_dup_normal[nr[0]] = nr[1]
-        except Exception:
-            pass
-
-        tv_dup_retailers = []
-        tv_dup_total = 0
-        for retailer_name in retailer_list:
-            if is_costco(retailer_name):
-                continue
-            dup_count = max(0, tv_dup_dict.get(retailer_name, 0) - tv_dup_normal.get(retailer_name, 0))
-            tv_dup_retailers.append({
-                'retailer': retailer_name,
-                'duplicate_groups': dup_count,
-                'status': get_status(dup_count)
-            })
-            tv_dup_total += dup_count
-
-        anomaly_validation['tables'].append({
-            'table': 'tv_retail',
-            'table_name': 'TV Retail',
-            'total_records': tv_total_records,
-            'total_issues': tv_dup_total,
-            'duplicate_groups': tv_dup_total,
-            'duplicate_keys': tv_dup_keys,
-            'status': get_status(tv_dup_total),
-            'retailers': tv_dup_retailers
-        })
-        total_anomaly_issues += tv_dup_total
-
-        # HHP Retail 중복 검증
-        hhp_dup_keys = get_retail_duplicate_keys('hhp')
-        if not hhp_dup_keys:
-            hhp_dup_keys = ['item', 'account_name']
-        hhp_date_col = 'crawl_strdatetime'
-
-        hhp_total_records = 0
-
-        hhp_dup_dict = {}
-
-        hhp_dup_normal = {}
-        try:
-            if False:
+            # 정상처리 차감
+            tv_dup_normal = {}
+            try:
                 cursor.execute("""
-                SELECT retailer, COUNT(*) FROM monitoring_corrections
-                WHERE table_name = 'hhp_retail_com' AND crawl_date = %s
-                  AND correction_type = 'duplicate_check' AND status = 'normal'
-                GROUP BY retailer
+                    SELECT retailer, COUNT(*) FROM monitoring_corrections
+                    WHERE table_name = 'tv_retail_com' AND crawl_date = %s
+                      AND correction_type = 'duplicate_check' AND status = 'normal'
+                    GROUP BY retailer
                 """, (str(target_date),))
                 for nr in cursor.fetchall():
-                    hhp_dup_normal[nr[0]] = nr[1]
-        except Exception:
-            pass
+                    tv_dup_normal[nr[0]] = nr[1]
+            except Exception:
+                raise
 
-        hhp_dup_retailers = []
-        hhp_dup_total = 0
-        for retailer_name in retailer_list:
-            dup_count = max(0, hhp_dup_dict.get(retailer_name, 0) - hhp_dup_normal.get(retailer_name, 0))
-            hhp_dup_retailers.append({
-                'retailer': retailer_name,
-                'duplicate_groups': dup_count,
-                'status': get_status(dup_count)
-            })
-            hhp_dup_total += dup_count
+            tv_dup_retailers = []
+            tv_dup_total = 0
+            for retailer_name in retailer_list:
+                if is_costco(retailer_name):
+                    continue
+                dup_count = max(0, tv_dup_dict.get(retailer_name, 0) - tv_dup_normal.get(retailer_name, 0))
+                tv_dup_retailers.append({
+                    'retailer': retailer_name,
+                    'duplicate_groups': dup_count,
+                    'status': get_status(dup_count)
+                })
+                tv_dup_total += dup_count
 
-        anomaly_validation['tables'].append({
-            'table': 'hhp_retail',
-            'table_name': 'HHP Retail',
-            'total_records': hhp_total_records,
-            'total_issues': hhp_dup_total,
-            'duplicate_groups': hhp_dup_total,
-            'duplicate_keys': hhp_dup_keys,
-            'status': get_status(hhp_dup_total),
-            'retailers': hhp_dup_retailers
-        })
-        total_anomaly_issues += hhp_dup_total
-        anomaly_validation['tables'] = [t for t in anomaly_validation['tables'] if t.get('table') != 'hhp_retail']
-        total_anomaly_issues -= hhp_dup_total
-
-    if category in (None, 'market'):
-        # Market 중복
-        # 중단된 Market 원본은 통계에서도 조회하지 않는다.
-        market_sources = (
-            ('market_trend', 'Trend', 'crawl_at_local_time', ['keyword']),
-            (
-                'market_comp_product', 'Product', 'created_at',
-                ['batch_id', 'samsung_series_name', 'comp_brand', 'comp_series_name'],
-            ),
-            (
-                'market_comp_event', 'Event', 'created_at',
-                ['batch_id', 'comp_brand', 'comp_sku_name'],
-            ),
-        )
-        market_retailers = []
-        market_total_records = 0
-        market_total_dup = 0
-        for table_name, display_name, date_col, duplicate_keys in market_sources:
-            source_stats = _get_market_duplicate_stats(
-                cursor, target_date, table_name, date_col, duplicate_keys
-            )
-            if source_stats is None:
-                continue
-            market_total_records += source_stats['total_records']
-            market_total_dup += source_stats['duplicate_groups']
-            market_retailers.append({
-                'retailer': display_name,
-                'total': source_stats['total_records'],
-                'duplicate_groups': source_stats['duplicate_groups'],
-                'duplicate_keys': source_stats['duplicate_keys'],
-                'status': get_status(source_stats['duplicate_groups'])
-            })
-
-        if market_retailers:
             anomaly_validation['tables'].append({
-                'table': 'market',
-                'table_name': 'Market',
-                'total_records': market_total_records,
-                'total_issues': market_total_dup,
-                'duplicate_groups': market_total_dup,
-                'status': get_status(market_total_dup),
-                'retailers': market_retailers
+                'table': 'tv_retail',
+                'table_name': 'TV Retail',
+                'total_records': tv_total_records,
+                'total_issues': tv_dup_total,
+                'duplicate_groups': tv_dup_total,
+                'duplicate_keys': tv_dup_keys,
+                'status': get_status(tv_dup_total),
+                'retailers': tv_dup_retailers
             })
-            total_anomaly_issues += market_total_dup
+            total_anomaly_issues += tv_dup_total
+
+            # HHP Retail 중복 검증
+            hhp_dup_keys = get_retail_duplicate_keys('hhp')
+            if not hhp_dup_keys:
+                hhp_dup_keys = ['item', 'account_name']
+            hhp_date_col = 'crawl_strdatetime'
+
+            hhp_total_records = 0
+
+            hhp_dup_dict = {}
+
+            hhp_dup_normal = {}
+            try:
+                if False:
+                    cursor.execute("""
+                    SELECT retailer, COUNT(*) FROM monitoring_corrections
+                    WHERE table_name = 'hhp_retail_com' AND crawl_date = %s
+                      AND correction_type = 'duplicate_check' AND status = 'normal'
+                    GROUP BY retailer
+                    """, (str(target_date),))
+                    for nr in cursor.fetchall():
+                        hhp_dup_normal[nr[0]] = nr[1]
+            except Exception:
+                pass
+
+            hhp_dup_retailers = []
+            hhp_dup_total = 0
+            for retailer_name in retailer_list:
+                dup_count = max(0, hhp_dup_dict.get(retailer_name, 0) - hhp_dup_normal.get(retailer_name, 0))
+                hhp_dup_retailers.append({
+                    'retailer': retailer_name,
+                    'duplicate_groups': dup_count,
+                    'status': get_status(dup_count)
+                })
+                hhp_dup_total += dup_count
+
+            anomaly_validation['tables'].append({
+                'table': 'hhp_retail',
+                'table_name': 'HHP Retail',
+                'total_records': hhp_total_records,
+                'total_issues': hhp_dup_total,
+                'duplicate_groups': hhp_dup_total,
+                'duplicate_keys': hhp_dup_keys,
+                'status': get_status(hhp_dup_total),
+                'retailers': hhp_dup_retailers
+            })
+            total_anomaly_issues += hhp_dup_total
+            anomaly_validation['tables'] = [t for t in anomaly_validation['tables'] if t.get('table') != 'hhp_retail']
+            total_anomaly_issues -= hhp_dup_total
+
+    except Exception as exc:
+        cursor.execute('ROLLBACK TO SAVEPOINT layer2_duplicate_tv')
+        print(f'[WARN] layer2_duplicate_tv: {exc}')
+        anomaly_validation['load_error'] = True
+        anomaly_validation.setdefault('failed_sources', []).append('TV')
+        anomaly_validation.setdefault('source_errors', {})['TV'] = normalize_stats_error(exc)
+        table = next((t for t in anomaly_validation['tables'] if t['table'] == 'tv_retail'), None)
+        if table is None:
+            anomaly_validation['tables'].append({'table': 'tv_retail', 'table_name': 'TV Retail',
+                'total_records': 0, 'total_issues': 0, 'status': 'ERROR', 'error': normalize_stats_error(exc), 'retailers': []})
+        else:
+            table['status'] = 'ERROR'
+            table['error'] = normalize_stats_error(exc)
+            table['partial'] = True
+    finally:
+        cursor.execute('RELEASE SAVEPOINT layer2_duplicate_tv')
+
+    cursor.execute('SAVEPOINT layer2_duplicate_market')
+    try:
+        if category in (None, 'market'):
+            # Market 중복
+            # 중단된 Market 원본은 통계에서도 조회하지 않는다.
+            market_sources = (
+                ('market_trend', 'Trend', 'crawl_at_local_time', ['keyword']),
+                (
+                    'market_comp_product', 'Product', 'created_at',
+                    ['batch_id', 'samsung_series_name', 'comp_brand', 'comp_series_name'],
+                ),
+                (
+                    'market_comp_event', 'Event', 'created_at',
+                    ['batch_id', 'comp_brand', 'comp_sku_name'],
+                ),
+            )
+            market_retailers = []
+            market_total_records = 0
+            market_total_dup = 0
+            for table_name, display_name, date_col, duplicate_keys in market_sources:
+                source_stats = _get_market_duplicate_stats(
+                    cursor, target_date, table_name, date_col, duplicate_keys
+                )
+                if source_stats is None:
+                    continue
+                market_total_records += source_stats['total_records']
+                market_total_dup += source_stats['duplicate_groups']
+                market_retailers.append({
+                    'retailer': display_name,
+                    'total': source_stats['total_records'],
+                    'duplicate_groups': source_stats['duplicate_groups'],
+                    'duplicate_keys': source_stats['duplicate_keys'],
+                    'status': get_status(source_stats['duplicate_groups'])
+                })
+
+            if market_retailers:
+                anomaly_validation['tables'].append({
+                    'table': 'market',
+                    'table_name': 'Market',
+                    'total_records': market_total_records,
+                    'total_issues': market_total_dup,
+                    'duplicate_groups': market_total_dup,
+                    'status': get_status(market_total_dup),
+                    'retailers': market_retailers
+                })
+                total_anomaly_issues += market_total_dup
+
+    except Exception as exc:
+        cursor.execute('ROLLBACK TO SAVEPOINT layer2_duplicate_market')
+        print(f'[WARN] layer2_duplicate_market: {exc}')
+        anomaly_validation['load_error'] = True
+        anomaly_validation.setdefault('failed_sources', []).append('Market')
+        anomaly_validation.setdefault('source_errors', {})['Market'] = normalize_stats_error(exc)
+        anomaly_validation['tables'].append({'table': 'market', 'table_name': 'Market',
+            'total_records': 0, 'total_issues': 0, 'status': 'ERROR', 'error': normalize_stats_error(exc), 'retailers': []})
+    finally:
+        cursor.execute('RELEASE SAVEPOINT layer2_duplicate_market')
 
     total_anomaly_issues += _append_sea_anomaly_stats(
         cursor, target_date, anomaly_validation,
@@ -2147,27 +2240,28 @@ def get_anomaly_stats(cursor, target_date, include_youtube=False, category=None)
         cursor, target_date, anomaly_validation,
         **({"category": category} if category else {})
     )
-    total_anomaly_issues += seg_validation.append_duplicate_stats(
-        cursor, target_date, anomaly_validation,
+    total_anomaly_issues += append_stats_safely(
+        cursor, target_date, anomaly_validation, 'SEG', seg_validation.append_duplicate_stats,
         **({"category": category} if category else {})
     )
-    total_anomaly_issues += sem_validation.append_duplicate_stats(
-        cursor, target_date, anomaly_validation,
-        **({"category": category} if category else {})
-    )
-
-    total_anomaly_issues += seda_duplicate_validation.append_duplicate_stats(
-        cursor, target_date, anomaly_validation,
+    total_anomaly_issues += append_stats_safely(
+        cursor, target_date, anomaly_validation, 'SEM', sem_validation.append_duplicate_stats,
         **({"category": category} if category else {})
     )
 
-    total_anomaly_issues += seuk_duplicate_validation.append_duplicate_stats(
-        cursor, target_date, anomaly_validation, category=category,
+    total_anomaly_issues += append_stats_safely(
+        cursor, target_date, anomaly_validation, 'SEDA', seda_duplicate_validation.append_duplicate_stats,
+        **({"category": category} if category else {})
     )
-    total_anomaly_issues += seib_duplicate_validation.append_duplicate_stats(
-        cursor, target_date, anomaly_validation, category=category,
+
+    total_anomaly_issues += append_stats_safely(
+        cursor, target_date, anomaly_validation, 'SEUK', seuk_duplicate_validation.append_duplicate_stats, category=category,
+    )
+    total_anomaly_issues += append_stats_safely(
+        cursor, target_date, anomaly_validation, 'SEIB', seib_duplicate_validation.append_duplicate_stats, category=category,
     )
     anomaly_validation['total_issues'] = total_anomaly_issues
-    anomaly_validation['status'] = get_status(total_anomaly_issues)
+    anomaly_validation['status'] = ('ERROR' if anomaly_validation.get('load_error')
+                                    else get_status(total_anomaly_issues))
 
     return anomaly_validation, total_anomaly_issues

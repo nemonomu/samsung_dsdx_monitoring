@@ -58,7 +58,7 @@ class Layer1DashboardIsolationTests(unittest.TestCase):
             ),
             'apps.common.dx_schedules': module_stub(
                 'apps.common.dx_schedules',
-                load_collection_schedules=lambda: [],
+                load_collection_schedules=lambda **_: [],
                 is_target_date=lambda *_: False,
             ),
             'apps.common.monitoring_exclusions': module_stub(
@@ -145,6 +145,21 @@ class Layer1DashboardIsolationTests(unittest.TestCase):
         self.assertEqual(serial, grouped)
         self.assertEqual([call[1]['comp_batch_id'] for call in
                           services['market_competitor_event'].calls], ['batch-7', 'batch-7'])
+
+    @override_settings(MONITORING_CACHE_ENABLED=False)
+    def test_dashboard_reports_unavailable_schedule_as_an_error(self):
+        factory = RequestFactory()
+        with patch.object(self.service, 'load_collection_schedules',
+                          side_effect=dashboard_api.CollectionScheduleUnavailable) as schedules, \
+                patch.object(dashboard_api, 'get_dashboard_stats', self.service.get_dashboard_stats):
+            for scope in ('daily', 'periodic'):
+                request = factory.get('/layer1/api/stats/', {
+                    'dashboard': '1', 'dashboard_scope': scope, 'date': '2026-11-26',
+                })
+                result = dashboard_api.layer_stats(request)
+                self.assertEqual(result.status_code, 503)
+                self.assertIn('error', json.loads(result.content))
+            schedules.assert_called_with(required=True)
 
     @override_settings(MONITORING_CACHE_ENABLED=False)
     def test_dashboard_scopes_read_only_their_schedule_group(self):
@@ -653,7 +668,7 @@ class Layer1DashboardIsolationTests(unittest.TestCase):
         self.assertEqual(timedelta(hours=9), expected_now.utcoffset())
 
     def test_stopped_market_services_are_not_activated(self):
-        self.service.load_collection_schedules = lambda: [
+        self.service.load_collection_schedules = lambda **_: [
             {'check_type': 'retail', 'schedule_type': 'daily'},
             {'check_type': 'market_trend', 'schedule_type': 'daily'},
             {'check_type': 'market_demand', 'schedule_type': 'weekly'},
@@ -675,7 +690,7 @@ class Layer1DashboardIsolationTests(unittest.TestCase):
         self.assertEqual({'retail', 'event_master'}, target_types)
 
     def test_seda_daily_schedule_activates_layer1_service(self):
-        self.service.load_collection_schedules = lambda: [
+        self.service.load_collection_schedules = lambda **_: [
             {'check_type': 'seda_retail', 'schedule_type': 'daily'},
         ]
         self.service.check_target_date = lambda *_: True

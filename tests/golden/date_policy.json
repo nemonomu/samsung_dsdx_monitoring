@@ -1,0 +1,17 @@
+{
+  "provenance": "synthetic contract cases, not captured dashboard results",
+  "mappings": [
+    {"inspection_date": "2026-09-11", "source_date": "2026-09-10", "offset_days": -1, "country": "SEA", "source_key": "sea_tv"},
+    {"inspection_date": "2026-09-12", "source_date": "2026-09-11", "offset_days": -1, "country": "SEA", "source_key": "sea_tv"},
+    {"inspection_date": "2026-09-11", "source_date": "2026-09-11", "offset_days": 0, "country": "TSE", "source_key": "tse_tv"},
+    {"inspection_date": "2026-09-12", "source_date": "2026-09-12", "offset_days": 0, "country": "TSE", "source_key": "tse_tv"},
+    {"inspection_date": "2026-11-26", "source_date": "2026-11-26", "offset_days": 0, "country": "SEM", "source_key": "sem_tv"},
+    {"inspection_date": "2026-11-27", "source_date": "2026-11-27", "offset_days": 0, "country": "SEM", "source_key": "sem_tv"},
+    {"inspection_date": "2026-01-01", "source_date": "2025-12-31", "offset_days": -1, "country": "SEDA", "source_key": "seda_ref"},
+    {"inspection_date": "2024-03-01", "source_date": "2024-02-29", "offset_days": -1, "country": "SEA", "source_key": "sea_ldy_dryer"}
+  ],
+  "source_values": [
+    {"input": "2026-10-14T21:37:34-04:00", "expected": "2026-10-14"},
+    {"input": " 2026-01-01T00:00:00+09:00 ", "expected": "2026-01-01"}
+  ]
+}

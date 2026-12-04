@@ -25,16 +25,44 @@ DX_SHARE_TOKEN_TABLE = dx_table('monitoring_share_tokens')
 DS_SHARE_TOKEN_TABLE = ds_table('ssd_crawl_db.ds_monitoring_share_tokens')
 
 
-def get_dx_connection(*, connect_timeout=None):
+def get_dx_connection(*, connect_timeout=None, timeout=None):
     """DX PostgreSQL 연결"""
-    return psycopg2.connect(
-        host=DB_CONFIG['host'],
-        port=DB_CONFIG['port'],
-        user=DB_CONFIG['user'],
-        password=DB_CONFIG['password'],
-        database='postgres',
+    from apps.common.query_profile import cursor_factory
+    from apps.common.db_timeout import cap_statement_timeout, current_timeout
+    seconds = current_timeout(timeout)
+    factory = cursor_factory()
+    kwargs = {
+        'host': DB_CONFIG['host'],
+        'port': DB_CONFIG['port'],
+        'user': DB_CONFIG['user'],
+        'password': DB_CONFIG['password'],
+        'database': 'postgres',
+    }
+    size = getattr(settings, 'DX_DB_POOL_SIZE', 0)
+    if size < 0:
+        raise ValueError('DX_DB_POOL_SIZE must not be negative')
+    if size:
+        from apps.common.db_pool import connect
+        return connect(size, connect_timeout=connect_timeout, cursor_factory=factory,
+                       statement_timeout=seconds, **kwargs)
+    conn = psycopg2.connect(
+        **kwargs,
+        **({'cursor_factory': factory} if factory else {}),
         **({'connect_timeout': connect_timeout} if connect_timeout is not None else {}),
     )
+    if seconds is not None:
+        try:
+            # Commit the session setting independently so a later query rollback retains it.
+            autocommit = conn.autocommit
+            conn.autocommit = True
+            with conn.cursor() as cursor:
+                cap_statement_timeout(cursor, seconds, local=False)
+            conn.autocommit = autocommit
+        except BaseException:
+            conn.close()
+            raise
+    return conn
+
 
 
 def get_ds_connection():
@@ -51,9 +79,14 @@ def get_ds_connection():
 
 
 @contextmanager
-def dx_connection(*, connect_timeout=None):
+def dx_connection(*, connect_timeout=None, timeout=None):
     """DX PostgreSQL 커넥션 컨텍스트 매니저 (에러 시 rollback, 자동 close)"""
-    conn = get_dx_connection(connect_timeout=connect_timeout) if connect_timeout is not None else get_dx_connection()
+    options = {}
+    if connect_timeout is not None:
+        options['connect_timeout'] = connect_timeout
+    if timeout is not None:
+        options['timeout'] = timeout
+    conn = get_dx_connection(**options)
     cursor = conn.cursor()
     try:
         yield conn, cursor
@@ -84,12 +117,23 @@ def ds_connection(existing=None):
             conn.close()
 
 
-def execute_dx_query(query, params=None, *, cursor=None):
+def execute_dx_query(query, params=None, *, cursor=None, protect_transaction=False):
     """DX DB 쿼리 실행 후 결과 반환"""
     if cursor is not None:
-        cursor.execute(query, params or ())
-        columns = [desc[0] for desc in cursor.description] if cursor.description else []
-        return [dict(zip(columns, row)) for row in cursor.fetchall()]
+        if protect_transaction:
+            cursor.execute('SAVEPOINT dx_config_read')
+        try:
+            cursor.execute(query, params or ())
+            columns = [desc[0] for desc in cursor.description] if cursor.description else []
+            result = [dict(zip(columns, row)) for row in cursor.fetchall()]
+        except BaseException:
+            if protect_transaction:
+                cursor.execute('ROLLBACK TO SAVEPOINT dx_config_read')
+            raise
+        finally:
+            if protect_transaction:
+                cursor.execute('RELEASE SAVEPOINT dx_config_read')
+        return result
     conn = get_dx_connection()
     cursor = conn.cursor()
     try:

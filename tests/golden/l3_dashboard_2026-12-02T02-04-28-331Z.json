@@ -1,0 +1,78 @@
+{
+  "provenance": {
+    "kind": "live_dom_observation",
+    "page": "/dx/layer3/",
+    "deployed_commit": "3956eafbf3852925392cc1e5b48bba5cdca524f7",
+    "commit_evidence": "docs/db_inventory.md and coordinator 0-4 start/end check; no per-request server verification",
+    "cache_state": "unknown",
+    "inputs": "live mutable production data"
+  },
+  "results": {
+    "2026-10-24": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-24",
+        "summary": [
+          "16,936",
+          "16,935",
+          "1",
+          "99.99%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n90\n누락 케이스\n13\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n14,992\n검사\n0\n이상치\n286\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,944\n검사\n1\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "12건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "36건"
+          },
+          {
+            "name": "Walmart",
+            "value": "42건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-30": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-30",
+        "summary": [
+          "1,902",
+          "1,902",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n102\n누락 케이스\n13\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n0\n검사\n0\n이상치\nCRITICAL\n📊\n카테고리별 특성\n▶\n1,902\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "13건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "15건"
+          },
+          {
+            "name": "Walmart",
+            "value": "74건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": true
+      }
+    }
+  }
+}

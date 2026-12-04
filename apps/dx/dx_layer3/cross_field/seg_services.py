@@ -1,3 +1,4 @@
+from apps.common.dx_performance import phase2_enabled
 """SEG TV/REF/LDY cross-field validation.
 
 Rule metadata is enabled through ``monitoring_validation_rules``.  Stored SQL
@@ -237,7 +238,7 @@ def parse_seg_money(value, *, allow_dash=False):
         return None
 
 
-def evaluate_seg_row(row, product_line=None):
+def evaluate_seg_row(row, product_line=None, rule_key=None):
     """Return canonical SEG rule keys failed by one source row."""
     errors = set()
     retailer = display_seg_retailer(row.get('account_name'))
@@ -279,6 +280,9 @@ def evaluate_seg_row(row, product_line=None):
             errors.add('rank_page_type')
         if page_type == 'bsr' and not _has_value(row.get('bsr_rank')):
             errors.add('rank_page_type')
+
+    if rule_key in ('rating_count_presence', 'rating_range', 'review_count_match', 'no_review_rating_count', 'rank_page_type'):
+        return errors & {rule_key}
 
     final_present = _has_value(row.get('final_sku_price'))
     original_present = _has_value(row.get('original_sku_price'))
@@ -810,8 +814,9 @@ def build_seg_crossfield_result(
         for correction in corrections
     }
 
+    selected_key = rules[0]['rule_key'] if phase2_enabled() and rule_id is not None and rules else None
     evaluations = {
-        str(row.get('id')): evaluate_seg_row(row, key)
+        str(row.get('id')): evaluate_seg_row(row, key, selected_key)
         for row in rows
     }
     retailer_rows = {}
@@ -1203,14 +1208,6 @@ def _detail_row_item_key(row):
     if not retailer or not item:
         return None
     return retailer, item
-
-
-def _detail_row_sort_key(row, date_column):
-    retailer = str(row.get('account_name') or '').strip().casefold()
-    item = str(row.get('item') or '').strip().casefold()
-    source_date = _detail_row_source_date(row, date_column)
-    row_id = str(row.get('id') or '')
-    return retailer, item, source_date, row_id.zfill(20)
 
 
 def get_seg_cross_field_rule_detail(

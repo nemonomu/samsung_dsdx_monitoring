@@ -1,0 +1,13 @@
+{
+  "provenance": "synthetic inputs only; no expected monitoring outputs captured",
+  "whitespace_values": [" ", "　"],
+  "rows": [
+    {"id": 1, "account_name": null, "item": "AbC"},
+    {"id": 2, "account_name": "Example", "item": "abc"}
+  ],
+  "corrections": [
+    {"record_id": 1, "column_name": "example", "revision": 1},
+    {"record_id": 1, "column_name": "example", "revision": 2}
+  ],
+  "labels": ["PENDING", "미수집"]
+}

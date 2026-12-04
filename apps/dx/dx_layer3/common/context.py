@@ -1,3 +1,4 @@
+from apps.common.db_timeout import is_read_timeout
 """
 Layer 3 공통 컨텍스트 빌더 — 사이드바, 레이아웃 등
 """
@@ -32,11 +33,20 @@ SECTION_TITLES = {
 }
 
 
-def _get_sidebar_items():
+def _load_sidebar_rules(loader, failures):
+    try:
+        return loader(strict=True)
+    except Exception:
+        failures.append(True)
+        return []
+
+
+def _get_sidebar_items(failures=None):
     """사이드바 하위항목 — 규칙 정의에서 이름 목록 추출 (데이터 조회 없음)"""
     sidebar = {}
+    failures = failures if failures is not None else []
 
-    ts_rules = load_timeseries_rules()
+    ts_rules = _load_sidebar_rules(load_timeseries_rules, failures)
     sidebar['time_series'] = []
     seen_ts = set()
     for r in ts_rules:
@@ -45,7 +55,7 @@ def _get_sidebar_items():
             seen_ts.add(name)
             sidebar['time_series'].append({'name': name, 'detail_code': r['detail_code']})
 
-    crossfield_rules = load_crossfield_rules()
+    crossfield_rules = _load_sidebar_rules(load_crossfield_rules, failures)
     sea_sections = {
         'tv_retail': {
             'name': 'SEA Retail', 'label': 'TV', 'detail_code': 'tv',
@@ -247,7 +257,7 @@ def _get_sidebar_items():
     sidebar['cross_field'] = crossfield_items
 
     sidebar['category_spec'] = list(dict.fromkeys(
-        r['section_name'] for r in load_category_rules() if r.get('section_name')
+        r['section_name'] for r in _load_sidebar_rules(load_category_rules, failures) if r.get('section_name')
     ))
 
     sidebar['field_missing'] = [{
@@ -265,8 +275,9 @@ def _get_sidebar_items():
     return sidebar
 
 
-def _build_sidebar_groups(section, focus='', detail_code=''):
-    sidebar = _get_sidebar_items()
+def _build_sidebar_groups(section, focus='', detail_code='', sidebar=None):
+    if sidebar is None:
+        sidebar = _get_sidebar_items()
 
     crossfield_items = []
     for item in sidebar['cross_field']:
@@ -351,13 +362,18 @@ def _build_sidebar_groups(section, focus='', detail_code=''):
 def build_context(section, request):
     focus = request.GET.get('focus', '')
     detail_code = request.GET.get('detail_code', '')
+    failures = []
+    sidebar = _get_sidebar_items(failures)
+    from apps.common.dx_performance import phase2_enabled
     return {
+        'phase2_enabled': phase2_enabled(),
         'layer': LAYER_CONTEXT,
         'section': section,
         'section_title': SECTION_TITLES.get(section, ''),
         'target_date': request.GET.get('date', ''),
-        'sidebar_items': _get_sidebar_items(),
+        'sidebar_items': sidebar,
+        'sidebar_unavailable': bool(failures),
         'sidebar_title': 'Layer 3 검증',
         'sidebar_base_url': '/dx/layer3/',
-        'sidebar_groups': _build_sidebar_groups(section, focus, detail_code),
+        'sidebar_groups': _build_sidebar_groups(section, focus, detail_code, sidebar),
     }

@@ -4,16 +4,29 @@ DB에서 수집 시간대 설정을 읽어옴
 US(NY) 시간 → KST 자동 변환 (서머타임 고려)
 """
 
+import logging
 from datetime import datetime, timedelta
-import pytz
-from apps.common.db import execute_dx_query, dx_table
+from threading import Lock
+from time import monotonic
 
-# 타임존 설정
-NY_TZ = pytz.timezone('America/New_York')
-KST_TZ = pytz.timezone('Asia/Seoul')
+import pytz
+
+from apps.common.db import execute_dx_query, dx_table
+from apps.common.monitoring_cache import invalidate_monitoring_cache, monitoring_cached_value
+
+logger = logging.getLogger(__name__)
 
 # 캐시된 데이터
 _schedules_cache = None
+_schedules_reload_at = 0.0
+_schedules_force_refresh = False
+_schedules_lock = Lock()
+_SCHEDULE_RETRY_SECONDS = 5
+_SCHEDULE_CACHE_SECONDS = 5
+
+
+class CollectionScheduleUnavailable(RuntimeError):
+    """An active schedule could not be loaded and no previous result exists."""
 
 
 def us_to_kst(us_hour, reference_date=None):
@@ -39,10 +52,10 @@ def us_to_kst(us_hour, reference_date=None):
         reference_date = reference_date + timedelta(days=1)
 
     # NY 시간으로 datetime 생성
-    ny_dt = NY_TZ.localize(datetime(reference_date.year, reference_date.month, reference_date.day, us_hour, 0, 0))
+    ny_dt = pytz.timezone('America/New_York').localize(datetime(reference_date.year, reference_date.month, reference_date.day, us_hour, 0, 0))
 
     # KST로 변환
-    kst_dt = ny_dt.astimezone(KST_TZ)
+    kst_dt = ny_dt.astimezone(pytz.timezone('Asia/Seoul'))
 
     # 서머타임 여부 확인 (NY 기준)
     is_dst = bool(ny_dt.dst())
@@ -96,56 +109,73 @@ def get_kst_time_info(us_hour, reference_date=None):
     }
 
 
-def load_collection_schedules():
+def load_collection_schedules(*, refresh=False, required=False):
     """
     DB에서 수집 스케줄 목록을 로드
+
+    refresh는 관리자 변경 직후 재시도 대기 시간을 건너뛴다.
+    required는 이전 결과가 없는 조회 실패를 호출자에게 알린다.
 
     Returns:
         list of dict: 스케줄 정보 리스트
     """
-    global _schedules_cache
+    global _schedules_cache, _schedules_reload_at, _schedules_force_refresh
 
-    if _schedules_cache is not None:
-        return _schedules_cache
+    with _schedules_lock:
+        _schedules_force_refresh |= refresh
+        if refresh or (_schedules_reload_at is not None and monotonic() >= _schedules_reload_at):
+            try:
+                started = monotonic()
+                _schedules_cache = monitoring_cached_value(
+                    'active-collection-schedules', [], _read_collection_schedules,
+                    # Aggregate loaders also read schedules while holding a cache lock.
+                    refresh=_schedules_force_refresh, lock_namespace='schedule',
+                )
+            except Exception:
+                _schedules_reload_at = monotonic() + _SCHEDULE_RETRY_SECONDS
+                logger.warning('Failed to load active collection schedules', exc_info=True)
+            else:
+                _schedules_force_refresh = False
+                _schedules_reload_at = started + _SCHEDULE_CACHE_SECONDS
+        if _schedules_cache is not None:
+            return _schedules_cache
+        if required:
+            raise CollectionScheduleUnavailable('Active collection schedules unavailable')
+        return []
 
-    try:
-        table = dx_table('monitoring_collection_schedule')
-        query = f"""
-            SELECT check_group, check_type, check_name, category,
-                   schedule_type, schedule_value, us_start_hour,
-                   retailer, expected_count, country,
-                   collection_duration_min, view_table_name,
-                   sort_order, description
-            FROM {table}
-            WHERE is_active = TRUE AND is_del = 0
-            ORDER BY sort_order, id
-        """
-        rows = execute_dx_query(query)
 
-        schedules = []
-        for row in rows:
-            schedules.append({
-                'check_group': row['check_group'],
-                'check_type': row['check_type'],
-                'check_name': row['check_name'],
-                'category': row['category'],
-                'schedule_type': row['schedule_type'],
-                'schedule_value': row['schedule_value'],
-                'us_start_hour': int(row['us_start_hour']) if row['us_start_hour'] is not None else None,
-                'retailer': row['retailer'],
-                'expected_count': row['expected_count'],
-                'country': row['country'],
-                'collection_duration_min': int(row['collection_duration_min']),
-                'view_table_name': row['view_table_name'],
-                'sort_order': row['sort_order'],
-                'description': row['description']
-            })
-        _schedules_cache = schedules
-    except Exception as e:
-        print(f"Error loading collection schedules from DB: {e}")
-        _schedules_cache = []
-
-    return _schedules_cache
+def _read_collection_schedules():
+    table = dx_table('monitoring_collection_schedule')
+    query = f"""
+        SELECT check_group, check_type, check_name, category,
+               schedule_type, schedule_value, us_start_hour,
+               retailer, expected_count, country,
+               collection_duration_min, view_table_name,
+               sort_order, description
+        FROM {table}
+        WHERE is_active = TRUE AND is_del = 0
+        ORDER BY sort_order, id
+    """
+    rows = execute_dx_query(query)
+    return [
+        {
+            'check_group': row['check_group'],
+            'check_type': row['check_type'],
+            'check_name': row['check_name'],
+            'category': row['category'],
+            'schedule_type': row['schedule_type'],
+            'schedule_value': row['schedule_value'],
+            'us_start_hour': int(row['us_start_hour']) if row['us_start_hour'] is not None else None,
+            'retailer': row['retailer'],
+            'expected_count': row['expected_count'],
+            'country': row['country'],
+            'collection_duration_min': int(row['collection_duration_min']),
+            'view_table_name': row['view_table_name'],
+            'sort_order': row['sort_order'],
+            'description': row['description']
+        }
+        for row in rows
+    ]
 
 
 def get_schedules_by_type(check_type, category=None):
@@ -375,10 +405,9 @@ def is_target_date(schedule, target_date):
 
 
 def reload_schedules():
-    """캐시 초기화 후 다시 로드 (DB 데이터 변경 시 사용)"""
-    global _schedules_cache
-    _schedules_cache = None
-    return load_collection_schedules()
+    """DB 변경 후 성공한 조회 결과로 캐시를 갱신한다."""
+    invalidate_monitoring_cache()
+    return load_collection_schedules(refresh=True)
 
 
 # 편의 함수들

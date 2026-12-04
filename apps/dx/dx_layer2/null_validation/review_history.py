@@ -10,6 +10,7 @@ from math import ceil
 from threading import Lock
 from time import monotonic
 
+from apps.common.subsidiaries import COUNTRY_CODES
 from apps.common.null_review_evidence import ADJACENT_REVIEW_COUNTRIES, KOREA, POLICY_START
 from apps.common.sea_retail import SEA_RETAIL_SOURCES
 from apps.common.costco_layer2 import dryer_source
@@ -23,7 +24,8 @@ from apps.common.tse_retail import TSE_SOURCE_CONFIG
 
 
 PAGE_SIZE = 50
-COUNTRIES = ('SEA', 'SEG', 'SIEL', 'SEDA', 'SEM', 'TSE', 'SEIB', 'SEUK')
+# Keep the history source order used by _sources().
+COUNTRIES = (COUNTRY_CODES[0], *reversed(COUNTRY_CODES[1:4]), *COUNTRY_CODES[4:])
 PRODUCTS = ('TV', 'REF', 'LDY', 'LDY_DRYER')
 _HISTORY_CACHE = OrderedDict()
 _CACHE_LOCK = Lock()

@@ -3,34 +3,13 @@ DS Layer 2 Stats Repository: 통계 전용 DB 접근(쿼리) 로직 격리
 """
 from datetime import timedelta
 from apps.common.db import ds_connection
-from apps.common.targets import format_time
+from apps.ds.ds_layer1.batch.batch_services import get_batches_for_date
 from apps.common.response import log_error
 
 
 def fetch_batches_for_date(target_date):
-    """특정 날짜의 배치 목록을 리테일러별로 그룹화하여 반환"""
-    batches_by_retailer = {}
-    try:
-        with ds_connection() as (conn, cursor):
-            query = """
-                SELECT id, retailer, start_time, memo
-                FROM ssd_crawl_db.ds_collection_batch_log
-                WHERE date = %s
-                ORDER BY retailer, start_time
-            """
-            cursor.execute(query, (target_date,))
-            for row in cursor.fetchall():
-                retailer = row[1]
-                if retailer not in batches_by_retailer:
-                    batches_by_retailer[retailer] = []
-                batches_by_retailer[retailer].append({
-                    'id': row[0],
-                    'start_time': format_time(row[2]) if row[2] else '00:00',
-                    'memo': row[3]
-                })
-    except Exception as e:
-        log_error(e)
-    return batches_by_retailer
+    return get_batches_for_date(target_date, on_error=log_error)
+
 
 def fetch_expected_count(cursor, country, mall_name):
     query = """

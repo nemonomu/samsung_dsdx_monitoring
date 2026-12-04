@@ -20,6 +20,7 @@
 
     <!-- 콘텐츠 영역 -->
     <div class="l2-content">
+        {% if sidebar_unavailable %}<p role="alert">사이드바 메뉴를 불러오지 못했습니다. 다시 조회해 주세요.</p>{% endif %}
         {% if section == 'dashboard' %}
         <!-- Layer 헤더 (대시보드만) -->
         <div class="layer-header">

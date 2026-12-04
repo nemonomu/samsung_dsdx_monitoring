@@ -33,7 +33,7 @@ def _text(value):
     return value.isoformat() if hasattr(value, 'isoformat') else value
 
 
-def enrich_list(cursor, items, days=1):
+def enrich_list(cursor, items, days=1, *, with_source_date=False):
     """Batch-load visible retail identity and links; return non-retail legacy rows."""
     registry = _sources()
     groups, legacy = {}, []
@@ -61,7 +61,12 @@ def enrich_list(cursor, items, days=1):
         if not ids:
             continue
         # Identifiers come from the registry, with fixed column names only.
-        cursor.execute(f"SELECT {', '.join(columns)} FROM {table} WHERE id = ANY(%s)", (ids,))
+        if with_source_date and stamp in available:
+            source_day = day_sql(source)
+            cursor.execute(f"SELECT {', '.join(columns)}, {source_day} AS data_date "
+                           f"FROM {table} source WHERE id = ANY(%s)", (ids,))
+        else:
+            cursor.execute(f"SELECT {', '.join(columns)} FROM {table} WHERE id = ANY(%s)", (ids,))
         rows = {row['id']: row for row in _dicts(cursor)}
         for log in logs:
             row = rows.get(log['record_id'])
@@ -72,6 +77,8 @@ def enrich_list(cursor, items, days=1):
                 continue
             log.update(product_url=row.get('product_url') or '', retailer_sku_name=row.get('retailer_sku_name') or '',
                        crawl_time=_text(row.get(stamp)) or '', source_available=True)
+            if with_source_date:
+                log['data_date'] = _text(row.get('data_date')) or ''
         if days <= 1 or stamp not in available:
             continue
         day = day_sql(source)

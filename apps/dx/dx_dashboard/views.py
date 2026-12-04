@@ -8,6 +8,7 @@ from django.views.decorators.http import require_GET
 
 from apps.common.db import dx_connection
 from apps.common.monitoring_cache import cached_monitoring_stats
+from apps.common.cache_read_scopes import sem_layer1_request
 from apps.common.params import parse_date
 from apps.common.response import safe_error
 from apps.common.sem_retail import SEM_TV_OBSERVATION_START
@@ -27,7 +28,7 @@ _RECEIPT_STATUS = {
 
 
 @require_GET
-@cached_monitoring_stats
+@cached_monitoring_stats(scope=sem_layer1_request)
 def sem_tv_status(request):
     target_date = parse_date(request.GET.get('date'), default=None)
     if target_date is None:

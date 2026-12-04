@@ -3193,8 +3193,11 @@ def _get_format_stats_raw(cursor, target_date, category=None):
         ]
 
         CHUNK_SIZE = 5000
-        tv_offset = 0
+        last_tv_id = None
         while True:
+            continuation = 'AND id > %s' if last_tv_id is not None else ''
+            params = ((target_date, last_tv_id, CHUNK_SIZE) if continuation
+                      else (target_date, CHUNK_SIZE))
             cursor.execute(f"""
                 SELECT
                     account_name, id, item, page_type, product_url,
@@ -3210,9 +3213,10 @@ def _get_format_stats_raw(cursor, target_date, category=None):
                 WHERE DATE(crawl_datetime::timestamp) = %s
                   AND {get_tv_validation_condition()}
                   AND LOWER(TRIM(COALESCE(account_name, ''))) <> 'costco'
+                  {continuation}
                 ORDER BY id
-                LIMIT %s OFFSET %s
-            """, (target_date, CHUNK_SIZE, tv_offset))
+                LIMIT %s
+            """, params)
 
             chunk = cursor.fetchall()
             if not chunk:
@@ -3256,7 +3260,9 @@ def _get_format_stats_raw(cursor, target_date, category=None):
                     else:
                         tv_format_by_retailer[account_name] = len(errors)
 
-            tv_offset += CHUNK_SIZE
+            if len(chunk) < CHUNK_SIZE:
+                break
+            last_tv_id = chunk[-1][1]
 
         tv_format_retailers = []
         tv_format_issue_total = 0

@@ -1,0 +1,161 @@
+{
+  "null_review_state": {
+    "reviews": {
+      "41_sku": {
+        "reason": "수동 확인"
+      },
+      "42_sku": {
+        "reason": "확인",
+        "auto_applied": true,
+        "original_crawl_date": "2026-09-12"
+      }
+    },
+    "stats": {
+      "supports_null_auto_review": true,
+      "raw_null_count": 2,
+      "manual_reviewed_count": 1,
+      "auto_reviewed_count": 1,
+      "reviewed_null_count": 2,
+      "raw_fields_detail": {
+        "sku": 2
+      },
+      "reviewed_fields_detail": {
+        "sku": 2
+      },
+      "manual_reviewed_fields_detail": {
+        "sku": 1
+      },
+      "auto_reviewed_fields_detail": {
+        "sku": 1
+      }
+    },
+    "auto_null_reviews": [
+      {
+        "reason": "확인",
+        "auto_applied": true,
+        "original_crawl_date": "2026-09-12",
+        "id": "auto:synthetic.table:42:sku:2026-09-13",
+        "application_type": "자동확인",
+        "table_name": "synthetic.table",
+        "record_id": 42,
+        "column_name": "sku",
+        "retailer": "Example",
+        "country": "SEA",
+        "product_line": "TV",
+        "item": "abc",
+        "retailer_sku_name": "B",
+        "crawl_date": "2026-09-13",
+        "applied_date": "2026-09-13"
+      }
+    ]
+  },
+  "duplicate_groups_null_account_and_case": [
+    {
+      "duplicate_type": "완전 중복",
+      "page_type": "MAIN",
+      "item": "AbC",
+      "retailer_sku_name": "Name",
+      "dup_count": 2,
+      "reason": "MAIN의 동일 item이 최신 배치에 2건 수집됨",
+      "records": [
+        {
+          "id": 1,
+          "account_name": null,
+          "batch_id": "b",
+          "page_type": "main",
+          "item": "AbC",
+          "sku": "S1",
+          "retailer_sku_name": "Name"
+        },
+        {
+          "id": 2,
+          "account_name": "Amazon",
+          "batch_id": "b",
+          "page_type": "main",
+          "item": "abc",
+          "sku": "S1",
+          "retailer_sku_name": "Name"
+        }
+      ]
+    }
+  ],
+  "null_whitespace": {
+    "null": [
+      true,
+      false,
+      false,
+      false,
+      false
+    ],
+    "empty": [
+      false,
+      true,
+      true,
+      true,
+      false
+    ],
+    "both": [
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "latest_of_two_corrections": {
+    "reason": "해당값 정상 확인",
+    "memo": "",
+    "created_id": "test",
+    "created_at": "2026-09-13T10:00:00+09:00",
+    "auto_applied": false,
+    "original_crawl_date": "2026-09-13",
+    "original_created_at": "2026-09-13T10:00:00+09:00",
+    "evidence_id": 2,
+    "correction_id": 12,
+    "auto_apply_from": "2026-09-14",
+    "auto_eligible": true,
+    "auto_exclusion_reason": "",
+    "revoked_at": null,
+    "revoked_by": "",
+    "revoke_memo": ""
+  },
+  "activation": {
+    "costco_tv": [
+      false,
+      true
+    ],
+    "costco_dryer": [
+      false,
+      true
+    ],
+    "bestbuy_dryer": [
+      false,
+      true
+    ],
+    "lowes_dryer": [
+      false,
+      true
+    ],
+    "homedepot_dryer": [
+      false,
+      true
+    ]
+  },
+  "crossfield_errors": [
+    {
+      "field": "star_rating ↔ count_of_star_ratings",
+      "value": "star_rating=4.5, count_of_star_ratings=0",
+      "error": "star_rating 값이 있는데 count_of_star_ratings가 0"
+    },
+    {
+      "field": "page_type ↔ main_rank",
+      "value": "page_type=main, main_rank=NULL",
+      "error": "page_type이 main인데 main_rank가 NULL"
+    }
+  ],
+  "crossfield_status": [
+    "OK",
+    "WARNING",
+    "CRITICAL"
+  ]
+}

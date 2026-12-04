@@ -10,6 +10,12 @@ class Layer3StoppedMarketMonitoringTests(unittest.TestCase):
         stubs = {
             'apps': package_stub('apps'),
             'apps.common': package_stub('apps.common'),
+            'apps.common.monitoring_cache': module_stub('apps.common.monitoring_cache', monitoring_cached_value=lambda namespace, identity, loader, **kwargs: loader()),
+            'apps.common.db_timeout': module_stub('apps.common.db_timeout', raise_if_read_timeout=lambda error: None),
+            'apps.common.null_review_evidence': module_stub('apps.common.null_review_evidence', load_page_exclusions=lambda *args, **kwargs: set()),
+            'apps.dx.dx_layer3.category_spec': package_stub('apps.dx.dx_layer3.category_spec'),
+            'apps.dx.dx_layer3.category_spec.dates': module_stub('apps.dx.dx_layer3.category_spec.dates', rule_source_date=lambda target, table: target),
+            'apps.common.dx_performance': module_stub('apps.common.dx_performance', phase2_enabled=lambda: False, rule_cache_enabled=lambda: False),
             'apps.common.db': module_stub(
                 'apps.common.db',
                 get_dx_connection=lambda: None,

@@ -1,7 +1,7 @@
 {% extends 'accounts/admin_base.html' %}
 {% load static %}
 
-{% block title %}문서 카테고리 관리 - 관리자{% endblock %}
+{% block title %}{% if is_ds_document %}DS {% endif %}문서 카테고리 관리 - 관리자{% endblock %}
 
 {% block admin_css %}
 <style>
@@ -260,11 +260,11 @@
 <div class="admin-page">
     <div class="admin-header">
         <div>
-            <h1 class="admin-title">문서 카테고리 관리</h1>
-            <p class="admin-title-sub">DX Documents의 카테고리를 관리합니다</p>
+            <h1 class="admin-title">{% if is_ds_document %}DS {% endif %}문서 카테고리 관리</h1>
+            <p class="admin-title-sub">{% if is_ds_document %}DS{% else %}DX{% endif %} Documents의 카테고리를 관리합니다</p>
         </div>
         <div class="header-actions">
-            <a href="{% url 'accounts:document_category_new' %}" class="btn-add">
+            <a href="{% if is_ds_document %}{% url 'accounts:ds_document_category_new' %}{% else %}{% url 'accounts:document_category_new' %}{% endif %}" class="btn-add">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="12" y1="5" x2="12" y2="19"/>
                     <line x1="5" y1="12" x2="19" y2="12"/>
@@ -314,7 +314,7 @@
                         <span class="status-dot {% if row.is_active %}dot-active{% else %}dot-inactive{% endif %}" title="{% if row.is_active %}활성{% else %}비활성{% endif %}"></span>
                     </td>
                     <td class="col-actions">
-                        <a class="btn-action btn-edit" href="{% url 'accounts:document_category_edit' row.category_id %}" onclick="event.stopPropagation()">편집</a>
+                        <a class="btn-action btn-edit" href="{% if is_ds_document %}{% url 'accounts:ds_document_category_edit' row.category_id %}{% else %}{% url 'accounts:document_category_edit' row.category_id %}{% endif %}" onclick="event.stopPropagation()">편집</a>
                     </td>
                     <td class="col-detail">
                         <button class="btn-detail-icon" onclick="event.stopPropagation(); openDetailModal(this.closest('tr'))" title="상세보기">
@@ -419,6 +419,11 @@ document.addEventListener('DOMContentLoaded', function() {
     renderPage();
 });
 
+function isCategoryActive(row) {
+    const value = row.dataset.active;
+    return value === 'True' || value === 'true'{% if is_ds_document %} || value === '1'{% endif %};
+}
+
 // 필터 적용
 function applyFilter(filters) {
     // filters가 없으면 searchBox에서 가져옴
@@ -446,7 +451,7 @@ function applyFilter(filters) {
         // 상태 필터
         let matchStatus = true;
         if (status) {
-            const isActive = row.dataset.active === 'True' || row.dataset.active === 'true';
+            const isActive = isCategoryActive(row);
             matchStatus = (status === 'active' && isActive) || (status === 'inactive' && !isActive);
         }
 
@@ -468,7 +473,7 @@ function resetFilter() {
 function updateStats() {
     let active = 0;
     filteredRows.forEach(r => {
-        if (r.dataset.active === 'True' || r.dataset.active === 'true') active++;
+        if (isCategoryActive(r)) active++;
     });
     statChips.updateAll({
         statTotal: filteredRows.length,
@@ -500,7 +505,7 @@ function goToPage(page) {
 
 // 편집 페이지 이동
 function goToEdit(categoryId) {
-    window.location.href = `/accounts/admin/document-categories/${categoryId}/edit/`;
+    window.location.href = `/accounts/admin/{% if is_ds_document %}ds-{% endif %}document-categories/${categoryId}/edit/`;
 }
 
 // 상세 모달

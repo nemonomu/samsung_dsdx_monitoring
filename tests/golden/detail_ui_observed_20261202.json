@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-02",
+  "mode": "Live repeat of two normal UI detail views; data and server state may change.",
+  "comparison": "Both row count and ordered ID fingerprint matched original; original values were not retained and cannot be compared. This repeat supplies the fixed displayed-cell fingerprints.",
+  "cases": [
+    {
+      "case": "l2_null_amazon_screen_size",
+      "date": "2026-12-02",
+      "rowCount": 100,
+      "idSha256": "b54c6bfd2649d216e171199b5b7da1c31f4225e24a1b7ecb41c592625428ddff",
+      "cellsSha256": "da9ec9e7f10202a3d2974ab2425190242e2a7c00905343ed41f011568527de49",
+      "matchesInitialIds": true,
+      "matchesValueReference": null,
+      "headers": [
+        "No",
+        "id",
+        "item",
+        "retailer_sku_name",
+        "screen_size",
+        "검수 상태",
+        "product_url",
+        "확인 사유",
+        "확인 근거",
+        "crawl_datetime"
+      ]
+    },
+    {
+      "case": "l3_missing_bestbuy_offer",
+      "date": "2026-12-02",
+      "rowCount": 15,
+      "idSha256": "18fd8bab372924ec3cdc08dc9b550242b5d6cfb40bf8b9ee481ce54fc0a8e6c8",
+      "cellsSha256": "934ad6c41cf317e62e8bf7fc9c1e3ed0aae95454cf53a77093231512d31e7d35",
+      "matchesInitialIds": true,
+      "matchesValueReference": null,
+      "headers": [
+        "ID",
+        "수집시간",
+        "ITEM",
+        "OFFER",
+        "SCREEN_SIZE",
+        "RETAILER_SKU_NAME",
+        "FINAL_SKU_PRICE",
+        "DETAILED_REVIEW_CONTENT",
+        "MAIN_RANK",
+        "BSR_RANK",
+        "SAVINGS",
+        "PICK_UP_AVAILABILITY",
+        "FASTEST_DELIVERY",
+        "DELIVERY_AVAILABILITY",
+        "ESTIMATED_ANNUAL_ELECTRICITY_USE",
+        "RECOMMENDATION_INTENT",
+        "PROMOTION_TYPE",
+        "MODEL_YEAR",
+        "RETAILER_SKU_NAME_SIMILAR",
+        "COUNT_OF_REVIEWS",
+        "STAR_RATING",
+        "COUNT_OF_STAR_RATINGS",
+        "ORIGINAL_SKU_PRICE",
+        "CALENDAR_WEEK",
+        "PAGE_TYPE",
+        "ACCOUNT_NAME",
+        "PROMOTION_POSITION",
+        "TREND_RANK",
+        "URL"
+      ]
+    }
+  ]
+}

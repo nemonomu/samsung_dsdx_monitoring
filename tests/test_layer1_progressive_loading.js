@@ -6,6 +6,8 @@ const source = fs.readFileSync('apps/dx/dx_layer1/static/dx_layer1/js/dashboard.
 const requests = [];
 const rendered = [];
 const frames = [];
+const issueReads = [];
+let columnResets = 0;
 let date = '2026-09-15';
 function pending(kind, requestDate, extra = {}) {
     let resolve;
@@ -28,7 +30,10 @@ const sandbox = {
     L1: {initLayer1Page() {},
         collectionVolume:{load:day => pending('volume', day), decorate() {}},
         retailReview:{load:day => pending('review', day)}},
-    ColumnAlertSummary:{load:day => pending('columns', day), reset() {}},
+    ColumnAlertSummary:{
+        load:(day, force, refresh) => pending('columns', day, {force, refresh}),
+        reset() { columnResets++; },
+    },
     updateConfirmedCount() {},
     addCheckBadges() {},
     requestAnimationFrame: callback => frames.push(callback),
@@ -38,6 +43,7 @@ const sandbox = {
 };
 class TestDate extends Date { static now() { return Date.UTC(2026, 8, 16, 10); } }
 sandbox.Date = TestDate;
+sandbox.window.CollectionIssues = {load: ({date}, refresh) => issueReads.push({date, refresh})};
 vm.createContext(sandbox);
 vm.runInContext(source, sandbox);
 vm.runInContext('renderLayer1Stats = recordRender;', sandbox);
@@ -64,7 +70,9 @@ async function paint() {
         .replace('{% url "dx_layer1:api_stats" %}', '/dx/layer1/api/stats/');
     vm.runInContext(prime, sandbox);
     const first = sandbox.loadStats();
-    assert.deepStrictEqual(requests.map(r => r.kind), ['daily']);
+    assert.deepStrictEqual(requests.map(r => r.kind), ['daily','columns']);
+    assert.equal(requests[1].date, date);
+    assert.equal(issueReads.length, 0);
     assert.equal(requests[0].date, date, 'URL date takes priority over stored date');
     assert(!sandbox.window.layer1InitialStats, 'the preload is consumed once');
     complete(requests[0]);
@@ -73,10 +81,11 @@ async function paint() {
     assert.equal(rendered.at(-1)._retailPending, true);
     assert.equal(rendered.at(-1)._periodicPending, true);
     await paint();
-    assert.equal(requests.length, 1, 'no widgets start before the first paint opportunity');
+    assert.equal(requests.length, 2, 'only columns overlap the first daily paint');
     await paint();
-    assert.deepStrictEqual(requests.slice(1).map(r => r.kind),
-        ['periodic','dday','status','volume','review','summary','columns']);
+    assert.deepStrictEqual(requests.slice(2).map(r => r.kind),
+        ['periodic','dday','status','volume','review','summary']);
+    assert.deepStrictEqual(issueReads, [{date, refresh:false}]);
     requests.slice(1).forEach(request => complete(request));
     await first;
     assert.equal(frames.length, 1, 'supplementary responses coalesce into one repaint');
@@ -86,14 +95,19 @@ async function paint() {
     assert.equal(rendered.at(-1)._retailPending, false);
 
     const older = sandbox.loadStats();
-    const old = requests.at(-1);
+    const [old, oldColumns] = requests.slice(-2);
     date = '2026-09-16';
     const manual = sandbox.loadStats(true);
-    const forcedDaily = requests.at(-1);
+    const [forcedDaily, forcedColumns] = requests.slice(-2);
+    assert.equal(columnResets, 3);
+    assert.equal(forcedColumns.date, date);
+    assert.equal(forcedColumns.force, true);
+    assert.equal(forcedColumns.refresh, true);
     assert.equal(forcedDaily.refresh, '1');
     assert.equal(forcedDaily.options.cache, 'no-store');
     complete(old);
     await older;
+    complete(oldColumns);
     complete(forcedDaily);
     await flush();
     await paint();
@@ -108,6 +122,7 @@ async function paint() {
     assert.equal(rendered.at(-1).target_date, date);
     assert.equal(rendered.at(-1)._periodicError, 'HTTP 503');
     assert.equal(sandbox.currentCheckStatus.date, date);
+    assert.deepStrictEqual(issueReads, [{date:'2026-09-15', refresh:false}, {date, refresh:true}]);
 
     const storage = new Map(), nodes = {};
     sandbox.sessionStorage = {
@@ -144,7 +159,8 @@ async function paint() {
     assert(nodes['daily-checks-list'].innerHTML.includes('마지막 정상 확인'));
     assert(nodes['daily-checks-list'].innerHTML.includes('재조회 중'));
     assert.equal(storage.size, 0, 'consumption precedes the fresh read');
-    const failedDaily = requests.at(-1);
+    const [failedDaily, independentColumns] = requests.slice(-2);
+    complete(independentColumns);
     const consoleError = sandbox.console.error;
     sandbox.console = {...console, error() {}};
     complete(failedDaily, false);
@@ -161,7 +177,7 @@ async function paint() {
     const manualWithoutPreview = sandbox.loadStats(true, true);
     assert(!nodes['daily-checks-list'].innerHTML.includes('data-confirmed-preview'));
     assert.equal(storage.size, 0, 'manual removes previous verification before reading');
-    complete(requests.at(-1));
+    complete(requests.at(-2));
     await flush();
     await paint();
     await paint();

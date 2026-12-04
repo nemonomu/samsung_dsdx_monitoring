@@ -6,7 +6,8 @@
     if (!source) return;
     const jobs = JSON.parse(source.textContent).flatMap(s => s.retailers.map(retailer => ({country:s.country, product:s.product, retailer})));
     const countries = new Map();
-    if (window.LAYER1.section === 'dashboard') {
+    const dashboard = window.LAYER1.section === 'dashboard';
+    if (dashboard) {
         for (const job of jobs) {
             if (!countries.has(job.country)) countries.set(job.country, []);
             countries.get(job.country).push(job);
@@ -38,7 +39,7 @@
         if (historyDetail) historyDetail.textContent = '';
     }
     function load(date, force = false, refresh = false, ready) {
-        if (window.CollectionIssues) window.CollectionIssues.load({date}, countries.size > 0 && refresh);
+        if (!dashboard) window.CollectionIssues?.load({date});
         if (!force && selectedDate === date) return pending;
         if (controller) controller.abort();
         const current = new AbortController();
@@ -109,7 +110,8 @@
                 if (breakdown) breakdown.textContent = `전체 ${jobs.length}개 대상 중 ${completed}개 조회 중`;
             }
         }
-        const sweep = () => Promise.all([worker(), worker()]);
+        const workers = countries.size ? (window.LAYER1.columnCountryRequests || 2) : 2;
+        const sweep = () => Promise.all(Array.from({length: Math.min(tasks.length, workers)}, worker));
         const run = ready ? Promise.resolve(ready).catch(() => {}).then(result => result === false ? false : sweep()) : sweep();
         pending = run.then(result => {
             if (current.signal.aborted) return;
@@ -119,7 +121,7 @@
                 selectedDate = undefined;
                 return;
             }
-            if (!countries.size && usedNetwork && window.CollectionIssues) window.CollectionIssues.load({date}, true);
+            if (!dashboard && usedNetwork) window.CollectionIssues?.load({date}, true);
             if (historyFailures.length && historyNotice && historyDetail) {
                 historyNotice.hidden = false;
                 historyDetail.textContent = `${historyFailures.length}개 대상 · 조회된 통계는 표시됩니다. ${historyFailures.join(' / ')}`;

@@ -1,6 +1,7 @@
 """
 Layer 3 카테고리별 특성 서비스 레이어
 """
+from apps.common.db_timeout import raise_if_read_timeout
 
 from .dates import rule_source_date
 from apps.common.response import log_error
@@ -11,6 +12,7 @@ from apps.dx.dx_layer3.dashboard.services import (
     validate_table_name,
     validate_select_query,
     get_non_product_set,
+    count_category_anomalies,
 )
 
 
@@ -94,23 +96,10 @@ def get_rules_summary(cursor, target_date, target_category, rules):
             query = query.replace('%%', '%')
             query = query.replace('%', '%%').replace('%%s', '%s')
 
-            if has_date_filter:
-                cursor.execute(query, (rule_source_date(target_date, table_name),))
-            else:
-                cursor.execute(query)
-
-            anomaly_rows = cursor.fetchall()
-            col_names = [desc[0] for desc in cursor.description] if cursor.description else []
-            anomaly_count = len(anomaly_rows)
-
-            # 비제품 제외 카운트
-            item_idx = col_names.index('item') if 'item' in col_names else -1
-            acct_idx = col_names.index('account_name') if 'account_name' in col_names else -1
-            if anomaly_rows and item_idx >= 0 and acct_idx >= 0:
-                pairs = list({(r[item_idx], r[acct_idx]) for r in anomaly_rows})
-                non_products = get_non_product_set(cursor, table_name, rule.get('product_line'), pairs)
-                if non_products:
-                    anomaly_count = sum(1 for r in anomaly_rows if (r[item_idx], r[acct_idx]) not in non_products)
+            params = (rule_source_date(target_date, table_name),) if has_date_filter else ()
+            anomaly_count = count_category_anomalies(
+                cursor, query, params, table_name, rule.get('product_line'),
+            )
 
             rules_summary.append({
                 'rule_id': rule_id_val,
@@ -126,6 +115,7 @@ def get_rules_summary(cursor, target_date, target_category, rules):
 
         except Exception as e:
             cursor.connection.rollback()
+            raise_if_read_timeout(e)
             log_error(e)
 
     return rules_summary

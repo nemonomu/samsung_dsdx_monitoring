@@ -1,10 +1,36 @@
 import unittest
+import importlib.util
+import sys
+from pathlib import Path
+from types import ModuleType
 from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from apps.common import inspection_dates
-from tests.unit.support import load_module, module_stub, package_stub
+from apps.common.db_timeout import cap_statement_timeout
+
+
+def package_stub(name):
+    module = ModuleType(name)
+    module.__path__ = []
+    return module
+
+
+def module_stub(name, **attributes):
+    module = ModuleType(name)
+    for key, value in attributes.items():
+        setattr(module, key, value)
+    return module
+
+
+def load_module(relative_path, module_name, stubs):
+    path = Path(__file__).resolve().parents[2] / relative_path
+    spec = importlib.util.spec_from_file_location(module_name, path)
+    module = importlib.util.module_from_spec(spec)
+    with patch.dict(sys.modules, stubs):
+        spec.loader.exec_module(module)
+    return module
 
 
 class TimeoutCursor:
@@ -32,6 +58,7 @@ class Layer3DashboardTimeoutTests(unittest.TestCase):
             'validate_crossfield': lambda *_args: 0,
             'get_crossfield_normal_counts': lambda *_args: {},
             'get_status': lambda *_args, **_kwargs: 'OK',
+            'dashboard_error_reason': lambda _error: 'timeout',
             'apply_tv_retail_am_filter': lambda query, *_args: query,
         }
         cls.api = load_module(
@@ -43,10 +70,15 @@ class Layer3DashboardTimeoutTests(unittest.TestCase):
                 'apps': package_stub('apps'),
                 'apps.common': package_stub('apps.common'),
                 'apps.common.monitoring_cache': module_stub(
-                    'apps.common.monitoring_cache', cached_monitoring_stats=lambda view: view),
+                    'apps.common.monitoring_cache', cached_monitoring_stats=lambda **_kwargs: lambda view: view,
+                    monitoring_cache_generation=lambda: 'test'),
+                'apps.common.cache_read_scopes': module_stub('apps.common.cache_read_scopes', layer3_request=lambda request: None),
+                'apps.common.dx_performance': module_stub('apps.common.dx_performance', phase2_enabled=lambda: False, rule_cache_enabled=lambda: False),
                 'apps.common.db': module_stub(
                     'apps.common.db', dx_connection=lambda: None
                 ),
+                'apps.common.db_timeout': module_stub(
+                    'apps.common.db_timeout', cap_statement_timeout=cap_statement_timeout),
                 'apps.common.inspection_dates': inspection_dates,
                 'apps.common.monitoring_exclusions': module_stub(
                     'apps.common.monitoring_exclusions',
@@ -65,6 +97,10 @@ class Layer3DashboardTimeoutTests(unittest.TestCase):
                 'apps.common.seg_retail': module_stub(
                     'apps.common.seg_retail', SEG_SOURCE_CONFIG={}
                 ),
+                'apps.common.seda_retail': module_stub('apps.common.seda_retail', SEDA_SOURCE_CONFIG={'seda_tv': {}}),
+                'apps.common.seib_retail': module_stub('apps.common.seib_retail', SEIB_SOURCE_CONFIG={}),
+                'apps.common.seuk_retail': module_stub('apps.common.seuk_retail', SEUK_SOURCE_CONFIG={}),
+                'apps.dx.dx_layer3.cross_field.seg_sources': module_stub('apps.dx.dx_layer3.cross_field.seg_sources', SEG_SOURCE_CONFIG={}),
                 'apps.common.sem_retail': module_stub(
                     'apps.common.sem_retail', SEM_SOURCE_CONFIG={}
                 ),
@@ -90,6 +126,8 @@ class Layer3DashboardTimeoutTests(unittest.TestCase):
                 'apps.dx.dx_layer3.cross_field.seg_services': module_stub(
                     'apps.dx.dx_layer3.cross_field.seg_services'
                 ),
+                'apps.dx.dx_layer3.cross_field.seda_services': module_stub(
+                    'apps.dx.dx_layer3.cross_field.seda_services', get_seda_cross_field_summary=lambda *_: {}),
                 'apps.dx.dx_layer3.cross_field.sem_services': module_stub(
                     'apps.dx.dx_layer3.cross_field.sem_services'
                 ),
@@ -112,11 +150,12 @@ class Layer3DashboardTimeoutTests(unittest.TestCase):
         self.assertEqual(4, count)
         self.assertEqual([
             'SAVEPOINT layer3_timeseries_rule',
-            "SELECT set_config('statement_timeout', %s, true)",
+            "SELECT set_config('statement_timeout', %s, %s) FROM pg_settings WHERE name = 'statement_timeout' AND (setting::int = 0 OR setting::int > %s)",
             'SELECT COUNT(*) FROM source',
             'ROLLBACK TO SAVEPOINT layer3_timeseries_rule',
             'RELEASE SAVEPOINT layer3_timeseries_rule',
         ], [sql for sql, _params in cursor.calls])
+        self.assertEqual(('12000', True, 12000), cursor.calls[1][1])
 
     def test_timeout_rolls_back_rule_without_poisoning_transaction(self):
         cursor = TimeoutCursor(fail=True)

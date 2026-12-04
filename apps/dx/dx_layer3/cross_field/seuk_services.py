@@ -1,3 +1,4 @@
+from apps.common.dx_performance import phase2_enabled
 """UK retail cross-field checks on the original collection date."""
 
 from collections import OrderedDict
@@ -113,17 +114,21 @@ def _amazon_present(value):
     return _present(value) and str(value).strip().casefold() != 'n/a'
 
 
-def _evaluate_amazon(row):
+def _evaluate_amazon(row, rule_key=None):
     errors = set()
-    rating_text = str(row.get('star_rating') or '').strip().casefold()
-    count = row.get('count_of_star_ratings')
-    rating = _number(row.get('star_rating'))
-    stars = _number(count)
-    no_stars = (count is None or not str(count).strip() or stars == 0
-                or str(count).strip().casefold() in AMAZON_NO_RATING_TEXTS)
-    if ((rating is not None and rating > 0 and no_stars)
-            or (rating_text in AMAZON_NO_RATING_TEXTS and stars is not None and stars > 0)):
-        errors.add('rating_count_presence')
+    if rule_key is None or rule_key == 'rating_count_presence':
+        rating_text = str(row.get('star_rating') or '').strip().casefold()
+        count = row.get('count_of_star_ratings')
+        rating = _number(row.get('star_rating'))
+        stars = _number(count)
+        no_stars = (count is None or not str(count).strip() or stars == 0
+                    or str(count).strip().casefold() in AMAZON_NO_RATING_TEXTS)
+        if ((rating is not None and rating > 0 and no_stars)
+                or (rating_text in AMAZON_NO_RATING_TEXTS and stars is not None and stars > 0)):
+            errors.add('rating_count_presence')
+
+        if rule_key is not None:
+            return errors
 
     final_value = row.get('final_sku_price')
     original_value = row.get('original_sku_price')
@@ -155,23 +160,27 @@ def _argos_savings_matches(value, original, difference):
     return True
 
 
-def evaluate_seuk_row(row):
+def evaluate_seuk_row(row, rule_key=None):
     """Invalid formats are left to Layer 2; dependent checks never cascade."""
     retailer = seuk_retailer_key(row.get('account_name'))
     if retailer == 'amazon':
-        return _evaluate_amazon(row)
+        return _evaluate_amazon(row, rule_key)
 
     errors = set()
-    reviews = _number(row.get('count_of_reviews'))
-    stars = _number(row.get('count_of_star_ratings'))
-    rating = _number(row.get('star_rating'))
-    if reviews is not None and stars is not None and reviews != stars:
-        errors.add('review_count_match')
-    if rating is not None:
-        if stars is not None and (rating == 0) != (stars == 0):
-            errors.add('rating_count_presence')
-        if reviews is not None and (rating == 0) != (reviews == 0):
-            errors.add('rating_count_presence')
+    if rule_key is None or rule_key in ('review_count_match', 'rating_count_presence'):
+        reviews = _number(row.get('count_of_reviews'))
+        stars = _number(row.get('count_of_star_ratings'))
+        rating = _number(row.get('star_rating'))
+        if reviews is not None and stars is not None and reviews != stars:
+            errors.add('review_count_match')
+        if rating is not None:
+            if stars is not None and (rating == 0) != (stars == 0):
+                errors.add('rating_count_presence')
+            if reviews is not None and (rating == 0) != (reviews == 0):
+                errors.add('rating_count_presence')
+
+        if rule_key is not None:
+            return errors & {rule_key}
 
     final_present = _present(row.get('final_sku_price'))
     original_present = _present(row.get('original_sku_price'))
@@ -356,7 +365,7 @@ def _tv_summary_query(source_date, rule, targets, raw_accounts):
                            raw_accounts=raw_accounts, include_items=bool(findings))
 
 
-def _result(cursor, inspection_date, product_line, from_date=None):
+def _result(cursor, inspection_date, product_line, from_date=None, rule_id=None):
     key = product_line_for(product_line)
     if key is None:
         raise ValueError('Unsupported SEUK source')
@@ -366,6 +375,8 @@ def _result(cursor, inspection_date, product_line, from_date=None):
     rules = [rule for rule in rules
              if rule['retailers'][0] not in ('Amazon', 'Argos')
              or day_is_active(source, mapping['source_date'], rule['retailers'][0])]
+    if rule_id is not None and phase2_enabled():
+        rules = [rule for rule in rules if str(rule['rule_id']) == str(rule_id)]
     result = {
         **mapping, 'date': mapping['inspection_date'], 'source': source,
         'product_line': source['source_key'].upper(), 'label': source['display_name'],
@@ -397,7 +408,8 @@ def _result(cursor, inspection_date, product_line, from_date=None):
         result['raw_accounts'] = {row['id']: row['account_name'] for row in rows}
     for row in rows:
         row['account_name'] = normalize_retailer(source, row['account_name'])
-    evaluated = {str(row['id']): evaluate_seuk_row(row) for row in rows}
+    selected_key = rules[0]['rule_key'] if phase2_enabled() and rule_id is not None and rules else None
+    evaluated = {str(row['id']): evaluate_seuk_row(row, selected_key) for row in rows}
     for rule in rules:
         findings = []
         for row in rows:
@@ -450,7 +462,7 @@ def get_seuk_cross_field_summary(cursor, inspection_date, product_line):
 def get_seuk_cross_field_rule_detail(cursor, inspection_date, product_line, rule_id, days=3):
     days = min(30, max(1, int(days)))
     result = _result(cursor, inspection_date, product_line,
-                     from_date=inspection_date - timedelta(days=days - 1))
+                     from_date=inspection_date - timedelta(days=days - 1), rule_id=rule_id)
     rule = next((rule for rule in result['rules'] if str(rule['rule_id']) == str(rule_id)), None)
     if rule is None:
         return {'found': False}

@@ -1,0 +1,65 @@
+{
+  "provenance": {
+    "kind": "isolated_local_live_ui",
+    "page": "http://127.0.0.1:5079/dx/layer1/",
+    "source": "production data through verified read-only connections",
+    "code": "workspace 85bed678 plus uncommitted changes, not verified equal to deployment 3956eaf",
+    "local_state": "separate SQLite and cache",
+    "cache": "unknown",
+    "note": "single DOM observation; no display timing measurement"
+  },
+  "observed_at": "2026-12-02T02:12:15.266Z",
+  "dom": {
+    "selected_date": "2026-11-27",
+    "summary": [
+      "10",
+      "2",
+      "1",
+      "0 / 10"
+    ],
+    "daily": [
+      "▶\nSEA Retail\nSEA 미국 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n수집 항목 정보\n4,286\n총 수집량\n검증 대기\n확인",
+      "▶\nSEDA Retail\nSEDA 브라질 TV/REF/LDY D-1 일일 수집 현황\n1,857\n총 수집량\n검증 대기\n확인",
+      "▶\nSIEL Retail\nSIEL 인도 TV/REF/LDY 일일 수집 현황\n2,472\n총 수집량\n검증 대기\n확인",
+      "▶\nSEG Retail\nSEG 독일 TV/REF/LDY/LDY_DRYER 일일 수집 현황\n4,115\n총 수집량\n검증 대기\n확인",
+      "▶\nSEM Retail\nSEM 멕시코 TV/REF/LDY 일일 수집 현황\nWalmart TV 신규 · 관찰 중 (1/5일)\nSam's Club TV 신규 · 관찰 중 (1/5일)\n1,801\n총 수집량\n검증 대기\n확인",
+      "▶\nTSE Retail\nTSE 태국 TV/REF/LDY 일일 수집 현황\n852\n총 수집량\n검증 대기\n확인",
+      "▶\nSEIB Retail\n스페인 Retail TV/REF/LDY/LDY_DRYER 당일 수집\nMediaMarkt LDY_DRYER MAIN 75건 / BSR 80건 / MAIN이 BSR보다 적음\n1,696\n총 수집량\n이상 · 미확인 1건\n확인",
+      "▶\nSEUK Retail\n영국 리테일 일일 수집 현황\n2,471\n총 수집량\n검증 대기\n확인",
+      "▶\nYouTube\n1/1 카테고리 정상\n정상: 100%+\n심각: 100% 미만\n100%\n수집률\n정상\n완료"
+    ],
+    "column": "19"
+  },
+  "quality": {
+    "daily_card_count": 9,
+    "ancillary_dday_query_timeouts": [
+      "SEA Walmart TV",
+      "SEA Costco TV"
+    ],
+    "note": "The two D-DAY errors were observed in the local server log; daily card text alone does not establish their status.",
+    "dday_retry": {
+      "kind": "isolated_local_application_get",
+      "route": "/dx/layer1/api/collection-status/?date=2026-11-27&reuse_normal=1",
+      "observed_at": "2026-12-02T02:17:02.899328+00:00",
+      "rows": [
+        {
+          "retailer": "Walmart",
+          "product": "TV",
+          "status": "received",
+          "count": 309,
+          "main_count": 300,
+          "bsr_count": 100
+        },
+        {
+          "retailer": "Costco",
+          "product": "TV",
+          "status": "received",
+          "count": 97,
+          "main_count": 96,
+          "bsr_count": 96
+        }
+      ],
+      "note": "The retry returned data for both earlier timed-out sources; not a repeat UI observation."
+    }
+  }
+}

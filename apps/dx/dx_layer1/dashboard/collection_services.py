@@ -48,6 +48,7 @@ def get_collection_status(target_date, now=None, *, read=None):
             row['scheduled_end_at'] = (scheduled + timedelta(hours=1)).isoformat()
         enabled = retailer != 'HomeDepot' or homedepot_source_enabled(target_date)
         if enabled:
+            started = monotonic()
             try:
                 if read:
                     complete = (phase == 'complete' or date.fromisoformat(str(target_date)) < current.date()
@@ -94,7 +95,10 @@ def get_collection_status(target_date, now=None, *, read=None):
                 row['collection_phase'] = ('complete' if row['status'] in
                                            ('received', 'uncollected', 'rank_mismatch', 'abnormal')
                                            else row['status'])
-            except Exception:
+            except Exception as exc:
+                logger.warning('D-DAY read failed for SEA %s %s on %s after %.3fs: %s (%s)',
+                               retailer, product, target_date, monotonic() - started,
+                               type(exc).__name__, getattr(exc, 'pgcode', None))
                 row.update(status='error', count=None, main_count=None, bsr_count=None)
         else:
             row['status'] = 'scheduled'

@@ -2,7 +2,6 @@
 DS Document Services: 비즈니스 로직, 토큰 생성/검증, S3 연동, DB 처리 체인
 """
 
-import boto3
 import mimetypes
 from datetime import datetime, timedelta
 from django.core.signing import TimestampSigner, SignatureExpired, BadSignature
@@ -55,6 +54,7 @@ def get_file_proxy_url(file_name):
 
         s3_key = f'{row[1]}/{row[0]}'
 
+        import boto3
         s3_client = boto3.client(
             's3',
             region_name=S3_CONFIG['region'],
@@ -92,6 +92,7 @@ def get_file_binary_for_share(token, file_name):
             return {'success': False, 'error': '파일을 찾을 수 없습니다.'}
 
         s3_key = f'{row[1]}/{row[0]}'
+        import boto3
         s3_client = boto3.client(
             's3',
             region_name=S3_CONFIG['region'],
@@ -110,6 +111,7 @@ def get_file_binary_for_share(token, file_name):
 
 def delete_file(file_id, username):
     """단일 첨부파일 완전 삭제 및 S3정리"""
+    import boto3
     try:
         now = datetime.now()
         with ds_connection() as (conn, cursor):
@@ -235,6 +237,7 @@ def get_document_detail(document_id):
 
 def create_document(category_id, title, content, object_document_id, crawl_date, username):
     """문서 생성"""
+    import boto3
     if not category_id:
         return {'success': False, 'error': '카테고리를 선택하세요.'}
     if not title:
@@ -291,6 +294,7 @@ def create_document(category_id, title, content, object_document_id, crawl_date,
 
 def update_document(document_id, title, content, username):
     """문서 수정"""
+    import boto3
     if not title:
         return {'success': False, 'error': '제목을 입력하세요.'}
 
@@ -314,6 +318,7 @@ def update_document(document_id, title, content, username):
 
 def delete_document(document_id, username):
     """문서 및 파일 동시 논리삭제 처리"""
+    import boto3
     try:
         now = datetime.now()
         with ds_connection() as (conn, cursor):

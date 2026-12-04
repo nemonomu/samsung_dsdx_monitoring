@@ -1,6 +1,8 @@
+from apps.common.dx_performance import phase2_enabled
 """
 Layer 3 필드 누락 서비스 레이어
 """
+from apps.common.db_timeout import raise_if_read_timeout
 
 from datetime import timedelta
 from apps.common.inspection_dates import resolve_monitoring_date
@@ -103,6 +105,7 @@ def field_missing_detection(
     retailers_to_check = ['Amazon', 'Bestbuy', 'Walmart'] if retailer == 'all' else [retailer]
 
     total_missing = 0
+    count_null_rows_in_group = phase2_enabled()
 
     for ret in retailers_to_check:
         if ret not in retail_columns:
@@ -134,7 +137,11 @@ def field_missing_detection(
                 exclude_parts = " OR ".join([f"({c.replace('%', '%%')})" for c in exclude_conds])
                 exclude_sql = f" AND NOT ({exclude_parts})"
 
-            case_today.append(f"MAX(CASE WHEN DATE({date_column}) = '{target_date}' AND ({safe_col} IS NULL OR CAST({safe_col} AS TEXT) = ''){exclude_sql} THEN 1 ELSE 0 END) as today_{col.replace(' ', '_')}")
+            today_missing = f"DATE({date_column}) = '{target_date}' AND ({safe_col} IS NULL OR CAST({safe_col} AS TEXT) = ''){exclude_sql}"
+            if count_null_rows_in_group:
+                case_today.append(f"COUNT(*) FILTER (WHERE {today_missing})")
+            else:
+                case_today.append(f"MAX(CASE WHEN {today_missing} THEN 1 ELSE 0 END) as today_{col.replace(' ', '_')}")
 
         query = f"""
             SELECT item, {', '.join(case_prev)}, {', '.join(case_today)}
@@ -150,6 +157,7 @@ def field_missing_detection(
         # 각 필드별 누락 카운트 계산
         field_stats = {col: {'prev_count': 0, 'missing_count': 0, 'missing_items': []} for col in columns_to_check}
         num_cols = len(columns_to_check)
+        today_null_rows = [0] * num_cols
 
         for row in rows:
             # row: (item, prev_col1, prev_col2, ..., today_col1, today_col2, ...)
@@ -159,53 +167,52 @@ def field_missing_detection(
                 today_val = row[1 + num_cols + i]  # today 값들
                 if prev_val == 1:
                     field_stats[col]['prev_count'] += 1
-                    if today_val == 1:
+                    if today_val > 0:
                         field_stats[col]['missing_count'] += 1
-                        field_stats[col]['missing_items'].append(item_name)
+                        if count_null_rows_in_group:
+                            # The former item = ANY(...) count did not match NULL items.
+                            if item_name is not None:
+                                today_null_rows[i] += today_val
+                        else:
+                            field_stats[col]['missing_items'].append(item_name)
 
-        # 각 필드별 오늘 날짜 누락 데이터 수(행 수) 조회
-        for col in columns_to_check:
-            stats = field_stats[col]
-            if stats['missing_count'] > 0 and stats['missing_items']:
-                # 누락 item들의 오늘 날짜 NULL 행 수 조회
-                safe_col = f'"{col}"'
-                placeholders = ', '.join(['%s'] * len(stats['missing_items']))
-                # exclude 조건 적용
-                exclude_conds = get_missing_exclude_conditions(ret, table_name, col, cursor=cursor)
-                exclude_conds = [c for c in exclude_conds if validate_exclude_condition(c)]
-                exclude_sql = ""
-                if exclude_conds:
-                    exclude_parts = " OR ".join([f"({c.replace('%', '%%')})" for c in exclude_conds])
-                    exclude_sql = f" AND NOT ({exclude_parts})"
-
-                null_count_query = f"""
-                    SELECT COUNT(*) FROM {table_name}
-                    WHERE account_name = %s
-                    AND {get_tv_validation_condition()}
-                    AND DATE({date_column}) = %s
-                    AND item IN ({placeholders})
-                    AND ({safe_col} IS NULL OR CAST({safe_col} AS TEXT) = ''){exclude_sql}
-                """
-                cursor.execute(null_count_query, (ret, target_date, *stats['missing_items']))
-                stats['today_null_rows'] = cursor.fetchone()[0] or 0
+        if count_null_rows_in_group:
+            for col, count in zip(columns_to_check, today_null_rows):
+                field_stats[col]['today_null_rows'] = count
+        else:
+            for col in columns_to_check:
+                stats = field_stats[col]
+                if stats['missing_count'] > 0 and stats['missing_items']:
+                    safe_col = f'"{col}"'
+                    exclude_conds = get_missing_exclude_conditions(ret, table_name, col, cursor=cursor)
+                    exclude_conds = [c for c in exclude_conds if validate_exclude_condition(c)]
+                    exclude_sql = ''
+                    if exclude_conds:
+                        exclude_parts = " OR ".join([f"({c.replace('%', '%%')})" for c in exclude_conds])
+                        exclude_sql = f' AND NOT ({exclude_parts})'
+                    placeholders = ', '.join(['%s'] * len(stats['missing_items']))
+                    cursor.execute(f"""
+                        SELECT COUNT(*) FROM {table_name}
+                        WHERE account_name = %s AND {get_tv_validation_condition()}
+                          AND DATE({date_column}) = %s AND item IN ({placeholders})
+                          AND ({safe_col} IS NULL OR CAST({safe_col} AS TEXT) = ''){exclude_sql}
+                    """, (ret, target_date, *stats['missing_items']))
+                    stats['today_null_rows'] = cursor.fetchone()[0] or 0
 
         # 정상처리 건수 차감 (field_missing)
-        try:
-            cursor.execute("""
-                SELECT column_name, COUNT(DISTINCT item) FROM monitoring_corrections
-                WHERE layer = 3 AND correction_type = 'field_missing'
-                  AND table_name = %s AND crawl_date = %s AND retailer = %s
-                  AND status = 'normal'
-                GROUP BY column_name
-            """, (
-                table_name, str(inspection_date or target_date), ret,
-            ))
-            for nr_row in cursor.fetchall():
-                nr_col, nr_count = nr_row[0], nr_row[1]
-                if nr_col in field_stats:
-                    field_stats[nr_col]['missing_count'] = max(0, field_stats[nr_col]['missing_count'] - nr_count)
-        except Exception:
-            pass
+        cursor.execute("""
+            SELECT column_name, COUNT(DISTINCT item) FROM monitoring_corrections
+            WHERE layer = 3 AND correction_type = 'field_missing'
+              AND table_name = %s AND crawl_date = %s AND retailer = %s
+              AND status = 'normal'
+            GROUP BY column_name
+        """, (
+            table_name, str(inspection_date or target_date), ret,
+        ))
+        for nr_row in cursor.fetchall():
+            nr_col, nr_count = nr_row[0], nr_row[1]
+            if nr_col in field_stats:
+                field_stats[nr_col]['missing_count'] = max(0, field_stats[nr_col]['missing_count'] - nr_count)
 
         # 결과 집계
         for col in columns_to_check:
@@ -649,7 +656,8 @@ def field_missing_detail_by_field(cursor, target_date, product_line, retailer, f
                 'memo': nr_row[3] or '',
                 'created_id': nr_row[4] or ''
             }
-    except Exception:
+    except Exception as e:
+        raise_if_read_timeout(e)
         pass
 
     # 리테일러 전체 수집 컬럼 (컬럼 선택용)

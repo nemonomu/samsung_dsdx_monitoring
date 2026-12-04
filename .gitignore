@@ -134,6 +134,8 @@ coverage.xml
 _backup/
 
 # 기타
+/output/screen-timings-*.jsonl
+/output/detail-ui-*.jsonl
 *.bak
 *.tmp
 *.temp
@@ -147,3 +149,6 @@ _backup/
 !CLAUDE.md
 
 !sql/setup_seuk_backup.sql
+
+!docs/l3-timeseries-rule-1-candidate.sql
+!docs/l3-timeseries-rule-3-candidate.sql

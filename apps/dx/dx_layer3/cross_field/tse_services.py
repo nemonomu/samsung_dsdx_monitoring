@@ -1,3 +1,4 @@
+from apps.common.dx_performance import phase2_enabled
 """TSE retail cross-field validation.
 
 The source tables and editable identifiers are resolved through the shared
@@ -196,7 +197,7 @@ def parse_tse_savings(value):
     return True, amount, percentage
 
 
-def evaluate_tse_row(row):
+def evaluate_tse_row(row, rule_key=None):
     """Return the set of canonical TSE rule keys failed by one source row.
 
     NULL/format prerequisites handled by Layer 2 do not cascade into several
@@ -204,23 +205,27 @@ def evaluate_tse_row(row):
     downstream savings comparisons for that row.
     """
     errors = set()
-    review_count = parse_tse_number(row.get('count_of_reviews'))
-    star_count = parse_tse_number(row.get('count_of_star_ratings'))
-    rating = parse_tse_number(row.get('star_rating'))
-    rating_present = _has_value(row.get('star_rating'))
-    review_count_present = _has_value(row.get('count_of_reviews'))
+    if rule_key is None or rule_key in ('review_count_match', 'review_zero_pair'):
+        review_count = parse_tse_number(row.get('count_of_reviews'))
+        star_count = parse_tse_number(row.get('count_of_star_ratings'))
+        rating = parse_tse_number(row.get('star_rating'))
+        rating_present = _has_value(row.get('star_rating'))
+        review_count_present = _has_value(row.get('count_of_reviews'))
 
-    if review_count is not None and star_count is not None:
-        if review_count != star_count:
-            errors.add('review_count_match')
-    if rating is not None and star_count is not None:
-        if (rating == 0) != (star_count == 0):
+        if review_count is not None and star_count is not None:
+            if review_count != star_count:
+                errors.add('review_count_match')
+        if rating is not None and star_count is not None:
+            if (rating == 0) != (star_count == 0):
+                errors.add('review_zero_pair')
+        if rating is not None and review_count is not None:
+            if (rating == 0) != (review_count == 0):
+                errors.add('review_zero_pair')
+        if rating_present != review_count_present:
             errors.add('review_zero_pair')
-    if rating is not None and review_count is not None:
-        if (rating == 0) != (review_count == 0):
-            errors.add('review_zero_pair')
-    if rating_present != review_count_present:
-        errors.add('review_zero_pair')
+
+        if rule_key is not None:
+            return errors & {rule_key}
 
     savings_present = _has_value(row.get('savings'))
     original_present = _has_value(row.get('original_sku_price'))
@@ -621,11 +626,13 @@ def _lotuss_monitoring_active(product_line):
     return False
 
 
-def build_tse_crossfield_result(cursor, target_date, product_line, from_date=None):
+def build_tse_crossfield_result(cursor, target_date, product_line, from_date=None, rule_id=None):
     """Return summary and detail material for one TSE product line."""
     key = normalize_tse_product_line(product_line)
     source = get_tse_source(key)
     rules = load_active_tse_rules(cursor, key)
+    if rule_id is not None and phase2_enabled():
+        rules = [rule for rule in rules if str(rule['rule_id']) == str(rule_id)]
     rows = load_latest_tse_rows(cursor, target_date, key, from_date=from_date)
     if not _lotuss_monitoring_active(key):
         rules = [
@@ -654,7 +661,7 @@ def build_tse_crossfield_result(cursor, target_date, product_line, from_date=Non
         country='TSE', product_line=key.rsplit('_', 1)[-1],
     )
     evaluations = {
-        str(row.get('id')): evaluate_tse_row(row)
+        str(row.get('id')): evaluate_tse_row(row, rules[0]['rule_key'] if phase2_enabled() and rule_id is not None and rules else None)
         for row in rows
     }
     retailer_rows = {}
@@ -848,7 +855,7 @@ def get_tse_cross_field_rule_detail(
         cursor, target_date, product_line, rule_id, days=1):
     from_date = target_date - timedelta(days=max(1, int(days)) - 1)
     result = build_tse_crossfield_result(
-        cursor, target_date, product_line, from_date=from_date,
+        cursor, target_date, product_line, from_date=from_date, rule_id=rule_id,
     )
     selected = next((
         rule for rule in result['rule_results']

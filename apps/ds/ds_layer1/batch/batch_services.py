@@ -7,7 +7,7 @@ from apps.common.targets import load_monitoring_targets_with_local_time, format_
 from . import batch_repositories
 
 
-def get_batches_for_date(target_date):
+def get_batches_for_date(target_date, *, on_error=None):
     """특정 날짜의 배치 목록을 리테일러별로 그룹화하여 반환"""
     batches_by_retailer = {}
 
@@ -25,7 +25,10 @@ def get_batches_for_date(target_date):
                 'memo': batch['memo']
             })
     except Exception as e:
-        print(f"Error loading batches: {e}")
+        if on_error is None:
+            print(f"Error loading batches: {e}")
+        else:
+            on_error(e)
 
     return batches_by_retailer
 

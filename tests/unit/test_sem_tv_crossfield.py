@@ -6,6 +6,13 @@ from apps.dx.dx_layer3.cross_field import sem_services as services
 
 
 class SemTvCrossfieldTests(unittest.TestCase):
+    def test_copy_query_matches_samsclub_alias_for_displayed_rows(self):
+        from apps.common.sem_retail import SEM_SOURCE_CONFIG
+        query = services.build_sem_display_query(SEM_SOURCE_CONFIG['sem_tv'], '2026-11-28', ["Sam's Club"],
+                                                 rows=[{'account_name': 'samsclub', 'item': '123', 'id': 1}])
+        self.assertIn("item IN ('123')", query)
+        self.assertIn("'samsclub'", query)
+
     day = date(2026, 11, 28)
     rule_id = 'sem_tv:mx_tv_savings_amount_match'
     walmart = {

@@ -121,6 +121,7 @@ function buildLayer2NullGroups(tables, validationType) {
         }).filter(Boolean);
         if (members.length === 0) return;
 
+        const hasResults = members.some(member => String(member.table.status || '').toUpperCase() !== 'ERROR' || (member.table.retailers || []).some(row => String(row.status || '').toUpperCase() !== 'ERROR'));
         const totalRecords = members.reduce(function(total, member) {
             return total + Number(
                 member.table.total_records || member.table.total_checked || 0
@@ -130,7 +131,7 @@ function buildLayer2NullGroups(tables, validationType) {
             return total + Number(member.table.total_issues || 0);
         }, 0);
         const hasError = members.some(function(member) {
-            return String(member.table.status || '').toUpperCase() === 'ERROR';
+            return String(member.table.status || '').toUpperCase() === 'ERROR' || (member.table.retailers || []).some(row => String(row.status || '').toUpperCase() === 'ERROR');
         });
         entries.push({
             type: 'group',
@@ -139,7 +140,7 @@ function buildLayer2NullGroups(tables, validationType) {
             description: validationType && validationType.type_name
                 ? `${group.key.toUpperCase()} TV/REF/LDY ${validationType.type_name}`
                 : group.description,
-            members,
+            members, hasResults, showError: !validationType || validationType.type !== 'format',
             total_records: totalRecords,
             total_issues: totalIssues,
             status: hasError ? 'ERROR' : totalIssues > 0 ? 'CRITICAL' : 'OK'
@@ -217,15 +218,15 @@ function rememberLayer2SidebarStats(date, data) {
     if (data.scoped_table) return;
     const snapshot = getLayer2SidebarSnapshot(date);
     (data.validation_types || []).forEach(function(validation) {
-        if (validation.status === 'ERROR') return;
+        if (validation.type === 'format' && validation.status === 'ERROR') return;
         const section = LAYER2_SIDEBAR_GROUP_BY_TYPE[validation.type];
         if (!section) return;
         // Persist counts only, never product rows or review evidence.
         snapshot.sections[section] = { savedAt: Date.now(), data: {
             date: date, validation_types: [{ type: validation.type,
-                total_issues: validation.total_issues,
+                total_issues: validation.total_issues, status: validation.status,
                 tables: (validation.tables || []).map(function(table) {
-                    return { table: table.table, table_name: table.table_name, total_issues: table.total_issues };
+                    return { table: table.table, table_name: table.table_name, total_issues: table.total_issues, status: table.status };
                 }) }]
         } };
     });
@@ -250,9 +251,15 @@ function invalidateLayer2SidebarStats(date) {
     saveLayer2SidebarSnapshot();
 }
 
-function fetchLayer2SidebarStats(date, section) {
+function freshLayer2SidebarData(date, section) {
     const entry = getLayer2SidebarSnapshot(date).sections[section];
-    if (entry && Date.now() - entry.savedAt < LAYER2_SIDEBAR_TTL) return Promise.resolve(entry.data);
+    const failed = entry && (entry.data.validation_types || []).some(item => item.status === 'ERROR');
+    return entry && !failed && Date.now() - entry.savedAt < LAYER2_SIDEBAR_TTL ? entry.data : null;
+}
+
+function fetchLayer2SidebarStats(date, section) {
+    const fresh = freshLayer2SidebarData(date, section);
+    if (fresh) return Promise.resolve(fresh);
     const key = date + ':' + section;
     if (layer2SidebarPending.has(key)) return layer2SidebarPending.get(key);
     const generation = layer2SidebarGeneration;
@@ -303,6 +310,10 @@ function updateLayer2SidebarIssueBadges(data) {
         if (!groupKey) return;
 
         const tables = validationType.tables || [];
+        if (validationType.type !== 'format' && (validationType.status === 'ERROR' || tables.some(table => table.status === 'ERROR' || (table.retailers || []).some(row => row.status === 'ERROR')))) {
+            if (typeof clearSidebarIssueBadges === 'function') clearSidebarIssueBadges([groupKey]);
+            return;
+        }
         const itemCounts = tables.map(function(table) {
             return {
                 name: table.table_name || '',
@@ -354,7 +365,8 @@ function mergeLayer2Stats(target, source) {
     target.summary.total_issues = target.summary.null_issues
         + target.summary.format_issues
         + target.summary.duplicate_issues;
-    target.summary.overall_status = target.summary.total_issues === 0 ? 'OK' : 'CRITICAL';
+    target.summary.overall_status = target.validation_types.some(item => item.type !== 'format' && item.status === 'ERROR')
+        ? 'ERROR' : target.summary.total_issues === 0 ? 'OK' : 'CRITICAL';
     target.timestamp = source.timestamp || target.timestamp;
     return target;
 }
@@ -384,6 +396,7 @@ function markLayer2SectionError(target, section) {
         status: 'ERROR',
         tables: []
     }));
+    if (config.type !== 'format') target.summary.overall_status = 'ERROR';
     const displayOrder = { null: 0, format: 1, duplicate: 2 };
     target.validation_types.sort(function(left, right) {
         return (displayOrder[left.type] ?? 99) - (displayOrder[right.type] ?? 99);
@@ -401,9 +414,10 @@ function renderLayer2Stats(data, updateSidebar = true) {
 
 async function fetchLayer2StatsSection(date, section, table) {
     const tableParam = table ? `&table=${encodeURIComponent(table)}` : '';
-    const response = await fetch(
-        `/dx/layer2/api/stats/?date=${encodeURIComponent(date)}&section=${encodeURIComponent(section)}${tableParam}`
-    );
+    const url = `/dx/layer2/api/stats/?date=${encodeURIComponent(date)}&section=${encodeURIComponent(section)}${tableParam}`;
+    const initial = window.layer2InitialStats;
+    window.layer2InitialStats = null;
+    const response = await (initial && initial.url === url ? initial.response : fetch(url));
     if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
     }
@@ -439,20 +453,36 @@ async function fetchDXStats(tableTarget) {
             if (container) container.innerHTML =
                 '<div class="loading"><p style="color: var(--color-critical);">DX 데이터 로딩 실패</p></div>';
         });
-        // Prioritize the selected table; global counts run one section at a time.
+        // Finish the selected table before starting the sidebar.
         await detailTask;
-        for (const statsSection of Object.values(LAYER2_SIDEBAR_GROUP_BY_TYPE)) {
+        if (requestId !== layer2StatsRequestId || sidebarRequestId !== layer2SidebarRequestId) return;
+        const sections = Object.values(LAYER2_SIDEBAR_GROUP_BY_TYPE);
+        async function updateSection(statsSection) {
             if (requestId !== layer2StatsRequestId || sidebarRequestId !== layer2SidebarRequestId) return;
             try {
                 const data = await (!table && statsSection === section
                     ? detailRequest : fetchLayer2SidebarStats(date, statsSection));
-                if (!data || sidebarRequestId !== layer2SidebarRequestId) continue;
+                if (!data || sidebarRequestId !== layer2SidebarRequestId) return;
                 if (!table && statsSection === section) rememberLayer2SidebarStats(date, data);
                 updateLayer2SidebarIssueBadges(data);
             } catch (error) {
                 if (sidebarRequestId !== layer2SidebarRequestId) return;
                 console.error(`DX sidebar ${statsSection} Error:`, error);
+                if (statsSection !== 'format_validation') {
+                    const failedState = createLayer2StatsState(date);
+                    markLayer2SectionError(failedState, statsSection);
+                    rememberLayer2SidebarStats(date, failedState);
+                    updateLayer2SidebarIssueBadges(failedState);
+                }
             }
+        }
+        const pair = ['null_validation', 'anomaly_validation'];
+        const other = sections.filter(name => !pair.includes(name));
+        if (window.LAYER2.parallelSidebar && other.every(name => freshLayer2SidebarData(date, name))) {
+            // Sibling badges were already restored. Only these two reads need scheduling.
+            await Promise.all(pair.map(updateSection));
+        } else {
+            for (const name of sections) await updateSection(name);
         }
         return;
     }
@@ -460,6 +490,7 @@ async function fetchDXStats(tableTarget) {
     const state = createLayer2StatsState(date);
     const sections = ['null_validation', 'format_validation', 'anomaly_validation'];
     let successCount = 0;
+    state.pending_sections = sections.length;
 
     await Promise.allSettled(sections.map(async function(statsSection) {
         try {
@@ -468,11 +499,16 @@ async function fetchDXStats(tableTarget) {
             successCount += 1;
             rememberLayer2SidebarStats(date, data);
             mergeLayer2Stats(state, data);
+            state.pending_sections--;
             renderLayer2Stats(state);
         } catch (error) {
             console.error(`DX ${statsSection} Error:`, error);
             if (requestId !== layer2StatsRequestId) return;
             markLayer2SectionError(state, statsSection);
+            if (statsSection !== 'format_validation') {
+                rememberLayer2SidebarStats(date, {validation_types: state.validation_types.filter(item => LAYER2_SIDEBAR_GROUP_BY_TYPE[item.type] === statsSection)});
+            }
+            state.pending_sections--;
             renderLayer2Stats(state);
         }
     }));
@@ -490,35 +526,42 @@ function renderDXSummary(data) {
 
     const summary = data.summary;
 
-    el.textContent = summary.total_issues.toLocaleString();
+    const types = data.validation_types || [];
+    const incomplete = summary.overall_status === 'ERROR' || data.pending_sections > 0;
+    const hasResults = types.some(item => item.status !== 'ERROR' || (item.tables || []).some(table => table.status !== 'ERROR' || table.partial));
+    el.textContent = incomplete ? (hasResults ? '부분 ' + summary.total_issues.toLocaleString() : '-') : summary.total_issues.toLocaleString();
     el.className = `value ${summary.overall_status.toLowerCase()}`;
 
-    document.getElementById('dx-nullIssues').textContent = summary.null_issues.toLocaleString();
-    document.getElementById('dx-nullIssues').className = `value ${getStatusClass(summary.null_issues)}`;
-
+    [['null', 'dx-nullIssues', 'null_issues'], ['duplicate', 'dx-duplicateIssues', 'duplicate_issues']].forEach(function([type, id, key]) {
+        const item = types.find(entry => entry.type === type);
+        const value = document.getElementById(id);
+        const failed = item && item.status === 'ERROR';
+        value.textContent = !item && data.pending_sections ? '-' : failed
+            ? ((item.tables || []).some(table => table.status !== 'ERROR' || table.partial) ? '부분 ' + summary[key].toLocaleString() : '-')
+            : summary[key].toLocaleString();
+        value.className = `value ${failed ? 'error' : getStatusClass(summary[key])}`;
+    });
     document.getElementById('dx-formatIssues').textContent = summary.format_issues.toLocaleString();
     document.getElementById('dx-formatIssues').className = `value ${getStatusClass(summary.format_issues)}`;
-
-    document.getElementById('dx-duplicateIssues').textContent = summary.duplicate_issues.toLocaleString();
-    document.getElementById('dx-duplicateIssues').className = `value ${getStatusClass(summary.duplicate_issues)}`;
 }
 
-function renderInlineTableRow(member, childClass) {
+function renderInlineTableRow(member, childClass, vType) {
     const table = member.table;
     const issueCount = Number(table.total_issues || 0);
     const checkedCount = Number(table.total_records || table.total_checked || 0);
     const status = String(table.status || 'OK');
+    const failed = vType && vType.type !== 'format' && status === 'ERROR';
     return `
         <div class="table-item clickable-table ${childClass || ''}"
              onclick="showTableDetail(${member.index})">
             <div class="table-header">
                 <div class="table-info">
                     <span class="table-name">${renderCountryFlagLabel(table.table_name)}</span>
-                    <span class="null-table-checked">(${checkedCount.toLocaleString()}건 검사)</span>
+                    <span class="null-table-checked">${failed ? (table.partial ? '(부분 ' + checkedCount.toLocaleString() + '건 검사 · 조회 실패)' : '(조회 실패)') : '(' + checkedCount.toLocaleString() + '건 검사)'}</span>
                 </div>
                 <div class="table-stats">
-                    <span class="table-count ${status.toLowerCase()}">${issueCount.toLocaleString()}건</span>
-                    <span class="status-badge ${status.toLowerCase()}">${status}</span>
+                    <span class="table-count ${status.toLowerCase()}">${failed ? (table.partial ? '부분 ' + issueCount.toLocaleString() + '건' : '-') : issueCount.toLocaleString() + '건'}</span>
+                    <span class="status-badge ${status.toLowerCase()}">${failed ? '조회 실패' : status}</span>
                     <span class="toggle-icon">▶</span>
                 </div>
             </div>
@@ -527,19 +570,19 @@ function renderInlineTableRow(member, childClass) {
 
 function renderInlineTableList(vType) {
     return (vType.tables || []).map(function(table, index) {
-        return renderInlineTableRow({ table, index });
+        return renderInlineTableRow({ table, index }, '', vType);
     }).join('');
 }
 
 function renderInlineNullGroups(vType) {
     return buildLayer2NullGroups(vType.tables, vType).map(function(entry) {
         if (entry.type === 'table') {
-            return renderInlineTableRow(entry.member);
+            return renderInlineTableRow(entry.member, '', vType);
         }
 
         const groupId = `inline-null-group-${entry.key}`;
         const children = entry.members.map(function(member) {
-            return renderInlineTableRow(member, 'null-group-child');
+            return renderInlineTableRow(member, 'null-group-child', vType);
         }).join('');
         return `
             <div class="table-item null-country-group">
@@ -548,11 +591,11 @@ function renderInlineNullGroups(vType) {
                     <div class="null-country-info">
                         <span class="table-name">${renderCountryFlagLabel(entry.name)}</span>
                         <span class="null-country-description">${entry.description}</span>
-                        <span class="null-country-checked">${entry.total_records.toLocaleString()}건 검사</span>
+                        <span class="null-country-checked">${entry.showError && entry.status === 'ERROR' ? (entry.hasResults ? '부분 ' + entry.total_records.toLocaleString() + '건 검사' : '조회 실패') : entry.total_records.toLocaleString() + '건 검사'}</span>
                     </div>
                     <div class="table-stats">
-                        <span class="table-count ${entry.status.toLowerCase()}">${entry.total_issues.toLocaleString()}건</span>
-                        <span class="status-badge ${entry.status.toLowerCase()}">${entry.status}</span>
+                        <span class="table-count ${entry.status.toLowerCase()}">${entry.showError && entry.status === 'ERROR' ? (entry.hasResults ? '부분 ' + entry.total_issues.toLocaleString() + '건' : '-') : entry.total_issues.toLocaleString() + '건'}</span>
+                        <span class="status-badge ${entry.status.toLowerCase()}">${entry.showError && entry.status === 'ERROR' ? '조회 실패' : entry.status}</span>
                         <span class="toggle-icon" id="icon-${groupId}">▶</span>
                     </div>
                 </div>
@@ -583,7 +626,12 @@ function renderDXValidationTypes(data) {
         // 테이블 클릭 → 인라인 상세 전환
         const vType = data.validation_types[0];
         if (vType && vType.tables) {
-            html = renderInlineNullGroups(vType);
+            html = vType.type !== 'format' && vType.status === 'ERROR' && !vType.tables.length
+                ? '<div class="loading">조회 실패</div>' : renderInlineNullGroups(vType);
+            if (vType.type !== 'format' && vType.status === 'ERROR' && vType.tables.length && vType.failed_sources?.length) {
+                const sources = Array.from(new Set(vType.failed_sources)).map(name => esc(name)).join(', ');
+                html = '<p role="status">조회 실패 · ' + sources + '</p>' + html;
+            }
         }
         // focus 결정: currentFocusTable > URL focus
         var focusTarget = currentFocusTable;
@@ -610,7 +658,7 @@ function renderDXValidationTypes(data) {
                         <div class="inline-detail-header">
                             <div>
                                 <div class="inline-detail-title">${renderCountryFlagLabel(table.table_name)}</div>
-                                <div class="inline-detail-subtitle">${(table.total_records || table.total_checked || 0).toLocaleString()}건 검사 | ${table.total_issues}건 오류</div>
+                                <div class="inline-detail-subtitle">${vType.type !== 'format' && table.status === 'ERROR' ? (table.partial ? '부분 ' + (table.total_records || table.total_checked || 0).toLocaleString() + '건 검사 | 부분 ' + table.total_issues + '건 오류 · 조회 실패' : '조회 실패') : (table.total_records || table.total_checked || 0).toLocaleString() + '건 검사 | ' + table.total_issues + '건 오류'}</div>
                             </div>
                         </div>
                         <div class="inline-detail-body">
@@ -638,8 +686,8 @@ function renderDXValidationTypes(data) {
                             </div>
                         </div>
                         <div class="validation-stats">
-                            <span class="validation-count ${vType.status.toLowerCase()}">${vType.total_issues.toLocaleString()}건</span>
-                            <span class="status-badge ${vType.status.toLowerCase()}">${vType.status}</span>
+                            <span class="validation-count ${vType.status.toLowerCase()}">${vType.type !== 'format' && vType.status === 'ERROR' ? ((vType.tables || []).some(table => table.status !== 'ERROR' || table.partial) ? '부분 ' + vType.total_issues.toLocaleString() + '건' : '-') : vType.total_issues.toLocaleString() + '건'}</span>
+                            <span class="status-badge ${vType.status.toLowerCase()}">${vType.type !== 'format' && vType.status === 'ERROR' ? '조회 실패' : vType.status}</span>
                             <span class="toggle-icon" id="toggle-dx-v-${vIdx}">▶</span>
                         </div>
                     </div>
@@ -670,7 +718,7 @@ function showTableDetail(tableIdx) {
             <div class="inline-detail-header">
                 <div>
                     <div class="inline-detail-title">${renderCountryFlagLabel(table.table_name)}</div>
-                    <div class="inline-detail-subtitle">${(table.total_records || table.total_checked || 0).toLocaleString()}건 검사 | ${table.total_issues}건 오류</div>
+                    <div class="inline-detail-subtitle">${vType.type !== 'format' && table.status === 'ERROR' ? (table.partial ? '부분 ' + (table.total_records || table.total_checked || 0).toLocaleString() + '건 검사 | 부분 ' + table.total_issues + '건 오류 · 조회 실패' : '조회 실패') : (table.total_records || table.total_checked || 0).toLocaleString() + '건 검사 | ' + table.total_issues + '건 오류'}</div>
                 </div>
             </div>
             <div class="inline-detail-body">
@@ -694,16 +742,17 @@ function renderDashboardTableItem(vType, vIdx, table, tIdx, childClass) {
     const checkedCount = Number(table.total_records || table.total_checked || 0);
     const issueCount = Number(table.total_issues || 0);
     const status = String(table.status || 'OK');
+    const failed = vType && vType.type !== 'format' && status === 'ERROR';
     return `
         <div class="table-item ${childClass || ''}">
             <div class="table-header" onclick="toggleTable(${vIdx}, ${tIdx})">
                 <div class="table-info">
                     <span class="table-name">${renderCountryFlagLabel(table.table_name)}</span>
-                    <span class="null-table-checked">(${checkedCount.toLocaleString()}건 검사)</span>
+                    <span class="null-table-checked">${failed ? (table.partial ? '(부분 ' + checkedCount.toLocaleString() + '건 검사 · 조회 실패)' : '(조회 실패)') : '(' + checkedCount.toLocaleString() + '건 검사)'}</span>
                 </div>
                 <div class="table-stats">
-                    <span class="table-count ${status.toLowerCase()}">${issueCount.toLocaleString()}건</span>
-                    <span class="status-badge ${status.toLowerCase()}">${status}</span>
+                    <span class="table-count ${status.toLowerCase()}">${failed ? (table.partial ? '부분 ' + issueCount.toLocaleString() + '건' : '-') : issueCount.toLocaleString() + '건'}</span>
+                    <span class="status-badge ${status.toLowerCase()}">${failed ? '조회 실패' : status}</span>
                     <span class="toggle-icon" id="toggle-dx-t-${vIdx}-${tIdx}">▶</span>
                 </div>
             </div>
@@ -734,11 +783,11 @@ function renderDashboardNullGroups(vType, vIdx) {
                     <div class="null-country-info">
                         <span class="table-name">${renderCountryFlagLabel(entry.name)}</span>
                         <span class="null-country-description">${entry.description}</span>
-                        <span class="null-country-checked">${entry.total_records.toLocaleString()}건 검사</span>
+                        <span class="null-country-checked">${entry.showError && entry.status === 'ERROR' ? (entry.hasResults ? '부분 ' + entry.total_records.toLocaleString() + '건 검사' : '조회 실패') : entry.total_records.toLocaleString() + '건 검사'}</span>
                     </div>
                     <div class="table-stats">
-                        <span class="table-count ${entry.status.toLowerCase()}">${entry.total_issues.toLocaleString()}건</span>
-                        <span class="status-badge ${entry.status.toLowerCase()}">${entry.status}</span>
+                        <span class="table-count ${entry.status.toLowerCase()}">${entry.showError && entry.status === 'ERROR' ? (entry.hasResults ? '부분 ' + entry.total_issues.toLocaleString() + '건' : '-') : entry.total_issues.toLocaleString() + '건'}</span>
+                        <span class="status-badge ${entry.status.toLowerCase()}">${entry.showError && entry.status === 'ERROR' ? '조회 실패' : entry.status}</span>
                         <span class="toggle-icon" id="icon-${groupId}">▶</span>
                     </div>
                 </div>
@@ -754,7 +803,8 @@ function retailerCardAttributes(table, retailer, count = 0, code = '') {
 }
 
 function renderDXTableDetail(vType, table) {
-    let html = '';
+    let html = vType.type !== 'format' && table.status === 'ERROR'
+        ? '<p class="loading">조회 실패</p>' : '';
     const tableName = table.table_name;
     const tableCode = table.table || '';
 
@@ -813,7 +863,7 @@ function renderDXTableDetail(vType, table) {
                          ${!(hasIssue || queryCount > 0) ? 'style="cursor: default;"' : 'style="cursor: pointer;"'}>
                         <div class="retailer-header">
                             <span class="retailer-name">${esc(retailer.retailer)}</span>
-                            <span class="retailer-issue-count ${cardClass}">${retailer.validation_label || (supportsReview ? countLabel : nullCount + '건')}</span>
+                            <span class="retailer-issue-count ${cardClass}">${loadError ? '조회 실패' : retailer.validation_label || (supportsReview ? countLabel : nullCount + '건')}</span>
                         </div>
                         <div class="retailer-detail">
                             ${supportsReview || retailer.preview_mode ? `총 ${totalCount.toLocaleString()}건 검사 · 필수값 NULL 항목` : `총 ${totalCount.toLocaleString()}건 중 필수값 NULL 레코드`}
@@ -914,7 +964,7 @@ function renderDXTableDetail(vType, table) {
                      ${!reviewGroups ? 'style="cursor: default;"' : ''}>
                     <div class="retailer-header">
                         <span class="retailer-name">${esc(retailer.retailer)}</span>
-                        <span class="retailer-issue-count ${(retailer.status || 'ok').toLowerCase()}">${retailer.validation_label || dupGroups + '건'}</span>
+                        <span class="retailer-issue-count ${(retailer.status || 'ok').toLowerCase()}">${retailer.status === 'ERROR' ? '조회 실패' : retailer.validation_label || dupGroups + '건'}</span>
                     </div>
                     <div class="retailer-detail">${detailText}</div>
                 </div>

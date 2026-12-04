@@ -19,6 +19,9 @@ from apps.common.seg_retail import SEG_SOURCE_CONFIG
 from apps.common.seda_retail import SEDA_SOURCE_CONFIG
 from apps.common.seib_retail import ECI_APPLIANCE_PRODUCTS, ECI_APPLIANCE_START, SEIB_SOURCE_CONFIG
 from apps.common.seuk_retail import SEUK_SOURCE_CONFIG
+from apps.common.tse_retail import TSE_SOURCE_CONFIG
+from apps.dx.dx_layer1.retail.costco import DRYER_SOURCE as SEA_DRYER_SOURCE
+from apps.dx.dx_layer1.seg_retail.sources import SEG_SOURCE_CONFIG as SEG_LAYER1_SOURCES
 from apps.common.source_dates import source_date_sql
 
 
@@ -38,15 +41,16 @@ def _sea_backup_source(product_key):
 
 
 def _sea_dryer_backup_source():
+    source = SEA_DRYER_SOURCE
     return {
-        'key': 'sea_ldy_dryer',
-        'source_key': 'sea_ldy_dryer',
+        'key': source['source_key'],
+        'source_key': source['source_key'],
         'country': 'SEA',
-        'category': 'SEA LDY_DRYER',
-        'product_line': 'sea_ldy_dryer',
-        'source_table': 'public.ldy_dryer_retail',
+        'category': f"SEA {source['category']}",
+        'product_line': source['source_key'],
+        'source_table': source['table_name'],
         'backup_table': 'public.ldy_dryer_retail_backup',
-        'date_column': 'a.crawl_datetime',
+        'date_column': f"a.{source['date_column']}",
         'date_mode': 'raw_source_text',
     }
 
@@ -97,15 +101,16 @@ def _seg_backup_source(source_key):
 
 
 def _seg_dryer_backup_source():
+    source = SEG_LAYER1_SOURCES['seg_ldy_dryer']
     return {
-        'key': 'seg_ldy_dryer',
-        'source_key': 'seg_ldy_dryer',
+        'key': source['source_key'],
+        'source_key': source['source_key'],
         'country': 'SEG',
-        'category': 'SEG LDY_DRYER',
-        'product_line': 'seg_ldy_dryer',
-        'source_table': 'dx_seg.dx_seg_ldy_dryer_retail',
+        'category': f"SEG {source['category']}",
+        'product_line': source['source_key'],
+        'source_table': source['table_name'],
         'backup_table': 'dx_seg.dx_seg_ldy_dryer_retail_backup',
-        'date_column': 'a.crawl_datetime',
+        'date_column': f"a.{source['date_column']}",
         'date_mode': 'raw_source_text',
     }
 
@@ -135,7 +140,7 @@ def _seib_backup_source(source_key):
         'product_line': source_key,
         'source_table': source['table_name'],
         'backup_table': source['table_name'] + '_backup',
-        'date_column': 'a.crawl_datetime',
+        'date_column': f"a.{source['date_column']}",
         'date_mode': 'raw_source_text',
     }
 
@@ -150,8 +155,30 @@ def _seuk_backup_source(source_key):
         'product_line': source_key,
         'source_table': source['table_name'],
         'backup_table': source['table_name'] + '_backup',
-        'date_column': 'a.crawl_datetime',
+        'date_column': f"a.{source['date_column']}",
         'date_mode': 'raw_source_text',
+    }
+
+
+_TSE_BACKUP_TABLES = {
+    'tse_tv': 'dx_tse.dx_tse_tv_retail_com_backup',
+    'tse_ref': 'dx_tse.dx_tse_ref_retail_com_backup',
+    'tse_ldy': 'dx_tse.dx_tse_ldy_retail_com_backup',
+}
+
+
+def _tse_backup_source(source_key):
+    source = TSE_SOURCE_CONFIG[source_key]
+    return {
+        'key': source_key,
+        'source_key': source_key,
+        'country': 'TSE',
+        'category': source['display_name'],
+        'product_line': source_key,
+        'source_table': source['table_name'],
+        'backup_table': _TSE_BACKUP_TABLES[source_key],
+        'date_column': 'a.crawl_datetime',
+        'date_mode': 'text_prefix',
     }
 
 
@@ -161,40 +188,9 @@ _BACKUP_SOURCES = tuple(
 ) + (_sea_dryer_backup_source(),) + tuple(
     _seda_backup_source(source_key)
     for source_key in ('seda_tv', 'seda_ref', 'seda_ldy')
-) + (
-    {
-        'key': 'tse_tv',
-        'source_key': 'tse_tv',
-        'country': 'TSE',
-        'category': 'TSE TV',
-        'product_line': 'tse_tv',
-        'source_table': 'dx_tse.dx_tse_tv_retail_com',
-        'backup_table': 'dx_tse.dx_tse_tv_retail_com_backup',
-        'date_column': 'a.crawl_datetime',
-        'date_mode': 'text_prefix',
-    },
-    {
-        'key': 'tse_ref',
-        'source_key': 'tse_ref',
-        'country': 'TSE',
-        'category': 'TSE REF',
-        'product_line': 'tse_ref',
-        'source_table': 'dx_tse.dx_tse_ref_retail_com',
-        'backup_table': 'dx_tse.dx_tse_ref_retail_com_backup',
-        'date_column': 'a.crawl_datetime',
-        'date_mode': 'text_prefix',
-    },
-    {
-        'key': 'tse_ldy',
-        'source_key': 'tse_ldy',
-        'country': 'TSE',
-        'category': 'TSE LDY',
-        'product_line': 'tse_ldy',
-        'source_table': 'dx_tse.dx_tse_ldy_retail_com',
-        'backup_table': 'dx_tse.dx_tse_ldy_retail_com_backup',
-        'date_column': 'a.crawl_datetime',
-        'date_mode': 'text_prefix',
-    },
+) + tuple(
+    _tse_backup_source(source_key)
+    for source_key in ('tse_tv', 'tse_ref', 'tse_ldy')
 ) + tuple(
     _siel_backup_source(source_key)
     for source_key in ('siel_tv', 'siel_ref', 'siel_ldy')
@@ -406,42 +402,6 @@ def backup_tv_retail(username='', target_date=None):
 
 def backup_hhp_retail(username='', target_date=None):
     return {'success': True, 'count': 0, 'category': 'HHP', 'excluded': True}
-
-    """HHP retail 데이터 백업 (신규 데이터만 INSERT)"""
-    conn = get_dx_connection()
-    cursor = conn.cursor()
-    try:
-        date_sql, date_params = _date_condition('a.crawl_strdatetime', target_date)
-
-        cursor.execute(f"""
-            SELECT COUNT(*), MIN(a.id), MAX(a.id)
-            FROM hhp_retail_com a
-            LEFT JOIN hhp_retail_com_backup b ON a.id = b.id
-            WHERE b.id IS NULL
-            {date_sql}
-        """, date_params)
-        count, min_id, max_id = cursor.fetchone()
-
-        if count > 0:
-            cursor.execute(f"""
-                INSERT INTO hhp_retail_com_backup
-                SELECT a.*
-                FROM hhp_retail_com a
-                LEFT JOIN hhp_retail_com_backup b ON a.id = b.id
-                WHERE b.id IS NULL
-                {date_sql}
-            """, date_params)
-            _insert_backup_log(cursor, 'hhp', 'hhp_retail_com', target_date, count, min_id, max_id, username)
-            conn.commit()
-
-        return {'success': True, 'count': count, 'category': 'HHP'}
-    except Exception as e:
-        conn.rollback()
-        log_error(e, 'backup')
-        return {'success': False, 'error': '백업 중 오류가 발생했습니다.', 'category': 'HHP'}
-    finally:
-        cursor.close()
-        conn.close()
 
 
 def get_backup_count(target_date=None):

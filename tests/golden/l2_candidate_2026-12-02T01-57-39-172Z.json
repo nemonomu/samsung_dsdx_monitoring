@@ -1,0 +1,1094 @@
+{
+  "2026-10-28": [
+    {
+      "type": "null",
+      "status": "OK",
+      "total": 0,
+      "tables": [
+        {
+          "name": "tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "118c81237457ef5519298ff1e884a4e0da361b9309f32a6adf851fdb8f7fe2bf"
+        },
+        {
+          "name": "sea_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "338cd88cc5517b8a073bf42881ff82e0bd7a9fccab9cf7f6f369399071ce7521"
+        },
+        {
+          "name": "sea_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "b6df3b794e03a29388fe5f7960aee411e0130fab101669518c56b5cebf967171"
+        },
+        {
+          "name": "sea_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "8eefaeeef9e5179a2fa7c7688417df65d7e08b6a72472eedba2854a96c11cc30"
+        },
+        {
+          "name": "seda_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "2a6c5994b89fb366ddcbd67c10c8b83de319e2eaddf475b062558b2222b75965"
+        },
+        {
+          "name": "seda_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "d8a1ff04b901f969949e6598b48f3d04b5d679079520876bef18b0eaffdac28d"
+        },
+        {
+          "name": "seda_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "09aabf90b753f282198130cbcc262de4bcda82433edecf2f3ff92d0ec9cb3812"
+        },
+        {
+          "name": "siel_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "4f22205dff85502b9b4b2cee80119ca902f4c08768e4b51d58984c13fd808a2b"
+        },
+        {
+          "name": "siel_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "25d44f655e5c857890efd6c7006134e849805b1aa131392efafe72cdfb284c0d"
+        },
+        {
+          "name": "siel_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "68549268b60fa5d14d65a508e8a09745c72cd8f7ecc6979b6c6ca93c00dab06e"
+        },
+        {
+          "name": "seg_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "55acb38cb70998bded8680443ac1e85869e9828a05b3902502ddc58f523c0287"
+        },
+        {
+          "name": "seg_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "554fe519a14aabe4ebe0ec86da0affaa65f5e71d1dcab6ed6d7667c576dd5562"
+        },
+        {
+          "name": "seg_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "22bc4dd8c07c6570352064e07dbb2514dd5d2c05a8419d6d27d4b9cf954a92dd"
+        },
+        {
+          "name": "seg_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "d82229fcfad0d11dfb6ce959ae1a484ae6b8953582ae72c3d7eb8eb5ae05fef3"
+        },
+        {
+          "name": "sem_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "ffe5e419bc0d573ff680af4cb59ec05c23b23e3a9b1fa81341bfbfbc6435bf9d"
+        },
+        {
+          "name": "sem_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "de90cfa5abdaaef63eb9971a019e98b309060d600c94f5018fc56b8cc6112ef5"
+        },
+        {
+          "name": "sem_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "6af8fe7502666489eb3161eabdad62611c15343ad613b9beb6fe75faf68cf95b"
+        },
+        {
+          "name": "sem_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "e34cec5f199ffb96b30798335829841d19b773bfcfd86b7951b98a76e9e9ba8c"
+        },
+        {
+          "name": "tse_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "5e663f24ed7e79d58aad3ec36fb75b73443826773f6531a1b6b3326609a1f3e3"
+        },
+        {
+          "name": "tse_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "fe9dec205aa57a086eaa4d5f774dc8d02acf4e2b6eac11cb8445d63265bfad59"
+        },
+        {
+          "name": "tse_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "0eddea02252507f32833c81037bfc6f0f39310c6eb59678ab0736dd21b45d286"
+        },
+        {
+          "name": "seib_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "94159ff6222cb1fb95b30264bf03ea9fa4af27fba2b25653773c6249e44c30d3"
+        },
+        {
+          "name": "seib_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "f82e8a6ac194e78cc8f9e07700db679b81935b45531f030e6bd2ca3d48401b0f"
+        },
+        {
+          "name": "seib_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "1c9c1c514a3cfc5cbee281291f747f9d7b3b2f70999f83842d0bd3e28f0c4003"
+        },
+        {
+          "name": "seib_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "5ac8b63e7f799203a92896a42deeed36abef9d5810693b71e64deab51e7ad6b6"
+        },
+        {
+          "name": "seuk_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "fdbb097c0b87f92a1af9c28835853cec00625e58ae5389839e16e45e273c9552"
+        },
+        {
+          "name": "seuk_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "183787f715f96d691a2d1ce01b7c72a569634b432c18f4dd468dc202c664b2b4"
+        },
+        {
+          "name": "seuk_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "e4b4f203d557d792d63c3c584d059b1b5fde80e97172db4eb4847c42d22429c3"
+        },
+        {
+          "name": "seuk_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "d0f208e2383d695c633a6b9f6764a882ac7e7c9efa29121fc6034c98e2b12129"
+        }
+      ]
+    },
+    {
+      "type": "duplicate",
+      "status": "OK",
+      "total": 0,
+      "tables": [
+        {
+          "name": "tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "91c83aaeffba45b5bb17d473be6d0e0f0e1bc4419012aba88c4a7b26afffae9d"
+        },
+        {
+          "name": "sea_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "1c63f455d1b02841812a121804456aefb8173b0813d43ae8c7cc1ae3cb2b9a32"
+        },
+        {
+          "name": "sea_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "35557855e6c4f554f30106214e76d099874f2248dbbb0ea00a460d7575cd42a3"
+        },
+        {
+          "name": "sea_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "e0b9ff25fb7170166cadc71e30fa013c6136474aad55ed8da9d3cb7aba342d6d"
+        },
+        {
+          "name": "seda_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "1047de8b24586ba44ed42dda6a1ba3a6946d2168bba87ff295a9134b59a093c9"
+        },
+        {
+          "name": "seda_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "a94cb1c3eae16cbbd8cda287b2391aabda2f846455ce3d714695bf5228970a3e"
+        },
+        {
+          "name": "seda_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "6d3fc33ec8c5bb90af8271ddbf1e5fd09ba6a253f295d8cafcd0942b80bd1669"
+        },
+        {
+          "name": "siel_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "762d3816fa387aab2bb44209c0215d432170a3b995f7374f97191531f8644f03"
+        },
+        {
+          "name": "siel_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "3c7a9693ce6b7e904e644e66f95b9a2086c59dec7e76349c745b4b50de1db4af"
+        },
+        {
+          "name": "siel_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "39e21e0b3df0a1af0bc10d8eae3b945bff60394c06da5ad805a1bc5c377f430c"
+        },
+        {
+          "name": "seg_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "f218d45329b6776e798e9d215490d6cba8e2ad0a0cba53b5e50427b38316fc75"
+        },
+        {
+          "name": "seg_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "99c63121beb39286c977c3b5b7fc08a30971b83905940a8ed0608c16e62d0808"
+        },
+        {
+          "name": "seg_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "62714c02f4cdadcdd4427c9233b70710b0e0d1f22763e7f65d19864b94155537"
+        },
+        {
+          "name": "seg_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "a656503ad93244bce0f791d2b8d9a584f51b11de466aaa5a4653839a739ec861"
+        },
+        {
+          "name": "sem_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "58f5e9985b0e57cb661fbb47c5bd59c74025aa54ef11098d9661b87dde56ef88"
+        },
+        {
+          "name": "sem_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "ee529245af2f3111818980e4d2caa57f7273c66258c5c9dda5aa72f5ac56a54a"
+        },
+        {
+          "name": "sem_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "132b1e42fba88958f1dd3f9eacdcf1b53431a521db43e1d5b71d564749b969e8"
+        },
+        {
+          "name": "sem_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "5d8f7de506aa6f221eb1c4dbd9ad129ed8c1a8fb4bce30ad84b8b2e37789222f"
+        },
+        {
+          "name": "tse_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "8f1d731a53d14951e381cc2cc5af7901bad9400c5a7162108ea2dd1989eaa0be"
+        },
+        {
+          "name": "tse_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "32dc17f471bd1a9ee6bc45b53728a871902aec210cc9e88fcbae0da212f281d8"
+        },
+        {
+          "name": "tse_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "014996fd6747cfc174269bbab624fd639f4b855d3c91809287c562fd1c78c9fc"
+        },
+        {
+          "name": "seib_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "49e822a9f669ff357192e6c6696b6c99d737d1c4d22ced09b413f9b3655effef"
+        },
+        {
+          "name": "seib_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "d882027a4963262b9f9e28297686d5ad4993d279ff3f3b9b05f0b96537e25614"
+        },
+        {
+          "name": "seib_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "fe3b4de3ae87d6e0acac02697124b380c0ec19f53d989c3ce095f7b366c3d662"
+        },
+        {
+          "name": "seib_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "0b2eee5d240bb265cc732545037efeb44167b3abd3a204810b38b0b283d2a5c3"
+        },
+        {
+          "name": "seuk_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "29e43b13cd860d1508a5577421d9b9e02e1197ee467e346b6060a07c2b97b11e"
+        },
+        {
+          "name": "seuk_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "146aa70719db18485ae113801fbaeed1d746f4a5d80dde1ebf50ae6ba97c488f"
+        },
+        {
+          "name": "seuk_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "b462b29b97343b2bce14b07f9e47f18c585901e7f8a71a45abf65dfa3b76f1ee"
+        },
+        {
+          "name": "seuk_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "0e90edd7f38b526f89e6fccaffbe92a573b972de4fc56d3ccecf27fa26871f30"
+        }
+      ]
+    }
+  ],
+  "2026-10-29": [
+    {
+      "type": "null",
+      "status": "OK",
+      "total": 0,
+      "tables": [
+        {
+          "name": "tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "ec101a6b71f1e725e7bbd9a527f13ecdd0ba37ff48ad524587acd5cfd1d7dd98"
+        },
+        {
+          "name": "sea_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "fff28ef753b6e6b3c8be54fbbdc688850c214df14d9046aa16a94029815a4eff"
+        },
+        {
+          "name": "sea_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "6918fc4324f5ff8415e8de77d317b144ea792bd4e8ee299e69f2f60d267bfc2f"
+        },
+        {
+          "name": "sea_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "06cb2fc39f671b673a42a98e499b249894473197c58fa276e47c89584b96f7ff"
+        },
+        {
+          "name": "seda_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "c5005c77397b2528d676021a36218cb97a58ba4e2ead949efa35173d615120e0"
+        },
+        {
+          "name": "seda_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "e288e44fb2d5a1965dee53601e89d3f5f5eb5b9b1db6a9e6cf39f974ed312323"
+        },
+        {
+          "name": "seda_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "e9a9cf0202eb7bff8de1cae848f96378d32a0233b67ad804cf1381094d7ef86a"
+        },
+        {
+          "name": "siel_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "8a6177856e02b0925c56bfdcf4494a75cfbd421873e808fbf6fee3b95ba8f9e4"
+        },
+        {
+          "name": "siel_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "98b14b13f07037f9c7676c90b5f3314ab431ab280ad73810db3963aee3afe185"
+        },
+        {
+          "name": "siel_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "70aa24e3a69efcc82aa3f1d24deaf2473436a88e7ae5c837985433cbceb5d990"
+        },
+        {
+          "name": "seg_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "2dc5f557e982cbfacc6da755ac13db7f4e768d8dc740caca5444ea216d52d56b"
+        },
+        {
+          "name": "seg_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "7fc8b5dbc14cce8ee5eca5f525d72f71b6032292a2f5f271d11f72524f2dd1cf"
+        },
+        {
+          "name": "seg_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "26bb80ea854414ea777fdc08e3da95dcaaf076f5e7796e612facade0122e6a73"
+        },
+        {
+          "name": "seg_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "20833384cab4a2667f2e7a029626a24812288582614f9a3824d720f027f154f8"
+        },
+        {
+          "name": "sem_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "3bdbb9399a965348f7a9ad3f24c121b22cb2449ae94b09afdf2238e5c388ae4c"
+        },
+        {
+          "name": "sem_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "c3d90c5759cfd6285396993d2d036cf54c63b6fc433d012c3994d9472d4092ff"
+        },
+        {
+          "name": "sem_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "56bcd518a6ca9c41edb07300806838014a9407efde6f3af07690de602c4578dd"
+        },
+        {
+          "name": "sem_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "5808d378466cf7a73d897db93872b2e1400ac863aa115fa187862ab6405a426e"
+        },
+        {
+          "name": "tse_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "844b72fe6e0ef5fe535e99e4b307673eb0dc6cc340b6a5509d1a993d22a51730"
+        },
+        {
+          "name": "tse_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "ab0b6064fc6da1a17827552ae59e2739798e1883ae21476899746478d6d159e9"
+        },
+        {
+          "name": "tse_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "c57b6fa4a96415b306afa4b76387df0e5aebb7c83ed37fd59868a6278db925b7"
+        },
+        {
+          "name": "seib_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "0ced796801223edbb5e1db93cbf58bd5134d0995cb422aff0ea9e37317a5d9fa"
+        },
+        {
+          "name": "seib_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "fbcda38d25592e15e65499f417472a03a63b304482feb213b24089f840c51bf5"
+        },
+        {
+          "name": "seib_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "fa0a608dbcd6020eb1cebd66816543db4eec018275024de481a38a856fcda772"
+        },
+        {
+          "name": "seib_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "3b4eb17f6541848f61a3dfa9bec8df20be814beccd0f4af271e4715a229dd070"
+        },
+        {
+          "name": "seuk_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "a2f836aa554e52ae9b10f54165ea833c371b59f59240dc7a5b5ba383ffb04ca8"
+        },
+        {
+          "name": "seuk_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "c645a04b24cb917ec5652fedcae17f6e0a2d42a05fab015088fe8c97b200be88"
+        },
+        {
+          "name": "seuk_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "242450111691c5b7d5666058540f1fdf9dd6e57abe043985d7d15508619ad963"
+        },
+        {
+          "name": "seuk_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "8436454711f42d3621076ec87044cd16f6150ac447db5e9de145434201f00511"
+        }
+      ]
+    },
+    {
+      "type": "duplicate",
+      "status": "OK",
+      "total": 0,
+      "tables": [
+        {
+          "name": "tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "506696be2de271f933bd5b6c05bf06f37d1a44eaecd676c3c35fe4466ae2e7b3"
+        },
+        {
+          "name": "sea_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "95d8eadbd63919f5c8cdbabc83b75dacccc0675e6ba47423743a7e51b820c093"
+        },
+        {
+          "name": "sea_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "106e3408391043312ed5b9edcdfaaee9ab15491d5974156fbe9f37b00814021d"
+        },
+        {
+          "name": "sea_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "8106975d080caf824e7b9c1baeea55153e74f582b2946424107a8d28f22e9d30"
+        },
+        {
+          "name": "seda_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "8491496abe2ad59f3d627de09523cee42d32d3f39a006a490bc096c0da7162a9"
+        },
+        {
+          "name": "seda_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "18730a230ee6d08229063dc85f0a56acae4014ab6774ac16c6b30f70f020e108"
+        },
+        {
+          "name": "seda_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "ead81feacac1946e862353fd856b2306d68d50dca7a9fb2376b81758706a1a83"
+        },
+        {
+          "name": "siel_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "aa0e9b0660988a2fad2153f93258ef06e0b51b0a8674215ee934e30ec9052a52"
+        },
+        {
+          "name": "siel_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "73e22c5c62788ab76f723af578f6a2026885707be2ecfa9933f7d357832645dc"
+        },
+        {
+          "name": "siel_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "2764b928a3c884d64daed032cfde18e815614d17b5740adb1a7e1d3b186e61c3"
+        },
+        {
+          "name": "seg_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "d80f6bfdca5486b34bf359f5c3f55bdcc9cebc26191a6fa930644ca861b86585"
+        },
+        {
+          "name": "seg_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "e956b56b429e7e2d369e7b1fcf28ffa166a07b9c8b6c1dd28fb11a463d88ba00"
+        },
+        {
+          "name": "seg_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "39da8ce825b00941ba5c43b54a7f74f0638a6d982f836268b35681a2c8204896"
+        },
+        {
+          "name": "seg_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "fdd6235827524f1555750960635b714e0533c0e8bd25d812c1c089c048e6aa7b"
+        },
+        {
+          "name": "sem_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "632aee3b86b2cb9bd6b49bcb58d7dfbf1e6c02039707f93f81aaefbfc7d97317"
+        },
+        {
+          "name": "sem_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "d4d904f4caf2054142aed0e9e9b1728f23ab32ab76a51d82743370be782e52a0"
+        },
+        {
+          "name": "sem_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "d1725a9ae515edafa00bf271d897e02d49ef6210ae616272761725b501e1d8f5"
+        },
+        {
+          "name": "sem_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "92613cacdf34e01d8bbc285827f77f1e319ecc70070e86cd946a3384705184da"
+        },
+        {
+          "name": "tse_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "8f1d731a53d14951e381cc2cc5af7901bad9400c5a7162108ea2dd1989eaa0be"
+        },
+        {
+          "name": "tse_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "9bebdea5264f23918c4328e07c3ef852f4a104ab1595074741ce8c809c928cc4"
+        },
+        {
+          "name": "tse_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "3c5ce1b619701015df9ded9436dc4a72a008039f0d6ec11c590a05cfa39a429c"
+        },
+        {
+          "name": "seib_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "8d267402a1b6e0acffc28aaba0a56189a6b406d53a1e77f9602f416ed32fa327"
+        },
+        {
+          "name": "seib_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "233aa50b858937c490a86c17fe7a216f4ccf6830f5c0050f3352b53547466b0f"
+        },
+        {
+          "name": "seib_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "3a19632f1d58729fb746f69895582d34b16fe22a9570c4809f36fcd60de1552c"
+        },
+        {
+          "name": "seib_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "835411a3fa3cd64647f87eb79bb95e9cebeab2c0b5d46757a6cdb092cc685103"
+        },
+        {
+          "name": "seuk_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "ab8a28b2f4ca822b871725c50025d5700b00c91aa055b0689104febae09c7dbd"
+        },
+        {
+          "name": "seuk_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "32b43b6b6df31b5d49a084f44a16d370dd91a1062c449d57c007bdb24195db10"
+        },
+        {
+          "name": "seuk_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "e66bb2f4994521820745da394db29748859916c515bfee6e18b2f2f5f2bda67e"
+        },
+        {
+          "name": "seuk_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "13f0f7dc23c0528d1f114589bb2c2aaec172ba9080fb20add123f2b6af264075"
+        }
+      ]
+    }
+  ],
+  "2026-10-30": [
+    {
+      "type": "null",
+      "status": "OK",
+      "total": 0,
+      "tables": [
+        {
+          "name": "tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "9a61ab7acbf2368d98027d942bbc2b11772fd8e3af676bce19ab3faadf5531d9"
+        },
+        {
+          "name": "sea_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "2371edf99aa39b0dd236015eeaa4f02b97435f46883470806ef81db2b137db54"
+        },
+        {
+          "name": "sea_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "2a64b6917c61db6b0632f5ec765d6ef527410f95a00b95636f5e053bd29698cf"
+        },
+        {
+          "name": "sea_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "98623dda75e20f92219a6474417abbfed2fe9d1e5a694d8429a200dfc300acf7"
+        },
+        {
+          "name": "seda_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "58a475152b63a00e708a392b2d4fb5648dbfb31588e3d8b1f2e3fd7c433a1d5a"
+        },
+        {
+          "name": "seda_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "b285383d33f9ca597d5a5fd948144b95d58e6dcb6a1da7f9ee109712d9d12135"
+        },
+        {
+          "name": "seda_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "e7dbc1d46bf3a1b66db743b0e68c97e470ea0880f2a5bf7fde41db7e9689bbb9"
+        },
+        {
+          "name": "siel_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "1ee38e00a0074ba3818f2395fb649edc769d0e4a697e42b29105707e94946baf"
+        },
+        {
+          "name": "siel_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "42bf2f6824062a403b284d52aecdcc56155be7dc35582583f429eaf290c0c3b3"
+        },
+        {
+          "name": "siel_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "308799ef2bc0c63ab315bac7607fd00715d2905c7c326c00386ce4139db90d39"
+        },
+        {
+          "name": "seg_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "59dc5853bdb3200f2bebdc427f8e0f746aa168b4b22534fa2c0a704ccd44a620"
+        },
+        {
+          "name": "seg_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "89d443d5d5096802583684fb62edbcedad1a8d5fedf8e83a81f362aab0866b0a"
+        },
+        {
+          "name": "seg_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "5e3bedd612930a5f5a17686e849c051f09e09e4a6de43817b7409e139d0d431e"
+        },
+        {
+          "name": "seg_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "7bd8cc1c64bb8d6e532284409a0d41d9ced965a75a273b312c9596e3b341f1b2"
+        },
+        {
+          "name": "sem_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "360900bb5a681e4f350739b56f8816c0e2778e5697ebeee854ebc4d6495c9ab4"
+        },
+        {
+          "name": "sem_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "573c73c6c29c3071cb2edc3f5498c2059f7950ff4374e115ace75ff4e2bb73fa"
+        },
+        {
+          "name": "sem_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "d8c0062ccb19a771c44cfae41bdedb0f386a61348cf1f4ac12f64567244946bd"
+        },
+        {
+          "name": "sem_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "735e45dc0b811f1e0234e90b97aa79b7808df551418c8de15842cbb473ae0020"
+        },
+        {
+          "name": "tse_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "700980582976846cdabbce06f970225efc71d25c98a3965ea05c0b48dd588e3a"
+        },
+        {
+          "name": "tse_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "79d629f39de908f64780d4fe3a9f303f7c71794d028ad0bbff889263266625e0"
+        },
+        {
+          "name": "tse_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "d305160dacfd5a39bd3ee4618c4b2fd105ea12d289c91d2dbab943e307afbc64"
+        },
+        {
+          "name": "seib_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "c1510e4f9d82219ef6d0fca4b47cf4b11514ce938582bde39a35c38d8bca560c"
+        },
+        {
+          "name": "seib_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "f5f3e9c29d818282162352a1b9b6aed8e9deecc493d0b1dcb90ff0dbee4cb97f"
+        },
+        {
+          "name": "seib_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "be4ced4b95507d39ba0b321b592066e5682594dd05cfe0f2567f56cb57832fec"
+        },
+        {
+          "name": "seib_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "6ba7ed72b40d187999926e9cb333ce464051d883c519ee2b898f827ae3e2b2ae"
+        },
+        {
+          "name": "seuk_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "4df7071e1039e7cee72b8123a28838580f40a9749313de112bc7c6d346932369"
+        },
+        {
+          "name": "seuk_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "29f0147a7bc163651c89228470194bd08e8084d24b5264474e68f392bd71d548"
+        },
+        {
+          "name": "seuk_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "260d9071e370ab344f2a0bbe559c6e95b5ab60855dac4cc9c317d7dcd8fd4ef7"
+        },
+        {
+          "name": "seuk_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "06289fef9d873ec4bdf2293344e66925373389dea89d47d25501905b58cf32e2"
+        }
+      ]
+    },
+    {
+      "type": "duplicate",
+      "status": "OK",
+      "total": 0,
+      "tables": [
+        {
+          "name": "tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "cae1d7ffbd27320f33bdc5eff57b2507fc97439fd554ca820ec86119ac64e4de"
+        },
+        {
+          "name": "sea_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "a864fe75ff653e4d4b1f1d2462d3b6e08a29cee521595283d9bc9ca6b82bbbfc"
+        },
+        {
+          "name": "sea_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "51bb0c00438a63b96db29b4d44c363b8d153eb7aa78ebf36a1df5e0fcef673d1"
+        },
+        {
+          "name": "sea_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "292b93d278cf22b9a335fc0f15abff1293a71cd01ba8f36371f8e48e7e4d4266"
+        },
+        {
+          "name": "seda_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "25968a06912ebef53f061bd0d269e403add167fedadd0fd2d9fd9bfe41c83347"
+        },
+        {
+          "name": "seda_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "8d29709fefb1384bf8fa835bd061d0dec30f75ec0acda14c309ceeb441d10703"
+        },
+        {
+          "name": "seda_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "93844440eefb8f7041f9e2b67df622981b150f1ee6adab21655e7461a9bca86a"
+        },
+        {
+          "name": "siel_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "0c6af3bc19086889641a77e0ddc8285eebac00368491683333a4f62b5e3ec5df"
+        },
+        {
+          "name": "siel_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "53c0399005d4246b3e1dac54fa3de52af1bd63560b86d2e4a324b3cb252b6c9d"
+        },
+        {
+          "name": "siel_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "72360d13aac980b425ecda122a343234a777dd613cf32abe0fecd67cd90bb8e5"
+        },
+        {
+          "name": "seg_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "6e8b9ecdc57bfadde43e930e5cd97a29d7584310f5a101b62dbcd4aea680b969"
+        },
+        {
+          "name": "seg_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "96c5f3475c94736596ee2906a94173ee376b008a7b051b3696e366f461fca344"
+        },
+        {
+          "name": "seg_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "c2e95f9e67348b34c38e1d81fc89256b7b8fc6f1471ca744ef3baa67c6edfbb2"
+        },
+        {
+          "name": "seg_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "64a85c3fa7a8f963ac3c73373f2bfb5225c500679356f9ec799881df1109c93f"
+        },
+        {
+          "name": "sem_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "7bceb59daf4bc8d145818579dcad262b504b3e47aac59a04ba097b1d544b23ac"
+        },
+        {
+          "name": "sem_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "aee36dfe9f64a90e40fa8f6875ea49a29dd1da14ca87bc21d41f362674bdc131"
+        },
+        {
+          "name": "sem_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "108efa3de82996726a9afb6efea92d094e089cc7907e9e5ef12499f0418ff3a7"
+        },
+        {
+          "name": "sem_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "7d3d402e89de88d2466c85355153ebebc8a1383de6e45a32e76758a06712f30c"
+        },
+        {
+          "name": "tse_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "8f1d731a53d14951e381cc2cc5af7901bad9400c5a7162108ea2dd1989eaa0be"
+        },
+        {
+          "name": "tse_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "9bebdea5264f23918c4328e07c3ef852f4a104ab1595074741ce8c809c928cc4"
+        },
+        {
+          "name": "tse_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "3c5ce1b619701015df9ded9436dc4a72a008039f0d6ec11c590a05cfa39a429c"
+        },
+        {
+          "name": "seib_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "8ac3d39317ca8bf19c99fc56bf7e2ed744c32bb75f670c1374a5b64fed86fd1c"
+        },
+        {
+          "name": "seib_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "791636fda0fa368e5d173f8f0d5baaf658434a2aa096cbefe83be76bf304a5b1"
+        },
+        {
+          "name": "seib_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "ff7ffd8b034fe5d6b6c594b0558f62e231b503cc6421b792a12fe27a5d89abde"
+        },
+        {
+          "name": "seib_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "faebe1523be9ad0389c43dd8da15c54990af789e61651a6d9a42ad07268ba33e"
+        },
+        {
+          "name": "seuk_tv_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "953bedfe3b0cf9c3c3356eb9c1bda7acf4e1e074dc9f5422b474b506524a19ad"
+        },
+        {
+          "name": "seuk_ref_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "352b68ca6ace348ec69748e87b6845abef9336485ea698d9504f551e4eb843f8"
+        },
+        {
+          "name": "seuk_ldy_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "13caa95918bec46c7b8f196a55bec62446a513b233a2d5b8e5540672748d3b30"
+        },
+        {
+          "name": "seuk_ldy_dryer_retail",
+          "count": 0,
+          "status": "OK",
+          "sha256": "e719a7c7e6be92da4df4333da7e8de389f54a1865ca0fbaabcb3fc2706279542"
+        }
+      ]
+    }
+  ]
+}

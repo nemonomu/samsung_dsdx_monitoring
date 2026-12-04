@@ -3,6 +3,30 @@
 
 {% block page_title %}NULL 검증{% endblock %}
 
+{% block early_head %}
+<script>
+    (() => {
+        try {
+            const params = new URLSearchParams(location.search);
+            const now = new Date();
+            const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+            const saved = sessionStorage.getItem('monitoringSelectedDate');
+            const date = params.get('date') || saved || today;
+            const input = document.createElement('input');
+            input.type = 'date';
+            input.value = date;
+            if (input.value !== date) return;
+            const focus = params.get('focus');
+            const url = '/dx/layer2/api/stats/?date=' + encodeURIComponent(date) + '&section=null_validation' +
+                (focus ? '&table=' + encodeURIComponent(focus) : '');
+            const response = fetch(url);
+            response.catch(() => {});
+            window.layer2InitialStats = {url, response};
+        } catch (_) { /* Use the ordinary request when early setup is unavailable. */ }
+    })();
+</script>
+{% endblock %}
+
 {% block layer2_content %}
 <div id="dx-validation-container">
     <div class="loading">
@@ -13,8 +37,10 @@
 {% endblock %}
 
 {% block layer2_js %}
-<script src="{% static 'dx_layer2/js/layer2-common.js' %}?v=20261127-sem-tv-layer2"></script>
-<script src="{% static 'dx_layer2/js/null_validation.js' %}?v=20261127-sem-tv-batch-scope"></script>
+<script src="{% static 'dx_layer2/js/layer2-common.js' %}?v=20261202-null-early-init"></script>
+<script src="{% static 'dx_layer2/js/null_validation.js' %}?v=20261202-null-detail-render"></script>
+{% if parallel_sidebar %}<script>window.LAYER2.parallelSidebar = true;</script>{% endif %}
+<script src="{% static 'dx_layer2/js/dashboard.js' %}?v=20261202-sidebar-pair"></script>
+<script>initializeLayer2();</script>
 <script src="{% static 'dx_layer2/js/format_validation.js' %}?v=20261127-sem-tv-batch-scope"></script>
-<script src="{% static 'dx_layer2/js/dashboard.js' %}?v=20261127-sem-tv-layer2"></script>
 {% endblock %}

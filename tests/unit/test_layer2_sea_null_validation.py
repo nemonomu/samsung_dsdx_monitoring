@@ -98,7 +98,7 @@ def common_stubs():
         'apps': package_stub('apps'),
         'apps.common': package_stub('apps.common'),
         'apps.common.db': module_stub(
-            'apps.common.db', execute_dx_query=lambda _query: db_rows(),
+            'apps.common.db', execute_dx_query=lambda _query, **_kwargs: db_rows(),
             dx_table=lambda table: table,
         ),
         'apps.common.response': module_stub(
@@ -106,8 +106,8 @@ def common_stubs():
         ),
         'apps.common.retail_columns': module_stub(
             'apps.common.retail_columns',
-            load_retail_columns=lambda: {},
-            get_editable_columns=lambda product_line, _retailer: (
+            load_retail_columns=lambda *, cursor=None: {},
+            get_editable_columns=lambda product_line, _retailer, *, cursor=None: (
                 ['sku'] if product_line in {'sea_ref', 'sea_ldy'} else []
             ),
         ),
@@ -131,6 +131,8 @@ def common_stubs():
         'apps.common.sea_retail': module_stub(
             'apps.common.sea_retail', SEA_RETAIL_SOURCES=SEA_SOURCES,
         ),
+        # Keep the optional SIEL import absent even if another test preloaded it.
+        'apps.common.siel_retail': module_stub('apps.common.siel_retail'),
         'apps.dx': package_stub('apps.dx'),
         'apps.dx.dx_layer2': package_stub('apps.dx.dx_layer2'),
         'apps.dx.dx_layer2.sem_validation': sem_validation_stub(),

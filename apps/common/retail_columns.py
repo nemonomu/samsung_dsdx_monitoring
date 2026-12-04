@@ -7,6 +7,7 @@ import csv
 import time
 from pathlib import Path
 from apps.common.db import execute_dx_query, dx_table
+from apps.common.db_timeout import raise_if_read_timeout
 from apps.common.response import log_error
 from apps.common.tse_retail import (
     TSE_SOURCE_CONFIG,
@@ -43,7 +44,7 @@ def get_copy_sql_columns(cursor, table):
     return [row[0] for row in cursor.fetchall()]
 
 
-def load_retail_columns():
+def load_retail_columns(*, cursor=None):
     """
     DB에서 리테일러별 컬럼 정보 로드
     테이블: monitoring_retail_columns
@@ -75,7 +76,8 @@ def load_retail_columns():
             WHERE is_active = TRUE
             ORDER BY id
         """
-        rows = execute_dx_query(query)
+        rows = (execute_dx_query(query, cursor=cursor, protect_transaction=True)
+                if cursor is not None else execute_dx_query(query))
 
         # retailer 값을 표시명으로 매핑
         retailer_map = {'amazon': 'Amazon', 'bestbuy': 'Bestbuy', 'walmart': 'Walmart'}
@@ -92,6 +94,7 @@ def load_retail_columns():
         _retail_columns_cache = result
         _retail_columns_cache_time = now
     except Exception as e:
+        raise_if_read_timeout(e)
         log_error(e, 'db')
 
     return result
@@ -144,7 +147,7 @@ def reload_retail_columns():
     return load_retail_columns()
 
 
-def load_tse_retail_columns():
+def load_tse_retail_columns(*, cursor=None):
     """Load active TSE NULL/edit column settings without changing TV/HHP data.
 
     Returns::
@@ -181,7 +184,8 @@ def load_tse_retail_columns():
               AND COALESCE(is_del, FALSE) = FALSE
             ORDER BY product_line, retailer, id
         """
-        rows = execute_dx_query(query, tuple(TSE_SOURCE_CONFIG.keys()))
+        rows = execute_dx_query(query, tuple(TSE_SOURCE_CONFIG.keys()),
+                                **({'cursor': cursor, 'protect_transaction': True} if cursor is not None else {}))
         for row in rows:
             try:
                 product_line = normalize_tse_product_line(row['product_line'])
@@ -203,6 +207,7 @@ def load_tse_retail_columns():
             if row.get('is_editable'):
                 retailer_config['editable_columns'].append(column_name)
     except Exception as e:
+        raise_if_read_timeout(e)
         log_error(e, 'db')
 
     _tse_retail_columns_cache = result
@@ -225,7 +230,7 @@ def get_tse_required_columns_for_retailer(product_line, retailer):
     return []
 
 
-def get_editable_columns(product_line, retailer):
+def get_editable_columns(product_line, retailer, *, cursor=None):
     """
     리테일러별 수정 가능 컬럼 목록 반환
 
@@ -244,9 +249,12 @@ def get_editable_columns(product_line, retailer):
                   AND is_editable = TRUE AND is_active = TRUE
             ORDER BY id
         """
-        rows = execute_dx_query(query, (product_line.lower(), retailer.lower()))
+        params = (product_line.lower(), retailer.lower())
+        rows = (execute_dx_query(query, params, cursor=cursor, protect_transaction=True)
+                if cursor is not None else execute_dx_query(query, params))
         return [row['column_name'] for row in rows]
     except Exception as e:
+        raise_if_read_timeout(e)
         log_error(e, 'db')
         return []
 
@@ -262,7 +270,7 @@ def get_retailer_list():
     return ['Amazon', 'Bestbuy', 'Walmart']
 
 
-def get_retail_duplicate_keys(product_line):
+def get_retail_duplicate_keys(product_line, cursor=None):
     """
     특정 제품라인(tv/hhp)의 중복검증 키 컬럼 목록 반환 (duplicate_key=TRUE인 컬럼)
 
@@ -279,9 +287,11 @@ def get_retail_duplicate_keys(product_line):
             WHERE product_line = %s AND duplicate_key = TRUE AND is_active = TRUE
             ORDER BY column_name
         """
-        rows = execute_dx_query(query, (product_line.lower(),))
+        rows = execute_dx_query(query, (product_line.lower(),), cursor=cursor)
         return [row['column_name'] for row in rows]
     except Exception as e:
+        if cursor is not None:
+            raise
         log_error(e, 'db')
         return ['item', 'account_name']  # 기본값
 
@@ -308,6 +318,8 @@ def get_retail_columns_for_retailer(product_line, retailer, *, cursor=None):
         rows = execute_dx_query(query, (product_line.lower(), retailer.lower()), **({"cursor": cursor} if cursor is not None else {}))
         return [row['column_name'] for row in rows]
     except Exception as e:
+        if cursor is not None:
+            raise
         log_error(e, 'db')
         return []
 
@@ -385,6 +397,8 @@ def load_missing_exclude_rules(*, cursor=None):
         _missing_exclude_cache = result
         _missing_exclude_cache_time = now
     except Exception as e:
+        if cursor is not None:
+            raise
         log_error(e, 'db')
         result = {}
 

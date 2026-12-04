@@ -207,7 +207,10 @@ async function finish(load, failSection) {
     assert.strictEqual(requests.length - memoryOnly.first, 1);
     for (const file of fs.readdirSync('apps/dx/dx_layer2/templates')) {
         const source = fs.readFileSync('apps/dx/dx_layer2/templates/' + file, 'utf8');
-        if (source.includes('dx_layer2/js/dashboard.js')) assert(source.includes("dashboard.js' %}?v=20261106-query-performance"), file);
+        if (source.includes('dx_layer2/js/dashboard.js')) {
+            assert(/dashboard\.js' %\}\?v=[a-zA-Z0-9-]+/.test(source), file);
+            if (file === 'layer2_null_validation.html') assert(source.includes("dashboard.js' %}?v=20261202-null-early"), file);
+        }
     }
     console.log('Layer2: detail priority, sequential sidebar, cache, races, save invalidation and date isolation passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

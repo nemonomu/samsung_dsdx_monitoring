@@ -18,6 +18,25 @@ from apps.common import monitoring_cache as cache
 
 
 class MonitoringCacheTests(unittest.TestCase):
+    def test_nested_schedule_cache_uses_a_separate_lock_bucket(self):
+        held = set()
+
+        def lock(file, _mode):
+            self.assertNotIn(file.name, held)
+            held.add(file.name)
+            return True
+
+        def unlock(file):
+            held.remove(file.name)
+
+        with patch.object(cache.locks, 'lock', side_effect=lock), patch.object(cache.locks, 'unlock', side_effect=unlock), \
+                patch.object(cache, '_value_digest', side_effect=['ab' + '0' * 62, 'ab' + '1' * 62]):
+            result = cache.monitoring_cached_value('aggregate', [], lambda: cache.monitoring_cached_value(
+                'active-collection-schedules', [], lambda: ['schedule'], lock_namespace='schedule',
+            ))
+        self.assertEqual(result, ['schedule'])
+        self.assertEqual(held, set())
+
     def setUp(self):
         from django.conf import settings
         _ = settings.DEFAULT_CHARSET
@@ -150,6 +169,79 @@ assert view(request).status_code == 200
         request.user.is_authenticated = False
         view(request)
         self.assertEqual(len(calls), 3)
+
+    def test_failed_refresh_discards_old_response_then_success_is_cached(self):
+        replies = iter([{'count': 1}, {'checks': [{'status': 'ERROR'}]}, {'count': 2}])
+        calls = []
+        @cache.cached_monitoring_stats(reject_partial=True)
+        def view(request):
+            calls.append(1)
+            return JsonResponse(next(replies))
+        self.assertEqual(json.loads(view(self.request()).content), {'count': 1})
+        time.sleep(.03)  # Ensure the refresh starts after the cached read on Windows.
+        self.assertEqual(json.loads(view(self.request('date=2026-11-06&section=null_validation&refresh=1')).content),
+                         {'checks': [{'status': 'ERROR'}]})
+        self.assertEqual(json.loads(view(self.request()).content), {'count': 2})
+        self.assertEqual(json.loads(view(self.request()).content), {'count': 2})
+        self.assertEqual(len(calls), 3)
+
+    def test_failed_value_then_success_is_cached(self):
+        replies = iter([{'error': 'timeout'}, {'checks': [{'status': 'OK'}]}])
+        calls = []
+        def load():
+            calls.append(1)
+            return next(replies)
+        self.assertEqual(cache.monitoring_cached_value('failure-retry', [], load), {'error': 'timeout'})
+        self.assertEqual(cache.monitoring_cached_value('failure-retry', [], load), {'checks': [{'status': 'OK'}]})
+        self.assertEqual(cache.monitoring_cached_value('failure-retry', [], load), {'checks': [{'status': 'OK'}]})
+        self.assertEqual(len(calls), 2)
+
+    def test_custom_predicate_preserves_admin_review_rows(self):
+        calls = []
+        def load():
+            calls.append(1)
+            return [{'status': 'error'}]
+        for _ in range(2):
+            self.assertEqual(cache.monitoring_cached_value(
+                'admin-review', [], load, cacheable=lambda _: True), [{'status': 'error'}])
+        self.assertEqual(len(calls), 1)
+
+    def test_partial_remains_cacheable_for_other_views(self):
+        calls = []
+        @cache.cached_monitoring_stats
+        def view(request):
+            calls.append(1)
+            return JsonResponse({'partial': True})
+        view(self.request())
+        view(self.request())
+        self.assertEqual(len(calls), 1)
+
+    def test_partial_response_is_not_cached(self):
+        for failure in ({'partial': True}, {'has_error': True}, {'status': 'PARTIAL'}):
+            with self.subTest(failure=failure):
+                replies = iter([failure, {'count': 2}])
+                calls = []
+                @cache.cached_monitoring_stats(reject_partial=True)
+                def view(request):
+                    calls.append(1)
+                    return JsonResponse(next(replies))
+                request = self.request('date=2026-11-06&case=' + next(iter(failure)))
+                for expected in (failure, {'count': 2}, {'count': 2}):
+                    self.assertEqual(json.loads(view(request).content), expected)
+                self.assertEqual(len(calls), 2)
+
+    def test_refresh_at_same_clock_instant_recomputes(self):
+        calls = []
+        @cache.cached_monitoring_stats(reject_partial=True)
+        def view(request):
+            calls.append(1)
+            return JsonResponse({'count': len(calls)})
+        now = time.time()
+        with patch('time.time', return_value=now):
+            self.assertEqual(json.loads(view(self.request()).content), {'count': 1})
+            self.assertEqual(json.loads(view(self.request(
+                'date=2026-11-06&section=null_validation&refresh=1')).content), {'count': 2})
+        self.assertEqual(len(calls), 2)
 
     def test_view_exception_is_not_retried(self):
         calls = []

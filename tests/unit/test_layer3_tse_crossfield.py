@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from datetime import date
 
 from tests.unit.support import (
@@ -295,6 +296,42 @@ class TseCrossfieldQueryAndSummaryTests(unittest.TestCase):
             "account_name = 'Lazada'",
             result['rule_summary'][0]['query'],
         )
+
+    def test_target_rule_matches_full_evaluation(self):
+        def read(rule_id=None):
+            cursor = ScriptedCursor([
+                {'fetchall': [_rule(1, 'review_count_match'), _rule(2, 'review_zero_pair')]},
+                {'fetchall': [_valid_row(account_name='homepro', count_of_reviews='9')]},
+                {'fetchall': []},
+            ])
+            return tse_services.build_tse_crossfield_result(cursor, date(2026, 8, 10), 'tse_tv', rule_id=rule_id)
+        full = read()
+        with patch.dict('os.environ', {'DX_PHASE2_OPTIMIZATIONS': '1'}):
+            narrowed = read(1)
+        self.assertEqual(len(full['rule_results']), 2)
+        self.assertEqual(len(narrowed['rule_results']), 1)
+        self.assertEqual(narrowed['rule_results'][0]['error_details'], full['rule_results'][0]['error_details'])
+
+    def test_review_rule_does_not_evaluate_price_prerequisites(self):
+        sample = _valid_row(account_name='homepro', count_of_reviews='9')
+        full = tse_services.evaluate_tse_row(sample)
+        with patch.object(tse_services, 'parse_tse_money', side_effect=AssertionError('price should not be evaluated')):
+            targeted = tse_services.evaluate_tse_row(sample, 'review_count_match')
+        self.assertEqual(targeted, full & {'review_count_match'})
+
+    def test_targeted_evaluation_matches_all_rules_with_prerequisites(self):
+        samples = [
+            _valid_row(), _valid_row(count_of_reviews='9'),
+            _valid_row(original_sku_price=None, savings='$20'),
+            _valid_row(original_sku_price='$0', final_sku_price='$20', savings='$20'),
+            _valid_row(original_sku_price='$100', final_sku_price='$120', savings='$20'),
+            _valid_row(original_sku_price='$100', final_sku_price='$80', savings='$19'),
+        ]
+        for row in samples:
+            full = tse_services.evaluate_tse_row(row)
+            for rule in tse_services.TSE_RULE_SPECS:
+                targeted = tse_services.evaluate_tse_row(row, rule)
+                self.assertEqual(rule in targeted, rule in full, (rule, row))
 
     def test_latest_batch_query_uses_text_date_and_greatest_id(self):
         cursor = ScriptedCursor([{

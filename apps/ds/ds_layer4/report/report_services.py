@@ -1,7 +1,6 @@
 """
 DS Layer 4 Report Services: 보고서 관리 비즈니스 로직
 """
-import paramiko
 from datetime import datetime, timedelta, date
 from apps.common.response import log_error
 from config.config import FILE_SERVER_CONFIG
@@ -11,6 +10,8 @@ def get_file_info_for_date(target_date):
     """특정 날짜의 리테일러별 파일 정보 조회 (SFTP)
     Returns: (file_info dict, duplicate_retailers list)
     """
+    import paramiko
+
     date_folder = target_date.strftime('%Y%m%d')
     file_info = {}
     file_count = {}

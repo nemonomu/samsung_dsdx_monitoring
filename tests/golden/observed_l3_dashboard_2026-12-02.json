@@ -1,0 +1,17 @@
+{
+  "provenance": {
+    "kind": "live_dom_observation",
+    "date": "2026-12-02",
+    "page": "/dx/layer3/?date=2026-12-02",
+    "environment": "production dashboard, Ego Lite, network unblocked",
+    "deployed_commit": "unverified",
+    "cache_state": "unknown",
+    "scope": "visible default dashboard summaries; time-series requires selection"
+  },
+  "summary": {"checked": 18864, "passed": 18838, "failed": 26, "pass_rate": "99.86%"},
+  "category_spec": {"checked": 1892, "failed": 0, "status": "OK"},
+  "cross_field": {"checked": 16972, "failed": 26, "review_needed": 210, "status": "CRITICAL"},
+  "field_missing": {"cases": 1132, "fields": 18, "status": "CRITICAL"},
+  "time_series": "선택 시 조회 · 현재 합계에서 제외",
+  "display_ms_since_navigation": {"category_spec": 17315, "field_missing": 31242, "cross_field": 36783}
+}

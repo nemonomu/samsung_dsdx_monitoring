@@ -26,8 +26,8 @@ class Layer2NonProductNullValidationTests(unittest.TestCase):
             ),
             'apps.common.retail_columns': module_stub(
                 'apps.common.retail_columns',
-                load_retail_columns=lambda: {},
-                get_editable_columns=lambda *_: [],
+                load_retail_columns=lambda *, cursor=None: {},
+                get_editable_columns=lambda *_, cursor=None: [],
             ),
             'apps.common.retail_validation': module_stub(
                 'apps.common.retail_validation',
@@ -64,7 +64,7 @@ class Layer2NonProductNullValidationTests(unittest.TestCase):
         )
 
     @staticmethod
-    def _config():
+    def _config(*, cursor=None):
         return {
             'tv_retail': {
                 'display_name': 'TV Retail',

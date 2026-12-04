@@ -218,16 +218,18 @@ function _buildSemTvBatchQuery(data, date, days, recordFilter) {
     const sourceDate = data.source_date || date;
     const historyStart = _tseHistoryStartDate(sourceDate, days);
     const start = historyStart < data.active_from ? data.active_from : historyStart;
-    const account = data.query_retailer || data.retailer;
+    const rawAccount = data.query_retailer || data.retailer;
+    const account = String(rawAccount || '').trim().toLowerCase() === 'samsclub' ? "Sam's Club" : rawAccount;
     const day = alias => `LEFT(BTRIM(CAST(${alias}.crawl_datetime AS TEXT)), 10)`;
+    const accountKey = alias => `CASE WHEN LOWER(BTRIM(${alias}.account_name)) = 'samsclub' THEN 'sam''s club' ELSE LOWER(BTRIM(${alias}.account_name)) END`;
     return `SELECT *
 FROM ${data.actual_table} source
 WHERE ${day('source')} BETWEEN ${_tseSqlLiteral(start)} AND ${_tseSqlLiteral(sourceDate)}
-  AND LOWER(BTRIM(source.account_name)) = LOWER(${_tseSqlLiteral(account)})
+  AND ${accountKey('source')} = LOWER(${_tseSqlLiteral(account)})
   AND source.batch_id = (
       SELECT latest.batch_id FROM ${data.actual_table} latest
       WHERE ${day('latest')} = ${day('source')}
-        AND LOWER(BTRIM(latest.account_name)) = LOWER(BTRIM(source.account_name))
+        AND ${accountKey('latest')} = ${accountKey('source')}
         AND NULLIF(BTRIM(latest.batch_id), '') IS NOT NULL
       ORDER BY latest.id DESC LIMIT 1
   )
@@ -355,6 +357,18 @@ function openDetailModal(type, tableName, retailer, count, page = 1, fieldsDetai
                        tableName === 'Market' ? 'market' :
                        tableName.toLowerCase().replace(' ', '_'));
 
+    const summary = type === 'null' && fieldsDetailJson
+        ? (supportsReview ? Object.assign({}, fieldsPayload, {date}) : {field_counts: fieldsPayload, date})
+        : null;
+    const defaultDays = type === 'null'
+        ? getDefaultNullHistoryDays(tableParam)
+        : type === 'format'
+            ? getDefaultFormatHistoryDays(tableParam)
+            : 1;
+    modalState = { type, tableName, tableParam, retailer, count, currentPage: page, totalPages: 1, totalGroups: 0, nullFieldsData: summary, selectedField: null, days: defaultDays };
+
+    const initialBody = summary ? nullFieldSummaryHtml(summary) : '<div class="modal-loading">데이터 로딩 중...</div>';
+
     if (isInlineMode()) {
         // 섹션 페이지: ViewStack 인라인 교체
         var _d = new Date(date + 'T00:00:00');
@@ -369,30 +383,17 @@ function openDetailModal(type, tableName, retailer, count, page = 1, fieldsDetai
                     </div>
                     <div style="display:flex;align-items:center;"><div class="inline-detail-date">${dateLabel}</div></div>
                 </div>
-                <div id="detail-body"><div class="modal-loading">데이터 로딩 중...</div></div>
+                <div id="detail-body">${initialBody}</div>
             </div>
         `);
     } else {
         // 대시보드: AppModal
         AppModal.setTitle('l2-detail', titleText);
-        AppModal.setBody('l2-detail', '<div id="modal-subtitle" style="font-size:13px;color:var(--text-secondary);margin:-8px 0 16px;">' + subtitleText + '</div><div id="modal-body"><div class="modal-loading">데이터 로딩 중...</div></div>');
+        AppModal.setBody('l2-detail', '<div id="modal-subtitle" style="font-size:13px;color:var(--text-secondary);margin:-8px 0 16px;">' + subtitleText + '</div><div id="modal-body">' + initialBody + '</div>');
         AppModal.open('l2-detail');
     }
 
-    const defaultDays = type === 'null'
-        ? getDefaultNullHistoryDays(tableParam)
-        : type === 'format'
-            ? getDefaultFormatHistoryDays(tableParam)
-            : 1;
-    modalState = { type, tableName, tableParam, retailer, count, currentPage: page, totalPages: 1, totalGroups: 0, nullFieldsData: null, selectedField: null, days: defaultDays };
-
-    // NULL 검증: fieldsDetail이 있으면 API 호출 없이 바로 요약 표시
-    if (type === 'null' && fieldsDetailJson) {
-        renderNullFieldSummary(supportsReview
-            ? Object.assign({}, fieldsPayload, { date: date })
-            : { field_counts: fieldsPayload, date: date });
-        return;
-    }
+    if (summary) return;
 
     let apiUrl;
     if (type === 'format') {
@@ -442,7 +443,12 @@ function openDetailModal(type, tableName, retailer, count, page = 1, fieldsDetai
 
 // NULL 필드별 요약 표시
 function renderNullFieldSummary(data) {
-    const body = getDetailBody();
+    modalState.nullFieldsData = data;
+    modalState.selectedField = null;
+    getDetailBody().innerHTML = nullFieldSummaryHtml(data);
+}
+
+function nullFieldSummaryHtml(data) {
     const date = data.date || getSelectedDate();
 
     // 백엔드에서 계산한 필드별 건수 사용
@@ -452,9 +458,6 @@ function renderNullFieldSummary(data) {
     const rawFields = data.raw_fields_detail || {};
     const automaticFields = data.auto_reviewed_fields_detail || {};
     const manualFields = data.manual_reviewed_fields_detail || {};
-
-    modalState.nullFieldsData = data;
-    modalState.selectedField = null;
 
     let html = '';
 
@@ -504,7 +507,7 @@ function renderNullFieldSummary(data) {
         html += '</div>';
     }
 
-    body.innerHTML = html;
+    return html;
 }
 
 // NULL 필드별 상세 데이터 표시 — API 호출로 해당 컬럼만 조회

@@ -18,7 +18,6 @@ from apps.dx.dx_layer2.null_validation.services import reload_null_check_config
 from apps.common.targets import reload_targets, format_time
 from apps.common.dx_schedules import reload_schedules
 import json
-import boto3
 from datetime import datetime
 from config.config import S3_CONFIG
 from apps.dx.dx_document.document.document_services import cleanup_orphan_files
@@ -2055,6 +2054,7 @@ def document_category_edit(request, category_id=None):
 @require_POST
 def document_categories_create(request):
     """문서 카테고리 추가"""
+    import boto3
     try:
         data = json.loads(request.body)
         category_name = data.get('category_name', '').strip()
@@ -2100,6 +2100,7 @@ def document_categories_create(request):
 @require_POST
 def document_categories_update(request, category_id):
     """문서 카테고리 수정"""
+    import boto3
     try:
         data = json.loads(request.body)
         category_name = data.get('category_name', '').strip()
@@ -2144,6 +2145,7 @@ def document_categories_update(request, category_id):
 @require_POST
 def document_categories_delete(request, category_id):
     """문서 카테고리 삭제"""
+    import boto3
     try:
         conn = get_dx_connection()
         cursor = conn.cursor()
@@ -2259,9 +2261,10 @@ def ds_document_categories(request):
 
     context = {
         'admin_menu': 'ds_document_categories',
+        'is_ds_document': True,
         'rows': rows,
     }
-    return render(request, 'accounts/ds_document_categories.html', context)
+    return render(request, 'accounts/document_categories.html', context)
 
 
 @login_required
@@ -2307,11 +2310,12 @@ def ds_document_category_edit(request, category_id=None):
 
     context = {
         'admin_menu': 'ds_document_categories',
+        'is_ds_document': True,
         'category': category,
         'is_new': category_id is None,
         'next_sort_order': next_sort_order,
     }
-    return render(request, 'accounts/ds_document_category_edit.html', context)
+    return render(request, 'accounts/document_category_edit.html', context)
 
 
 @login_required
@@ -2319,6 +2323,7 @@ def ds_document_category_edit(request, category_id=None):
 @require_POST
 def ds_document_categories_create(request):
     """DS 문서 카테고리 추가"""
+    import boto3
     try:
         data = json.loads(request.body)
         category_name = data.get('category_name', '').strip()
@@ -2364,6 +2369,7 @@ def ds_document_categories_create(request):
 @require_POST
 def ds_document_categories_update(request, category_id):
     """DS 문서 카테고리 수정"""
+    import boto3
     try:
         data = json.loads(request.body)
         category_name = data.get('category_name', '').strip()
@@ -2408,6 +2414,7 @@ def ds_document_categories_update(request, category_id):
 @require_POST
 def ds_document_categories_delete(request, category_id):
     """DS 문서 카테고리 삭제"""
+    import boto3
     try:
         conn = get_ds_connection()
         cursor = conn.cursor()
@@ -2612,6 +2619,8 @@ def category_rules_list_api(request):
 @require_POST
 def category_rules_save_api(request):
     """검증 규칙 저장 (신규/수정) API"""
+    from apps.common.monitoring_cache import invalidate_monitoring_cache
+    invalidate_monitoring_cache()
     try:
         data = json.loads(request.body)
         rule_id = data.get('id')
@@ -2675,6 +2684,8 @@ def category_rules_save_api(request):
 
     except Exception as e:
         return safe_error(e)
+    finally:
+        invalidate_monitoring_cache()
 
 
 @login_required
@@ -2682,6 +2693,8 @@ def category_rules_save_api(request):
 @require_POST
 def category_rules_delete_api(request):
     """검증 규칙 삭제 API"""
+    from apps.common.monitoring_cache import invalidate_monitoring_cache
+    invalidate_monitoring_cache()
     try:
         data = json.loads(request.body)
         rule_id = data.get('id')
@@ -2699,6 +2712,8 @@ def category_rules_delete_api(request):
 
     except Exception as e:
         return safe_error(e)
+    finally:
+        invalidate_monitoring_cache()
 
 
 # ============================================================

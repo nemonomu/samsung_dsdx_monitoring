@@ -1,0 +1,21 @@
+{
+  "provenance": {
+    "kind": "live_dom_observation",
+    "date": "2026-12-02",
+    "environment": "production dashboards, Ego Lite, network unblocked; separate visits",
+    "deployed_commit": "unverified",
+    "cache_state": "unknown",
+    "scope": "only observed allowed values; not complete responses"
+  },
+  "layer1": {
+    "sea_daily_count": 4249,
+    "daily_status": {"SEA": "정상", "SEDA": "정상", "SIEL": "수집중", "SEG": "수집중", "SEM": "수집중", "TSE": "정상", "SEIB": "이상", "SEUK": "정상", "YouTube": "정상"},
+    "column_total": 33,
+    "historical_unresolved": "점검 대기 3개, 65.597초까지 미완료",
+    "display_ms_since_navigation": {"daily_first": 16833, "daily_status": 26098, "column_total": 27654}
+  },
+  "layer2": {
+    "null": {"count": 1085, "status": "CRITICAL", "display_ms_since_navigation": 13108},
+    "duplicate": {"count": 0, "status": "OK", "display_ms_since_navigation": 14569}
+  }
+}

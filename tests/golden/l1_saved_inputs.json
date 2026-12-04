@@ -1,0 +1,1848 @@
+{
+  "provenance": {
+    "kind": "named real local daily application response, selected fields",
+    "file": "l1_daily_source_20261202.json",
+    "source_sha256": "4ad716a2ff764927c3b18ee792066daf760a758379dcb94020e553e8011cb198",
+    "inspection_date": "2026-12-02",
+    "timestamp": "2026-12-02T11:04:56.435939",
+    "limitations": "only named fields retained; missing fields are not synthesized; transition dates are replay scenarios and not historical observations"
+  },
+  "check_types": {
+    "SEA": "retail",
+    "SEDA": "seda_retail",
+    "SIEL": "siel_retail",
+    "SEG": "seg_retail",
+    "SEM": "sem_retail",
+    "TSE": "tse_retail",
+    "SEIB": "seib_retail",
+    "SEUK": "seuk_retail"
+  },
+  "check_phases": {
+    "SEA": null,
+    "SEDA": "complete",
+    "SIEL": "complete",
+    "SEG": "collecting",
+    "SEM": "collecting",
+    "TSE": "complete",
+    "SEIB": "complete",
+    "SEUK": "complete"
+  },
+  "sources": {
+    "sea_tv": [
+      {
+        "retailer": "Amazon",
+        "count": 240,
+        "status": "OK",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 179
+          },
+          {
+            "name": "BSR Rank",
+            "count": 100
+          }
+        ],
+        "batch_id": "a_20261201_170019",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "tv",
+          "source_date": "2026-12-01",
+          "retailer": "Amazon"
+        }
+      },
+      {
+        "retailer": "Bestbuy",
+        "count": 314,
+        "status": "OK",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 300
+          },
+          {
+            "name": "BSR Rank",
+            "count": 100
+          },
+          {
+            "name": "Promotion Position",
+            "count": 15
+          }
+        ],
+        "batch_id": "b_20261201_002905",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "tv",
+          "source_date": "2026-12-01",
+          "retailer": "Bestbuy"
+        }
+      },
+      {
+        "retailer": "Walmart",
+        "count": 308,
+        "status": "OK",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 300
+          },
+          {
+            "name": "BSR Rank",
+            "count": 100
+          }
+        ],
+        "batch_id": "w_20261201_000013",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "tv",
+          "source_date": "2026-12-01",
+          "retailer": "Walmart"
+        }
+      },
+      {
+        "retailer": "Costco",
+        "count": 84,
+        "status": "OK",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 84
+          },
+          {
+            "name": "BSR Rank",
+            "count": 81
+          }
+        ],
+        "batch_id": "c20261201_001735",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "tv",
+          "source_date": "2026-12-01",
+          "retailer": "Costco"
+        }
+      }
+    ],
+    "sea_ref": [
+      {
+        "retailer": "Bestbuy",
+        "count": 305,
+        "status": "OK",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 300
+          },
+          {
+            "name": "BSR Rank",
+            "count": 100
+          }
+        ],
+        "batch_id": "b_20261201_010239",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "ref",
+          "source_date": "2026-12-01",
+          "retailer": "Bestbuy"
+        }
+      },
+      {
+        "retailer": "Lowes",
+        "count": 320,
+        "status": "OK",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 300
+          },
+          {
+            "name": "BSR Rank",
+            "count": 98
+          }
+        ],
+        "batch_id": "l_261201_000502",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "ref",
+          "source_date": "2026-12-01",
+          "retailer": "Lowes"
+        }
+      },
+      {
+        "retailer": "HomeDepot",
+        "count": 744,
+        "status": "UNASSESSED",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 744
+          },
+          {
+            "name": "BSR Rank",
+            "count": 744
+          }
+        ],
+        "batch_id": "h20261201_050006",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "ref",
+          "source_date": "2026-12-01",
+          "retailer": "HomeDepot"
+        }
+      },
+      {
+        "retailer": "Costco",
+        "count": 166,
+        "status": "OK",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 165
+          },
+          {
+            "name": "BSR Rank",
+            "count": 100
+          }
+        ],
+        "batch_id": "c20261201_001735",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "ref",
+          "source_date": "2026-12-01",
+          "retailer": "Costco"
+        }
+      }
+    ],
+    "sea_ldy": [
+      {
+        "retailer": "Bestbuy",
+        "count": 268,
+        "status": "OK",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 268
+          },
+          {
+            "name": "BSR Rank",
+            "count": 100
+          }
+        ],
+        "batch_id": "b_20261201_005056",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "ldy",
+          "source_date": "2026-12-01",
+          "retailer": "Bestbuy"
+        }
+      },
+      {
+        "retailer": "Lowes",
+        "count": 221,
+        "status": "OK",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 218
+          },
+          {
+            "name": "BSR Rank",
+            "count": 100
+          }
+        ],
+        "batch_id": "l_261201_001954",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "ldy",
+          "source_date": "2026-12-01",
+          "retailer": "Lowes"
+        }
+      },
+      {
+        "retailer": "HomeDepot",
+        "count": 300,
+        "status": "UNASSESSED",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 300
+          },
+          {
+            "name": "BSR Rank",
+            "count": 100
+          }
+        ],
+        "batch_id": "h20261201_050006",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "ldy",
+          "source_date": "2026-12-01",
+          "retailer": "HomeDepot"
+        }
+      },
+      {
+        "retailer": "Costco",
+        "count": 71,
+        "status": "OK",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 69
+          },
+          {
+            "name": "BSR Rank",
+            "count": 67
+          }
+        ],
+        "batch_id": "c20261201_001735",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "ldy",
+          "source_date": "2026-12-01",
+          "retailer": "Costco"
+        }
+      }
+    ],
+    "sea_ldy_dryer": [
+      {
+        "retailer": "Bestbuy",
+        "count": 302,
+        "status": "OK",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 300
+          },
+          {
+            "name": "BSR Rank",
+            "count": 100
+          }
+        ],
+        "batch_id": "b_20261201_010000",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "ldy_dryer",
+          "source_date": "2026-12-01",
+          "retailer": "Bestbuy"
+        }
+      },
+      {
+        "retailer": "Lowes",
+        "count": 234,
+        "status": "OK",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 232
+          },
+          {
+            "name": "BSR Rank",
+            "count": 88
+          }
+        ],
+        "batch_id": "l_261201_011727",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "ldy_dryer",
+          "source_date": "2026-12-01",
+          "retailer": "Lowes"
+        }
+      },
+      {
+        "retailer": "Costco",
+        "count": 107,
+        "status": "OK",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 106
+          },
+          {
+            "name": "BSR Rank",
+            "count": 95
+          }
+        ],
+        "batch_id": "c20261201_001735",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "ldy_dryer",
+          "source_date": "2026-12-01",
+          "retailer": "Costco"
+        }
+      },
+      {
+        "retailer": "HomeDepot",
+        "count": 265,
+        "status": "UNASSESSED",
+        "items": [
+          {
+            "name": "Main Rank",
+            "count": 265
+          },
+          {
+            "name": "BSR Rank",
+            "count": 100
+          }
+        ],
+        "batch_id": "h20261201_050006",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "retail",
+          "product_line": "ldy_dryer",
+          "source_date": "2026-12-01",
+          "retailer": "HomeDepot"
+        }
+      }
+    ],
+    "seda_tv": [
+      {
+        "retailer": "Magalu",
+        "batch_id": "m_20261201_194630",
+        "actual": 279,
+        "count": 279,
+        "main_count": 279,
+        "raw_count": 293,
+        "bsr_count": 100,
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seda_retail",
+          "product_line": "seda_tv",
+          "source_date": "2026-12-01",
+          "retailer": "Magalu"
+        }
+      },
+      {
+        "retailer": "Casas Bahia",
+        "batch_id": "c_20261201_015218",
+        "actual": 300,
+        "count": 300,
+        "main_count": 300,
+        "raw_count": 307,
+        "bsr_count": 100,
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seda_retail",
+          "product_line": "seda_tv",
+          "source_date": "2026-12-01",
+          "retailer": "Casas Bahia"
+        }
+      }
+    ],
+    "seda_ref": [
+      {
+        "retailer": "Magalu",
+        "batch_id": "m_20261201_200221",
+        "actual": 300,
+        "count": 300,
+        "main_count": 300,
+        "raw_count": 333,
+        "bsr_count": 100,
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seda_retail",
+          "product_line": "seda_ref",
+          "source_date": "2026-12-01",
+          "retailer": "Magalu"
+        }
+      },
+      {
+        "retailer": "Casas Bahia",
+        "batch_id": "c_20261201_060137",
+        "actual": 300,
+        "count": 300,
+        "main_count": 300,
+        "raw_count": 302,
+        "bsr_count": 100,
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seda_retail",
+          "product_line": "seda_ref",
+          "source_date": "2026-12-01",
+          "retailer": "Casas Bahia"
+        }
+      }
+    ],
+    "seda_ldy": [
+      {
+        "retailer": "Magalu",
+        "batch_id": "m_20261201_202427",
+        "actual": 300,
+        "count": 300,
+        "main_count": 300,
+        "raw_count": 330,
+        "bsr_count": 100,
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seda_retail",
+          "product_line": "seda_ldy",
+          "source_date": "2026-12-01",
+          "retailer": "Magalu"
+        }
+      },
+      {
+        "retailer": "Casas Bahia",
+        "batch_id": "c_20261201_035656",
+        "actual": 300,
+        "count": 300,
+        "main_count": 300,
+        "raw_count": 316,
+        "bsr_count": 100,
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seda_retail",
+          "product_line": "seda_ldy",
+          "source_date": "2026-12-01",
+          "retailer": "Casas Bahia"
+        }
+      }
+    ],
+    "siel_tv": [
+      {
+        "retailer": "Amazon",
+        "batch_id": "a_20261201_203042",
+        "actual": 336,
+        "count": 336,
+        "total": 336,
+        "main_count": 300,
+        "bsr_count": 100,
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "siel_retail",
+          "product_line": "siel_tv",
+          "source_date": "2026-12-02",
+          "retailer": "Amazon"
+        }
+      },
+      {
+        "retailer": "Flipkart",
+        "batch_id": "f_20261201_230020",
+        "actual": 305,
+        "count": 305,
+        "total": 305,
+        "main_count": 300,
+        "bsr_count": 100,
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "siel_retail",
+          "product_line": "siel_tv",
+          "source_date": "2026-12-02",
+          "retailer": "Flipkart"
+        }
+      },
+      {
+        "retailer": "Jiomart",
+        "batch_id": "j20261202_0000",
+        "actual": 319,
+        "count": 319,
+        "raw_count": 319,
+        "total": 319,
+        "main_count": 300,
+        "bsr_count": 100,
+        "status": "OK",
+        "preview_mode": false,
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "siel_retail",
+          "product_line": "siel_tv",
+          "source_date": "2026-12-02",
+          "retailer": "Jiomart"
+        }
+      }
+    ],
+    "siel_ref": [
+      {
+        "retailer": "Amazon",
+        "batch_id": "a_20261201_203040",
+        "actual": 377,
+        "count": 377,
+        "total": 377,
+        "main_count": 300,
+        "bsr_count": 100,
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "siel_retail",
+          "product_line": "siel_ref",
+          "source_date": "2026-12-02",
+          "retailer": "Amazon"
+        }
+      },
+      {
+        "retailer": "Flipkart",
+        "batch_id": "f_20261201_231122",
+        "actual": 301,
+        "count": 301,
+        "total": 301,
+        "main_count": 300,
+        "bsr_count": 100,
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "siel_retail",
+          "product_line": "siel_ref",
+          "source_date": "2026-12-02",
+          "retailer": "Flipkart"
+        }
+      },
+      {
+        "retailer": "Jiomart",
+        "batch_id": "j20261202_0000",
+        "actual": 178,
+        "count": 178,
+        "raw_count": 178,
+        "total": 178,
+        "main_count": 178,
+        "bsr_count": 100,
+        "status": "OK",
+        "preview_mode": false,
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "siel_retail",
+          "product_line": "siel_ref",
+          "source_date": "2026-12-02",
+          "retailer": "Jiomart"
+        }
+      }
+    ],
+    "siel_ldy": [
+      {
+        "retailer": "Amazon",
+        "batch_id": "a_20261201_203041",
+        "actual": 262,
+        "count": 262,
+        "total": 262,
+        "main_count": 194,
+        "bsr_count": 100,
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "siel_retail",
+          "product_line": "siel_ldy",
+          "source_date": "2026-12-02",
+          "retailer": "Amazon"
+        }
+      },
+      {
+        "retailer": "Flipkart",
+        "batch_id": "f_20261201_232151",
+        "actual": 300,
+        "count": 300,
+        "total": 300,
+        "main_count": 300,
+        "bsr_count": 100,
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "siel_retail",
+          "product_line": "siel_ldy",
+          "source_date": "2026-12-02",
+          "retailer": "Flipkart"
+        }
+      },
+      {
+        "retailer": "Jiomart",
+        "batch_id": "",
+        "actual": 0,
+        "count": 0,
+        "raw_count": 0,
+        "total": 0,
+        "main_count": 0,
+        "bsr_count": 0,
+        "status": "CRITICAL",
+        "preview_mode": false,
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 0,
+        "batch_context": {
+          "check_type": "siel_retail",
+          "product_line": "siel_ldy",
+          "source_date": "2026-12-02",
+          "retailer": "Jiomart"
+        }
+      }
+    ],
+    "seg_tv": [
+      {
+        "retailer": "Mediamarkt",
+        "batch_id": "m_20261202_000005",
+        "actual": 300,
+        "count": 300,
+        "main_count": 300,
+        "raw_count": 313,
+        "bsr_count": 100,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seg_retail",
+          "product_line": "seg_tv",
+          "source_date": "2026-12-02",
+          "retailer": "Mediamarkt"
+        }
+      },
+      {
+        "retailer": "OTTO",
+        "batch_id": "o_20261202_002336",
+        "actual": 300,
+        "count": 300,
+        "main_count": 300,
+        "raw_count": 300,
+        "bsr_count": 100,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seg_retail",
+          "product_line": "seg_tv",
+          "source_date": "2026-12-02",
+          "retailer": "OTTO"
+        }
+      },
+      {
+        "retailer": "Amazon",
+        "batch_id": "a_20261202_000012",
+        "actual": 286,
+        "count": 286,
+        "main_count": 286,
+        "raw_count": 324,
+        "bsr_count": 100,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seg_retail",
+          "product_line": "seg_tv",
+          "source_date": "2026-12-02",
+          "retailer": "Amazon"
+        }
+      },
+      {
+        "retailer": "Expert",
+        "batch_id": "e20261202_070024",
+        "actual": 300,
+        "count": 300,
+        "main_count": 300,
+        "raw_count": 300,
+        "bsr_count": 100,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seg_retail",
+          "product_line": "seg_tv",
+          "source_date": "2026-12-02",
+          "retailer": "Expert"
+        }
+      }
+    ],
+    "seg_ref": [
+      {
+        "retailer": "Mediamarkt",
+        "batch_id": "m_20261202_010856",
+        "actual": 300,
+        "count": 300,
+        "main_count": 300,
+        "raw_count": 300,
+        "bsr_count": 100,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seg_retail",
+          "product_line": "seg_ref",
+          "source_date": "2026-12-02",
+          "retailer": "Mediamarkt"
+        }
+      },
+      {
+        "retailer": "OTTO",
+        "batch_id": "o_20261202_013147",
+        "actual": 300,
+        "count": 300,
+        "main_count": 300,
+        "raw_count": 300,
+        "bsr_count": 100,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seg_retail",
+          "product_line": "seg_ref",
+          "source_date": "2026-12-02",
+          "retailer": "OTTO"
+        }
+      },
+      {
+        "retailer": "Amazon",
+        "batch_id": "",
+        "actual": 0,
+        "count": 0,
+        "main_count": 0,
+        "raw_count": 0,
+        "bsr_count": 0,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "collecting",
+        "batch_count": 0,
+        "batch_context": {
+          "check_type": "seg_retail",
+          "product_line": "seg_ref",
+          "source_date": "2026-12-02",
+          "retailer": "Amazon"
+        }
+      },
+      {
+        "retailer": "Expert",
+        "batch_id": "e20261202_070024",
+        "actual": 300,
+        "count": 300,
+        "main_count": 300,
+        "raw_count": 300,
+        "bsr_count": 100,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seg_retail",
+          "product_line": "seg_ref",
+          "source_date": "2026-12-02",
+          "retailer": "Expert"
+        }
+      }
+    ],
+    "seg_ldy": [
+      {
+        "retailer": "Mediamarkt",
+        "batch_id": "m_20261202_020215",
+        "actual": 300,
+        "count": 300,
+        "main_count": 300,
+        "raw_count": 300,
+        "bsr_count": 100,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seg_retail",
+          "product_line": "seg_ldy",
+          "source_date": "2026-12-02",
+          "retailer": "Mediamarkt"
+        }
+      },
+      {
+        "retailer": "OTTO",
+        "batch_id": "o_20261202_022620",
+        "actual": 300,
+        "count": 300,
+        "main_count": 300,
+        "raw_count": 300,
+        "bsr_count": 100,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seg_retail",
+          "product_line": "seg_ldy",
+          "source_date": "2026-12-02",
+          "retailer": "OTTO"
+        }
+      },
+      {
+        "retailer": "Expert",
+        "batch_id": "e20261202_070024",
+        "actual": 300,
+        "count": 300,
+        "main_count": 300,
+        "raw_count": 300,
+        "bsr_count": 100,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seg_retail",
+          "product_line": "seg_ldy",
+          "source_date": "2026-12-02",
+          "retailer": "Expert"
+        }
+      }
+    ],
+    "seg_ldy_dryer": [
+      {
+        "retailer": "Mediamarkt",
+        "batch_id": "m_20261202_024700",
+        "actual": 185,
+        "count": 185,
+        "main_count": 185,
+        "raw_count": 185,
+        "bsr_count": 100,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seg_retail",
+          "product_line": "seg_ldy_dryer",
+          "source_date": "2026-12-02",
+          "retailer": "Mediamarkt"
+        }
+      },
+      {
+        "retailer": "Expert",
+        "batch_id": "e20261202_070024",
+        "actual": 300,
+        "count": 300,
+        "main_count": 300,
+        "raw_count": 300,
+        "bsr_count": 100,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seg_retail",
+          "product_line": "seg_ldy_dryer",
+          "source_date": "2026-12-02",
+          "retailer": "Expert"
+        }
+      },
+      {
+        "retailer": "OTTO",
+        "batch_id": "",
+        "actual": 0,
+        "count": 0,
+        "main_count": 0,
+        "raw_count": 0,
+        "bsr_count": 0,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "preview_mode": false,
+        "verification_state": "collecting",
+        "batch_count": 0,
+        "batch_context": {
+          "check_type": "seg_retail",
+          "product_line": "seg_ldy_dryer",
+          "source_date": "2026-12-02",
+          "retailer": "OTTO"
+        }
+      }
+    ],
+    "sem_tv": [
+      {
+        "retailer": "Liverpool",
+        "batch_id": "liv20261202_000004",
+        "actual_count": 310,
+        "main_count": 300,
+        "bsr_count": 100,
+        "actual": 300,
+        "count": 300,
+        "raw_count": 310,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "sem_retail",
+          "product_line": "sem_tv",
+          "source_date": "2026-12-02",
+          "retailer": "Liverpool"
+        }
+      },
+      {
+        "retailer": "Walmart",
+        "batch_id": null,
+        "raw_count": 0,
+        "main_count": 0,
+        "bsr_count": 0,
+        "actual": 0,
+        "count": 0,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "observation_start": "2026-11-27",
+        "verification_state": "collecting",
+        "batch_count": 0,
+        "batch_context": {
+          "check_type": "sem_retail",
+          "product_line": "sem_tv",
+          "source_date": "2026-12-02",
+          "retailer": "Walmart"
+        }
+      },
+      {
+        "retailer": "Sam's Club",
+        "batch_id": "s20261202_094309",
+        "raw_count": 141,
+        "main_count": 141,
+        "bsr_count": 100,
+        "actual": 141,
+        "count": 141,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "observation_start": "2026-11-27",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "sem_retail",
+          "product_line": "sem_tv",
+          "source_date": "2026-12-02",
+          "retailer": "Sam's Club"
+        }
+      }
+    ],
+    "sem_ref": [
+      {
+        "retailer": "Liverpool",
+        "batch_id": "liv20261202_000004",
+        "actual_count": 286,
+        "main_count": 280,
+        "bsr_count": 100,
+        "actual": 280,
+        "count": 280,
+        "raw_count": 286,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "sem_retail",
+          "product_line": "sem_ref",
+          "source_date": "2026-12-02",
+          "retailer": "Liverpool"
+        }
+      },
+      {
+        "retailer": "HomeDepot",
+        "batch_id": "h20261202_010602",
+        "actual_count": 72,
+        "main_count": 72,
+        "bsr_count": 72,
+        "actual": 72,
+        "count": 72,
+        "raw_count": 72,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "sem_retail",
+          "product_line": "sem_ref",
+          "source_date": "2026-12-02",
+          "retailer": "HomeDepot"
+        }
+      },
+      {
+        "retailer": "Coppel",
+        "batch_id": "c20261202_000004",
+        "actual_count": 121,
+        "main_count": 101,
+        "bsr_count": 100,
+        "actual": 101,
+        "count": 101,
+        "raw_count": 121,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "sem_retail",
+          "product_line": "sem_ref",
+          "source_date": "2026-12-02",
+          "retailer": "Coppel"
+        }
+      }
+    ],
+    "sem_ldy": [
+      {
+        "retailer": "Liverpool",
+        "batch_id": "liv20261202_000004",
+        "actual_count": 210,
+        "main_count": 204,
+        "bsr_count": 100,
+        "actual": 204,
+        "count": 204,
+        "raw_count": 210,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "sem_retail",
+          "product_line": "sem_ldy",
+          "source_date": "2026-12-02",
+          "retailer": "Liverpool"
+        }
+      },
+      {
+        "retailer": "HomeDepot",
+        "batch_id": "h20261202_010602",
+        "actual_count": 72,
+        "main_count": 72,
+        "bsr_count": 72,
+        "actual": 72,
+        "count": 72,
+        "raw_count": 72,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "sem_retail",
+          "product_line": "sem_ldy",
+          "source_date": "2026-12-02",
+          "retailer": "HomeDepot"
+        }
+      },
+      {
+        "retailer": "Coppel",
+        "batch_id": "c20261202_000004",
+        "actual_count": 236,
+        "main_count": 236,
+        "bsr_count": 100,
+        "actual": 236,
+        "count": 236,
+        "raw_count": 236,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "sem_retail",
+          "product_line": "sem_ldy",
+          "source_date": "2026-12-02",
+          "retailer": "Coppel"
+        }
+      }
+    ],
+    "sem_ldy_dryer": [
+      {
+        "retailer": "HomeDepot",
+        "batch_id": "h20261202_010602",
+        "actual_count": 19,
+        "main_count": 19,
+        "bsr_count": 19,
+        "actual": 19,
+        "count": 19,
+        "raw_count": 19,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "sem_retail",
+          "product_line": "sem_ldy_dryer",
+          "source_date": "2026-12-02",
+          "retailer": "HomeDepot"
+        }
+      },
+      {
+        "retailer": "Coppel",
+        "batch_id": "c20261202_000004",
+        "actual_count": 19,
+        "main_count": 19,
+        "bsr_count": 19,
+        "actual": 19,
+        "count": 19,
+        "raw_count": 19,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "sem_retail",
+          "product_line": "sem_ldy_dryer",
+          "source_date": "2026-12-02",
+          "retailer": "Coppel"
+        }
+      },
+      {
+        "retailer": "Liverpool",
+        "batch_id": "liv20261202_000004",
+        "actual_count": 58,
+        "main_count": 55,
+        "bsr_count": 21,
+        "actual": 55,
+        "count": 55,
+        "raw_count": 58,
+        "status": "COLLECTING",
+        "collection_phase": "collecting",
+        "preview_mode": false,
+        "verification_state": "waiting",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "sem_retail",
+          "product_line": "sem_ldy_dryer",
+          "source_date": "2026-12-02",
+          "retailer": "Liverpool"
+        }
+      }
+    ],
+    "tse_tv": [
+      {
+        "retailer": "Homepro",
+        "batch_id": "h20261202_090004",
+        "actual": 300,
+        "count": 300,
+        "total": 300,
+        "raw_count": 300,
+        "main_count": 300,
+        "bsr_count": 100,
+        "bsr_applicable": true,
+        "status": "OK",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "tse_retail",
+          "product_line": "tse_tv",
+          "source_date": "2026-12-02",
+          "retailer": "Homepro"
+        }
+      }
+    ],
+    "tse_ref": [
+      {
+        "retailer": "Homepro",
+        "batch_id": "h20261202_090004",
+        "actual": 301,
+        "count": 301,
+        "total": 301,
+        "raw_count": 301,
+        "main_count": 300,
+        "bsr_count": 100,
+        "bsr_applicable": true,
+        "status": "OK",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "tse_retail",
+          "product_line": "tse_ref",
+          "source_date": "2026-12-02",
+          "retailer": "Homepro"
+        }
+      }
+    ],
+    "tse_ldy": [
+      {
+        "retailer": "Homepro",
+        "batch_id": "h20261202_090004",
+        "actual": 249,
+        "count": 249,
+        "total": 249,
+        "raw_count": 249,
+        "main_count": 249,
+        "bsr_count": 100,
+        "bsr_applicable": true,
+        "status": "OK",
+        "collection_phase": "complete",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "tse_retail",
+          "product_line": "tse_ldy",
+          "source_date": "2026-12-02",
+          "retailer": "Homepro"
+        }
+      }
+    ],
+    "seib_tv": [
+      {
+        "retailer": "MediaMarkt",
+        "actual": 302,
+        "count": 302,
+        "raw_count": 302,
+        "main_count": 300,
+        "bsr_count": 100,
+        "batch_id": "m_20261202_0100",
+        "collection_phase": "complete",
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seib_retail",
+          "product_line": "seib_tv",
+          "source_date": "2026-12-02",
+          "retailer": "MediaMarkt"
+        }
+      }
+    ],
+    "seib_ref": [
+      {
+        "retailer": "MediaMarkt",
+        "actual": 304,
+        "count": 304,
+        "raw_count": 304,
+        "main_count": 293,
+        "bsr_count": 100,
+        "batch_id": "m_20261202_0100",
+        "collection_phase": "complete",
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seib_retail",
+          "product_line": "seib_ref",
+          "source_date": "2026-12-02",
+          "retailer": "MediaMarkt"
+        }
+      },
+      {
+        "retailer": "ECI",
+        "actual": 303,
+        "count": 303,
+        "raw_count": 303,
+        "main_count": 300,
+        "bsr_count": 100,
+        "batch_id": "e_20261202_084540",
+        "collection_phase": "complete",
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seib_retail",
+          "product_line": "seib_ref",
+          "source_date": "2026-12-02",
+          "retailer": "ECI"
+        }
+      }
+    ],
+    "seib_ldy": [
+      {
+        "retailer": "MediaMarkt",
+        "actual": 303,
+        "count": 303,
+        "raw_count": 303,
+        "main_count": 300,
+        "bsr_count": 100,
+        "batch_id": "m_20261202_0100",
+        "collection_phase": "complete",
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seib_retail",
+          "product_line": "seib_ldy",
+          "source_date": "2026-12-02",
+          "retailer": "MediaMarkt"
+        }
+      },
+      {
+        "retailer": "ECI",
+        "actual": 0,
+        "count": 0,
+        "raw_count": 0,
+        "main_count": 0,
+        "bsr_count": 0,
+        "batch_id": null,
+        "collection_phase": "complete",
+        "status": "CRITICAL",
+        "verification_state": "ready",
+        "batch_count": 0,
+        "batch_context": {
+          "check_type": "seib_retail",
+          "product_line": "seib_ldy",
+          "source_date": "2026-12-02",
+          "retailer": "ECI"
+        }
+      }
+    ],
+    "seib_ldy_dryer": [
+      {
+        "retailer": "MediaMarkt",
+        "actual": 93,
+        "count": 93,
+        "raw_count": 93,
+        "main_count": 77,
+        "bsr_count": 69,
+        "batch_id": "m_20261202_0100",
+        "collection_phase": "complete",
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seib_retail",
+          "product_line": "seib_ldy_dryer",
+          "source_date": "2026-12-02",
+          "retailer": "MediaMarkt"
+        }
+      },
+      {
+        "retailer": "ECI",
+        "actual": 0,
+        "count": 0,
+        "raw_count": 0,
+        "main_count": 0,
+        "bsr_count": 0,
+        "batch_id": null,
+        "collection_phase": "complete",
+        "status": "CRITICAL",
+        "preview_mode": false,
+        "verification_state": "ready",
+        "batch_count": 0,
+        "batch_context": {
+          "check_type": "seib_retail",
+          "product_line": "seib_ldy_dryer",
+          "source_date": "2026-12-02",
+          "retailer": "ECI"
+        }
+      }
+    ],
+    "seuk_tv": [
+      {
+        "retailer": "Currys",
+        "actual": 300,
+        "count": 300,
+        "raw_count": 300,
+        "main_count": 300,
+        "bsr_count": 100,
+        "batch_id": "c20261202_012325",
+        "collection_phase": "complete",
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seuk_retail",
+          "product_line": "seuk_tv",
+          "source_date": "2026-12-02",
+          "retailer": "Currys"
+        }
+      },
+      {
+        "retailer": "Amazon",
+        "actual": 327,
+        "count": 327,
+        "raw_count": 327,
+        "main_count": 285,
+        "bsr_count": 100,
+        "batch_id": "a20261202_010005",
+        "collection_phase": "complete",
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seuk_retail",
+          "product_line": "seuk_tv",
+          "source_date": "2026-12-02",
+          "retailer": "Amazon"
+        }
+      },
+      {
+        "retailer": "Argos",
+        "actual": 292,
+        "count": 292,
+        "raw_count": 292,
+        "main_count": 292,
+        "bsr_count": 99,
+        "batch_id": "ar20261202_013524",
+        "collection_phase": "complete",
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seuk_retail",
+          "product_line": "seuk_tv",
+          "source_date": "2026-12-02",
+          "retailer": "Argos"
+        }
+      }
+    ],
+    "seuk_ref": [
+      {
+        "retailer": "Currys",
+        "actual": 300,
+        "count": 300,
+        "raw_count": 300,
+        "main_count": 300,
+        "bsr_count": 100,
+        "batch_id": "c20261202_012325",
+        "collection_phase": "complete",
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seuk_retail",
+          "product_line": "seuk_ref",
+          "source_date": "2026-12-02",
+          "retailer": "Currys"
+        }
+      },
+      {
+        "retailer": "AO",
+        "actual": 324,
+        "count": 324,
+        "raw_count": 324,
+        "main_count": 300,
+        "bsr_count": 100,
+        "batch_id": "a20261202_010005",
+        "collection_phase": "complete",
+        "status": "OK",
+        "preview_mode": false,
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seuk_retail",
+          "product_line": "seuk_ref",
+          "source_date": "2026-12-02",
+          "retailer": "AO"
+        }
+      }
+    ],
+    "seuk_ldy": [
+      {
+        "retailer": "Currys",
+        "actual": 256,
+        "count": 256,
+        "raw_count": 256,
+        "main_count": 233,
+        "bsr_count": 100,
+        "batch_id": "c20261202_084342",
+        "collection_phase": "complete",
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seuk_retail",
+          "product_line": "seuk_ldy",
+          "source_date": "2026-12-02",
+          "retailer": "Currys"
+        }
+      },
+      {
+        "retailer": "AO",
+        "actual": 307,
+        "count": 307,
+        "raw_count": 307,
+        "main_count": 300,
+        "bsr_count": 100,
+        "batch_id": "a20261202_010005",
+        "collection_phase": "complete",
+        "status": "OK",
+        "preview_mode": false,
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seuk_retail",
+          "product_line": "seuk_ldy",
+          "source_date": "2026-12-02",
+          "retailer": "AO"
+        }
+      }
+    ],
+    "seuk_ldy_dryer": [
+      {
+        "retailer": "Currys",
+        "actual": 146,
+        "count": 146,
+        "raw_count": 146,
+        "main_count": 146,
+        "bsr_count": 100,
+        "batch_id": "c20261202_012325",
+        "collection_phase": "complete",
+        "status": "OK",
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seuk_retail",
+          "product_line": "seuk_ldy_dryer",
+          "source_date": "2026-12-02",
+          "retailer": "Currys"
+        }
+      },
+      {
+        "retailer": "AO",
+        "actual": 203,
+        "count": 203,
+        "raw_count": 203,
+        "main_count": 203,
+        "bsr_count": 100,
+        "batch_id": "a20261202_010005",
+        "collection_phase": "complete",
+        "status": "OK",
+        "preview_mode": false,
+        "verification_state": "ready",
+        "batch_count": 1,
+        "batch_context": {
+          "check_type": "seuk_retail",
+          "product_line": "seuk_ldy_dryer",
+          "source_date": "2026-12-02",
+          "retailer": "AO"
+        }
+      }
+    ]
+  },
+  "source_slots": {
+    "sea_tv": [
+      "일일",
+      "일일",
+      "일일",
+      "일일"
+    ],
+    "sea_ref": [
+      "일일",
+      "일일",
+      "일일",
+      "일일"
+    ],
+    "sea_ldy": [
+      "일일",
+      "일일",
+      "일일",
+      "일일"
+    ],
+    "sea_ldy_dryer": [
+      "일일",
+      "일일",
+      "일일",
+      "일일"
+    ],
+    "seda_tv": [
+      "daily",
+      "daily"
+    ],
+    "seda_ref": [
+      "daily",
+      "daily"
+    ],
+    "seda_ldy": [
+      "daily",
+      "daily"
+    ],
+    "siel_tv": [
+      "daily",
+      "daily",
+      "daily"
+    ],
+    "siel_ref": [
+      "daily",
+      "daily",
+      "daily"
+    ],
+    "siel_ldy": [
+      "daily",
+      "daily",
+      "daily"
+    ],
+    "seg_tv": [
+      "daily",
+      "daily",
+      "daily",
+      "daily"
+    ],
+    "seg_ref": [
+      "daily",
+      "daily",
+      "daily",
+      "daily"
+    ],
+    "seg_ldy": [
+      "daily",
+      "daily",
+      "daily"
+    ],
+    "seg_ldy_dryer": [
+      "daily",
+      "daily",
+      "daily"
+    ],
+    "sem_tv": [
+      "daily",
+      "daily",
+      "daily"
+    ],
+    "sem_ref": [
+      "daily",
+      "daily",
+      "daily"
+    ],
+    "sem_ldy": [
+      "daily",
+      "daily",
+      "daily"
+    ],
+    "sem_ldy_dryer": [
+      "daily",
+      "daily",
+      "daily"
+    ],
+    "tse_tv": [
+      "daily"
+    ],
+    "tse_ref": [
+      "daily"
+    ],
+    "tse_ldy": [
+      "daily"
+    ],
+    "seib_tv": [
+      "daily"
+    ],
+    "seib_ref": [
+      "daily",
+      "daily"
+    ],
+    "seib_ldy": [
+      "daily",
+      "daily"
+    ],
+    "seib_ldy_dryer": [
+      "daily",
+      "daily"
+    ],
+    "seuk_tv": [
+      "daily",
+      "daily",
+      "daily"
+    ],
+    "seuk_ref": [
+      "daily",
+      "daily"
+    ],
+    "seuk_ldy": [
+      "daily",
+      "daily"
+    ],
+    "seuk_ldy_dryer": [
+      "daily",
+      "daily"
+    ]
+  },
+  "raw_count_absent": {
+    "sea_tv": [
+      "Amazon",
+      "Bestbuy",
+      "Walmart",
+      "Costco"
+    ],
+    "sea_ref": [
+      "Bestbuy",
+      "Lowes",
+      "HomeDepot",
+      "Costco"
+    ],
+    "sea_ldy": [
+      "Bestbuy",
+      "Lowes",
+      "HomeDepot",
+      "Costco"
+    ],
+    "sea_ldy_dryer": [
+      "Bestbuy",
+      "Lowes",
+      "Costco",
+      "HomeDepot"
+    ],
+    "seda_tv": [],
+    "seda_ref": [],
+    "seda_ldy": [],
+    "siel_tv": [
+      "Amazon",
+      "Flipkart"
+    ],
+    "siel_ref": [
+      "Amazon",
+      "Flipkart"
+    ],
+    "siel_ldy": [
+      "Amazon",
+      "Flipkart"
+    ],
+    "seg_tv": [],
+    "seg_ref": [],
+    "seg_ldy": [],
+    "seg_ldy_dryer": [],
+    "sem_tv": [],
+    "sem_ref": [],
+    "sem_ldy": [],
+    "sem_ldy_dryer": [],
+    "tse_tv": [],
+    "tse_ref": [],
+    "tse_ldy": [],
+    "seib_tv": [],
+    "seib_ref": [],
+    "seib_ldy": [],
+    "seib_ldy_dryer": [],
+    "seuk_tv": [],
+    "seuk_ref": [],
+    "seuk_ldy": [],
+    "seuk_ldy_dryer": []
+  }
+}

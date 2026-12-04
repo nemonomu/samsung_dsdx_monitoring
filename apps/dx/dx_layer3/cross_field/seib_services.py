@@ -1,3 +1,4 @@
+from apps.common.dx_performance import phase2_enabled
 """Spain retail cross-field checks on the original collection date."""
 
 from collections import OrderedDict
@@ -87,19 +88,23 @@ def _percent(value):
     return Decimal(match.group(1)) if match else None
 
 
-def evaluate_seib_row(row):
+def evaluate_seib_row(row, rule_key=None):
     """Invalid formats are left to Layer 2; dependent checks never cascade."""
     errors = set()
-    reviews = _number(row.get('count_of_reviews'))
-    stars = _number(row.get('count_of_star_ratings'))
-    rating = _number(row.get('star_rating'))
-    if reviews is not None and stars is not None and reviews != stars:
-        errors.add('review_count_match')
-    if rating is not None:
-        if stars is not None and (rating == 0) != (stars == 0):
-            errors.add('rating_count_presence')
-        if reviews is not None and (rating == 0) != (reviews == 0):
-            errors.add('rating_count_presence')
+    if rule_key is None or rule_key in ('review_count_match', 'rating_count_presence'):
+        reviews = _number(row.get('count_of_reviews'))
+        stars = _number(row.get('count_of_star_ratings'))
+        rating = _number(row.get('star_rating'))
+        if reviews is not None and stars is not None and reviews != stars:
+            errors.add('review_count_match')
+        if rating is not None:
+            if stars is not None and (rating == 0) != (stars == 0):
+                errors.add('rating_count_presence')
+            if reviews is not None and (rating == 0) != (reviews == 0):
+                errors.add('rating_count_presence')
+
+        if rule_key is not None:
+            return errors & {rule_key}
 
     final_present = _present(row.get('final_sku_price'))
     original_present = _present(row.get('original_sku_price'))
@@ -160,10 +165,10 @@ def table_columns(source, retailer):
     return tuple(c for c in source['columns'] if c != 'savings') if str(retailer).strip().casefold() == 'eci' else source['columns']
 
 
-def evaluate_eci_row(row):
+def evaluate_eci_row(row, rule_key=None):
     # ECI does not collect savings; it must not affect either predicates or findings.
     candidate = {**row, 'savings': None}
-    return evaluate_seib_row(candidate) & set(rule_definitions('ECI'))
+    return evaluate_seib_row(candidate, rule_key) & set(rule_definitions('ECI'))
 
 
 def load_active_rules(cursor, source):
@@ -232,7 +237,7 @@ def display_query(source, source_date, days=3, items=None, retailer=RETAILER, *,
             f"WHERE {where}\nORDER BY item, crawl_datetime, id;")
 
 
-def _result(cursor, inspection_date, product_line, from_date=None):
+def _result(cursor, inspection_date, product_line, from_date=None, rule_id=None):
     source = get_seib_source(product_line)
     mapping = resolve_monitoring_date(inspection_date, 'SEIB', source['source_key'])
     rules = load_active_rules(cursor, source)
@@ -243,6 +248,8 @@ def _result(cursor, inspection_date, product_line, from_date=None):
     rules = [rule for rule in rules if rule.get('preview_mode')
              or not is_eci_appliance(source['source_key'], rule['retailers'][0])
              or mapping['source_date'] >= str(ECI_APPLIANCE_START)]
+    if rule_id is not None and phase2_enabled():
+        rules = [rule for rule in rules if str(rule['rule_id']) == str(rule_id)]
     result = {
         **mapping, 'date': mapping['inspection_date'], 'source': source,
         'product_line': source['source_key'].upper(), 'label': source['display_name'],
@@ -280,7 +287,8 @@ def _result(cursor, inspection_date, product_line, from_date=None):
     rows = [*rows, *preview_rows]
     for row in rows:
         row['account_name'] = normalize_retailer(source, row['account_name'])
-    evaluated = {str(row['id']): (evaluate_eci_row(row) if row['account_name'] == 'ECI' else evaluate_seib_row(row)) for row in rows}
+    selected_key = rules[0]['rule_key'] if phase2_enabled() and rule_id is not None and rules else None
+    evaluated = {str(row['id']): (evaluate_eci_row(row, selected_key) if row['account_name'] == 'ECI' else evaluate_seib_row(row, selected_key)) for row in rows}
     for rule in rules:
         findings = []
         for row in rows:
@@ -338,7 +346,7 @@ def get_seib_cross_field_summary(cursor, inspection_date, product_line):
 def get_seib_cross_field_rule_detail(cursor, inspection_date, product_line, rule_id, days=3):
     days = min(30, max(1, int(days)))
     result = _result(cursor, inspection_date, product_line,
-                     from_date=inspection_date - timedelta(days=days - 1))
+                     from_date=inspection_date - timedelta(days=days - 1), rule_id=rule_id)
     rule = next((rule for rule in result['rules'] if str(rule['rule_id']) == str(rule_id)), None)
     if rule is None:
         return {'found': False}

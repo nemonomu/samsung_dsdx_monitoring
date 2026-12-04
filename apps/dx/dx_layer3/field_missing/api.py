@@ -4,6 +4,8 @@ Layer 3 필드 누락 API
 
 from django.http import JsonResponse
 from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
+from apps.common.query_profile import submit_profiled
 from apps.common.db import dx_connection
 from apps.common.retail_columns import get_editable_columns
 from apps.common.sea_retail import get_sea_field_missing_editable_columns
@@ -70,39 +72,66 @@ def _attach_date_contract(result, contract):
     return result
 
 
-def field_missing_detection(request):
-    """
-    필드 누락 탐지 API
-    - 데이터일과 그 직전 2일 비교
-    - 직전에는 값이 있었는데 데이터일에 NULL/빈값인 필드 탐지
-    """
-    date_str = request.GET.get('date')
-    product_line = request.GET.get('type', 'tv')  # tv, hhp
-    retailer = request.GET.get('retailer', 'all')  # Amazon, Bestbuy, Walmart, all
+def _field_missing_result(date_str, product_line, retailer):
 
     _inspection_date, target_date, date_contract = _resolve_request_dates(
         date_str, product_line
     )
 
     # DB에서 리테일러별 수집 필드 로드 (skip_missing_check=TRUE인 필드 제외)
+    with dx_connection() as (conn, cursor):
+        retail_columns = {}
+        for ret in services.get_field_missing_retailers(product_line):
+            if retailer != 'all' and ret != retailer:
+                continue
+            cols = _validation_columns(product_line, ret, cursor=cursor)
+            if cols:
+                retail_columns[ret] = cols
+        result = services.field_missing_detection(
+            cursor, target_date, product_line, retailer, retail_columns,
+            inspection_date=_inspection_date,
+        )
+    _attach_date_contract(result, date_contract)
+    return result
+
+
+def field_missing_detection(request):
     try:
-        with dx_connection() as (conn, cursor):
-            retail_columns = {}
-            for ret in services.get_field_missing_retailers(product_line):
-                if retailer != 'all' and ret != retailer:
-                    continue
-                cols = _validation_columns(product_line, ret, cursor=cursor)
-                if cols:
-                    retail_columns[ret] = cols
-            result = services.field_missing_detection(
-                cursor, target_date, product_line, retailer, retail_columns,
-                inspection_date=_inspection_date,
-            )
-        _attach_date_contract(result, date_contract)
+        result = _field_missing_result(
+            request.GET.get("date"), request.GET.get("type", "tv"),
+            request.GET.get("retailer", "all"),
+        )
         return JsonResponse(result)
     except Exception as e:
         log_error(e)
         return safe_error(e)
+
+
+_FIELD_MISSING_POOL = ThreadPoolExecutor(max_workers=3, thread_name_prefix='l3-missing')
+
+
+def field_missing_summary(request):
+    """Load independent retailer results concurrently, preserving each failure."""
+    from apps.common.dx_performance import phase2_enabled
+
+    if not phase2_enabled():
+        return JsonResponse({'error': '지원하지 않는 조회 범위입니다.'}, status=404)
+    product = request.GET.get('type', 'tv')
+    retailers = services.get_field_missing_retailers(product)
+    futures = {}
+    for retailer in retailers:
+        futures[retailer] = submit_profiled(
+            _FIELD_MISSING_POOL, _field_missing_result,
+            request.GET.get('date'), product, retailer,
+        )
+    results = {}
+    for retailer, future in futures.items():
+        try:
+            results[retailer] = future.result()
+        except Exception as exc:
+            log_error(exc)
+            results[retailer] = {'error': '조회 실패'}
+    return JsonResponse({'retailers': results, 'partial': any('error' in value for value in results.values())})
 
 
 def field_missing_detail_all(request):

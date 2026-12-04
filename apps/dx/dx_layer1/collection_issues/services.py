@@ -11,7 +11,7 @@ from django.utils import timezone
 from apps.common.inspection_dates import resolve_monitoring_date
 from apps.dx.dx_layer1.models import CollectionIssue as Issue, CollectionIssueEvent as Event
 from apps.dx.dx_layer1.models import CollectionIssueScan as Scan, CollectionStatisticsLease as Lease
-from apps.dx.dx_layer1.column_statistics.comparison import collection_complete, compare_columns, KST
+from apps.dx.dx_layer1.column_statistics.comparison import BASELINE_DAYS, KST, collection_complete, compare_columns
 from apps.dx.dx_layer1.siel_retail import jiomart
 from apps.dx.dx_layer1.column_statistics.dates import active_from
 from apps.dx.dx_layer1.column_statistics.services import daily_counts
@@ -113,8 +113,18 @@ def _reconcile_day(data, target, completed, raw_total, *, now=None):
             issue.save()
 
 
+def _recheck_column_history(country, product, retailer, days, now):
+    first, end = days[0], days[-1]
+    data = daily_counts(country, product, retailer, end, (end - first).days + BASELINE_DAYS + 1)
+    totals = raw_counts(country, product, retailer, first, end)
+    complete = {row['date']: collection_complete(country, product, retailer,
+                date.fromisoformat(row['date']), now) for row in data['daily']}
+    for day in days:
+        reconcile_day(data, day, complete, totals.get(str(day), 0), now=now)
+
+
 def refresh_target(country, product, retailer, *, now=None, volume_cache=None, prepare_overview=False):
-    """Recent days, one backfill chunk, and every still-open source day."""
+    """Refresh recent and open incidents, plus a daily check of the whole baseline."""
     now = now or timezone.now()
     source, _ = selection(country, product, retailer)
     today = now.astimezone(KST).date()
@@ -131,7 +141,8 @@ def refresh_target(country, product, retailer, *, now=None, volume_cache=None, p
         version = JIOMART_POLICY_VERSION if jiomart.matches(country, product, retailer) else POLICY_VERSION
         if scan.policy_version != version:
             scan.scanned_through, scan.last_checked_at = None, None
-            scan.save(update_fields=['scanned_through','last_checked_at'])
+            scan.last_full_source_date = None
+            scan.save(update_fields=['scanned_through', 'last_checked_at', 'last_full_source_date'])
         start, basis = coverage_start(country, product, retailer)
         scan.coverage_start, scan.start_basis = start, basis
         scan.save(update_fields=['coverage_start','start_basis'])
@@ -161,7 +172,7 @@ def refresh_target(country, product, retailer, *, now=None, volume_cache=None, p
             end = min(target, first+timedelta(days=CHUNK_DAYS-1))
             days = [d for d in pending if d <= end]
             pending = [d for d in pending if d > end]
-            query_start = first-timedelta(days=28)
+            query_start = first - timedelta(days=BASELINE_DAYS)
             generation = None
             if prepare_overview and end == target:
                 from apps.dx.dx_layer1.column_statistics.overview import prepared_generation, prepare_recent
@@ -196,6 +207,18 @@ def refresh_target(country, product, retailer, *, now=None, volume_cache=None, p
         scan.last_checked_at, scan.error = now, False
         scan.policy_version = version
         scan.save()
+        if target == last_complete and (scan.last_full_source_date is None or scan.last_full_source_date < target):
+            first_full_day = max(start, target - timedelta(days=BASELINE_DAYS - 1))
+            days = [first_full_day + timedelta(days=offset)
+                    for offset in range((target - first_full_day).days + 1)]
+            older_days = [day for day in days if day not in wanted]
+            if older_days:
+                _recheck_column_history(country, product, retailer, older_days, now)
+                wanted.update(older_days)
+            if not Lease.objects.filter(name=lease_key, owner=owner, expires_at__gt=timezone.now()).exists():
+                raise RuntimeError('Collection issue scan lease expired')
+            scan.last_full_source_date = target
+            scan.save(update_fields=['last_full_source_date'])
         return {'busy': False, 'days': len(wanted)}
     except Exception:
         Scan.objects.filter(pk=scan.pk).update(error=True)

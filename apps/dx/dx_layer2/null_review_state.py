@@ -4,7 +4,7 @@ from apps.common import null_review_evidence
 
 
 def review_state(cursor, inspection_date, records, columns, manual_reviews,
-                 *, table_name, country, product_line, retailer, is_null):
+                 *, table_name, country, product_line, retailer, is_null, evidence_records=None):
     """Return merged review metadata and counts for actual current NULL cells.
 
     History rows are intentionally not passed here: an approval for today's
@@ -19,8 +19,12 @@ def review_state(cursor, inspection_date, records, columns, manual_reviews,
                    product_line=product_line, retailer=retailer)
     reviews = dict(manual_reviews)
     enabled = null_review_evidence.uses_new_policy(inspection_date, country)
+    # Keep the original query for all-valid batches so read errors still surface.
+    null_records = [record for record in records
+                    if any(is_null(record.get(column), column) for column in columns)] if enabled else []
+    evidence_input = evidence_records if evidence_records is not None else (null_records or records)
     evidence = null_review_evidence.load_evidence(
-        cursor, inspection_date=inspection_date, records=records,
+        cursor, inspection_date=inspection_date, records=evidence_input,
         columns=columns, **context,
     ) if enabled else []
     exact_evidence = {
@@ -51,7 +55,7 @@ def review_state(cursor, inspection_date, records, columns, manual_reviews,
             raw_fields[column] += 1
             review = null_review_evidence.match_review(
                 record, column, inspection_date, evidence, **context,
-            ) if enabled else None
+            ) if enabled and evidence else None
             # Keep an exact-day manual approval even if its evidence predates
             # capture or its reviewer confirmed it after the selected day.
             if (review and review.get('auto_applied') and key not in exact_evidence
@@ -66,7 +70,7 @@ def review_state(cursor, inspection_date, records, columns, manual_reviews,
             if review and null_review_evidence.is_non_target_metric(column, review.get('reason')):
                 reviews.pop(key, None)
                 review = None
-            if enabled and (not review or review.get('auto_applied')):
+            if enabled and evidence and (not review or review.get('auto_applied')):
                 linked_review = null_review_evidence.linked_null_review(
                     record, column, inspection_date, evidence, **context,
                 )

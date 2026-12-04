@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone as tz
 
 from django.http import JsonResponse
 from apps.common.monitoring_cache import cached_monitoring_stats
+from apps.common.cache_read_scopes import layer1_country_request
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
@@ -92,7 +93,7 @@ def current_snapshot(country, inspection_date):
 
 
 @require_GET
-@cached_monitoring_stats
+@cached_monitoring_stats(scope=layer1_country_request)
 def current(request):
     try:
         country = request.GET.get('country')

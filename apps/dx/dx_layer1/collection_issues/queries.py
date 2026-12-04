@@ -1,4 +1,5 @@
 """Allow-listed SELECTs for monitoring dates, across every batch."""
+from contextlib import nullcontext
 from datetime import date
 import hashlib
 from django.core.cache import cache
@@ -18,10 +19,10 @@ def selection(country, product, retailer):
     return source, account
 
 
-def raw_counts(country, product, retailer, start, end):
+def raw_counts(country, product, retailer, start, end, *, cursor=None):
     source, account = selection(country, product, retailer)
     if jiomart.matches(country, product, retailer):
-        with dx_connection() as (_, cursor):
+        with (dx_connection() if cursor is None else nullcontext((None, cursor))) as (_, cursor):
             cursor.execute("SET LOCAL statement_timeout = '20s'")
             ctes, params = jiomart.scope_sql(source['table_name'], start, end, include_preview=jiomart.preview(end))
             cursor.execute(f'WITH {ctes} SELECT source_day, COUNT(*) FROM scoped GROUP BY 1', params)
@@ -41,7 +42,7 @@ def raw_counts(country, product, retailer, start, end):
     sql = (f"SELECT {day}, COUNT(*) FROM {source['table_name']} source "
            f"WHERE {_retailer_condition(source, account, include_unassigned=False)} "
            f"AND {day_range_sql(source)} {batch_scope}GROUP BY 1 ORDER BY 1")
-    with dx_connection() as (_, cursor):
+    with (dx_connection() if cursor is None else nullcontext((None, cursor))) as (_, cursor):
         cursor.execute("SET LOCAL statement_timeout = '20s'")
         cursor.execute(sql, _retailer_params(account) + [str(start), str(end)])
         return {str(day): int(count) for day, count in cursor.fetchall()}

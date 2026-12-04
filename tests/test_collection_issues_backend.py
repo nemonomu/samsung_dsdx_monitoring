@@ -354,6 +354,57 @@ class IssueTests(TestCase):
             self.assertEqual(scan.scanned_through,date(2026,10,18))
         self.assertEqual(set(Issue.objects.values_list('column',flat=True)),{volume.BATCH_COLUMN})
 
+    def test_daily_full_scan_rechecks_older_columns_and_retries_failed_reads(self):
+        scope = ('SEA', 'TV', 'Walmart')
+        scan = Scan.objects.create(**s.identity(*scope), policy_version=s.POLICY_VERSION,
+            coverage_start=date(2026, 10, 1), scanned_through=date(2026, 10, 18))
+        old_day = date(2026, 10, 7)
+        changes = {old_day: 0}
+
+        def counts(country, product, retailer, end, days):
+            dates = [end - timedelta(days=i) for i in range(days)]
+            return {'country': country, 'product': product, 'retailer': retailer, 'columns': ['offer'],
+                    'daily': [{'date': str(day), 'total': 100, 'counts': {'offer': changes.get(day, 100)}}
+                              for day in dates]}
+
+        def totals(country, product, retailer, start, end):
+            return {str(start + timedelta(days=i)): 100 for i in range((end - start).days + 1)}
+
+        def fail_only_older_counts(country, product, retailer, start, end):
+            if start <= old_day:
+                raise RuntimeError('temporary outage')
+            return totals(country, product, retailer, start, end)
+
+        with patch.object(s, 'daily_counts', side_effect=counts), \
+                patch.object(s, 'raw_counts', side_effect=totals), \
+                patch.object(s, 'first_observed', return_value=date(2026, 6, 1)), \
+                patch.object(s, 'collection_complete', return_value=True), \
+                patch.object(s, 'daily_batch_ids', return_value={}), \
+                patch.object(s.volume, 'load_days', return_value={}), \
+                patch.object(s.volume, 'reconcile'), \
+                patch.object(s.timezone, 'now', return_value=NOW):
+            with patch.object(s, 'raw_counts', side_effect=fail_only_older_counts):
+                with self.assertRaises(RuntimeError):
+                    s.refresh_target(*scope, now=NOW)
+            scan.refresh_from_db()
+            self.assertEqual(scan.last_checked_at, NOW)
+            self.assertIsNone(scan.last_full_source_date)
+            self.assertFalse(Issue.objects.exists())
+            result = s.refresh_target(*scope, now=NOW)
+            self.assertGreater(result['days'], 3)
+            self.assertEqual(Issue.objects.get(column='offer').source_date, old_day)
+            scan.refresh_from_db()
+            self.assertEqual(scan.last_full_source_date, date(2026, 10, 18))
+
+            other_old_day = old_day + timedelta(days=1)
+            changes[other_old_day] = 0
+            s.refresh_target(*scope, now=NOW)
+            self.assertFalse(Issue.objects.filter(source_date=other_old_day).exists())
+            tomorrow = NOW + timedelta(days=1)
+            with patch.object(s.timezone, 'now', return_value=tomorrow):
+                s.refresh_target(*scope, now=tomorrow)
+            self.assertTrue(Issue.objects.filter(source_date=other_old_day, column='offer').exists())
+
     def test_first_observed_start_does_not_move_forward_on_later_deletion(self):
         with patch.object(s,'first_observed',return_value=date(2026,10,6)):
             start,basis=s.coverage_start('SEM','TV','Liverpool')

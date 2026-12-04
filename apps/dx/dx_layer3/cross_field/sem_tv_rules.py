@@ -33,7 +33,7 @@ def _blank(value):
     return value is None or str(value).strip() == ''
 
 
-def evaluate(row, retailer, checks):
+def evaluate(row, retailer, checks, rule_key=None):
     """Return verdicts only for rules whose input data supports comparison."""
     def amount(field):
         value = row.get(field)
@@ -46,39 +46,40 @@ def evaluate(row, retailer, checks):
             return Decimal(str(value).strip().replace('$', '').replace(',', ''))
         return None
 
-    final = amount('final_sku_price')
-    original = amount('original_sku_price')
-    savings = amount('savings')
     verdicts = {}
-    if original is not None or savings is not None:
-        if _blank(row.get('final_sku_price')):
-            verdicts['mx_tv_final_missing'] = 'anomaly'
-        elif final is not None:
-            verdicts['mx_tv_final_missing'] = 'ok'
+    if rule_key is None or rule_key in ('mx_tv_final_missing', 'mx_tv_original_missing', 'mx_tv_price_order', 'mx_tv_savings_missing', 'mx_tv_savings_amount_match'):
+        final = amount('final_sku_price')
+        original = amount('original_sku_price')
+        savings = amount('savings')
+        if original is not None or savings is not None:
+            if _blank(row.get('final_sku_price')):
+                verdicts['mx_tv_final_missing'] = 'anomaly'
+            elif final is not None:
+                verdicts['mx_tv_final_missing'] = 'ok'
 
-    if final is not None and savings is not None:
-        if _blank(row.get('original_sku_price')):
-            verdicts['mx_tv_original_missing'] = 'review_needed'
-        elif original is not None:
-            verdicts['mx_tv_original_missing'] = 'ok'
+        if final is not None and savings is not None:
+            if _blank(row.get('original_sku_price')):
+                verdicts['mx_tv_original_missing'] = 'review_needed'
+            elif original is not None:
+                verdicts['mx_tv_original_missing'] = 'ok'
 
-    if final is not None and original is not None:
-        difference = original - final
-        if difference < 0 or (difference == 0 and savings is not None):
-            verdicts['mx_tv_price_order'] = 'anomaly'
-        elif ((difference == 0 and _blank(row.get('savings')))
-              or difference * 10 >= original * 9):
-            verdicts['mx_tv_price_order'] = 'review_needed'
-        elif difference > 0:
-            verdicts['mx_tv_price_order'] = 'ok'
-        if difference > 0:
-            if _blank(row.get('savings')):
-                verdicts['mx_tv_savings_missing'] = 'review_needed'
-            elif savings is not None:
-                verdicts['mx_tv_savings_missing'] = 'ok'
-                verdicts['mx_tv_savings_amount_match'] = 'ok' if difference == savings else 'anomaly'
+        if final is not None and original is not None:
+            difference = original - final
+            if difference < 0 or (difference == 0 and savings is not None):
+                verdicts['mx_tv_price_order'] = 'anomaly'
+            elif ((difference == 0 and _blank(row.get('savings')))
+                  or difference * 10 >= original * 9):
+                verdicts['mx_tv_price_order'] = 'review_needed'
+            elif difference > 0:
+                verdicts['mx_tv_price_order'] = 'ok'
+            if difference > 0:
+                if _blank(row.get('savings')):
+                    verdicts['mx_tv_savings_missing'] = 'review_needed'
+                elif savings is not None:
+                    verdicts['mx_tv_savings_missing'] = 'ok'
+                    verdicts['mx_tv_savings_amount_match'] = 'ok' if difference == savings else 'anomaly'
 
-    if retailer == 'Walmart':
+    if retailer == 'Walmart' and (rule_key is None or rule_key in ('mx_tv_rating_count', 'mx_tv_written_review_count')):
         rating = amount('star_rating')
         evaluations = amount('count_of_star_ratings')
         written = amount('count_of_reviews')
@@ -89,10 +90,11 @@ def evaluate(row, retailer, checks):
             verdicts['mx_tv_rating_count'] = 'review_needed'
         if written is not None and evaluations is not None:
             verdicts['mx_tv_written_review_count'] = 'ok' if written <= evaluations else 'review_needed'
-    ranks = [row.get('main_rank'), row.get('bsr_rank')]
-    if all(_blank(value) for value in ranks):
-        verdicts['mx_tv_rank_presence'] = 'anomaly'
-    elif any(not _blank(value) and checks[field](value)
-             for field, value in zip(('main_rank', 'bsr_rank'), ranks)):
-        verdicts['mx_tv_rank_presence'] = 'ok'
-    return verdicts
+    if rule_key is None or rule_key == 'mx_tv_rank_presence':
+        ranks = [row.get('main_rank'), row.get('bsr_rank')]
+        if all(_blank(value) for value in ranks):
+            verdicts['mx_tv_rank_presence'] = 'anomaly'
+        elif any(not _blank(value) and checks[field](value)
+                 for field, value in zip(('main_rank', 'bsr_rank'), ranks)):
+            verdicts['mx_tv_rank_presence'] = 'ok'
+    return {rule_key: verdicts[rule_key]} if rule_key is not None and rule_key in verdicts else (verdicts if rule_key is None else {})

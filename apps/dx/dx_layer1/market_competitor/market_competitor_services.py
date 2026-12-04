@@ -3,7 +3,9 @@ from datetime import datetime, timedelta
 from apps.common.db import dx_connection
 from apps.common.dx_schedules import get_schedule_kst_info
 from apps.dx.dx_layer1.common.context import SECTION_TITLES
-from apps.dx.dx_layer1.common.quarter_utils import get_quarter_info, get_competitor_batch
+from apps.dx.dx_layer1.common.quarter_utils import (
+    get_quarter_info, get_competitor_batch, summarize_competitor_coverage,
+)
 from . import market_competitor_repositories as repo
 
 def get_layer1_stats(cursor, target_date, now, **kwargs):
@@ -86,97 +88,14 @@ def get_layer1_stats(cursor, target_date, now, **kwargs):
             'total_missing': len(missing_samsung) + len(missing_comp)
         }
 
-    comp_categories = []
-    comp_total_collected = 0
-    comp_total_expected = 0
-    comp_statuses = []
-    failed_items = []
-
-    for category in ['TV', 'HHP']:
-        collected = comp_collected.get(category, 0)
-        expected = comp_expected.get(category, 0)
-        kw_cov = comp_keyword_coverage.get(category, {})
-
-        if expected > 0:
-            rate = (collected / expected) * 100
-        else:
-            rate = 0 if collected == 0 else 100
-
-        combo_rate = kw_cov.get('combo_rate', 100)
-
-        if not is_quarter_first:
-            status = 'PENDING'
-        elif expected == 0:
-            status = 'PENDING'
-        elif combo_rate >= 100:
-            status = 'OK'
-        elif combo_rate >= 90:
-            status = 'WARNING'
-        else:
-            status = 'CRITICAL'
-
-        comp_statuses.append(status)
-        comp_total_collected += collected
-        comp_total_expected += expected
-
-        comp_categories.append({
-            'category': category,
-            'collected': collected,
-            'expected': expected,
-            'rate': round(rate, 1),
-            'status': status,
-            'keyword_coverage': kw_cov
-        })
-
-        if status in ('WARNING', 'CRITICAL'):
-            error_type = '커버리지 미달' if status == 'CRITICAL' else '주의'
-            failed_items.append({
-                'source': f"Market Competitor - {category}",
-                'error_type': error_type,
-                'expected': expected,
-                'actual': collected,
-                'timestamp': f"커버리지 {combo_rate}%",
-                'status': status,
-                'combo_rate': combo_rate
-            })
-
-    total_combo_expected = sum(kw.get('combo_expected', 0) for kw in comp_keyword_coverage.values())
-    total_combo_collected = sum(kw.get('combo_collected', 0) for kw in comp_keyword_coverage.values())
-    total_combo_rate = round((total_combo_collected / total_combo_expected * 100), 1) if total_combo_expected > 0 else 100
-    total_kw_missing = sum(kw.get('total_missing', 0) for kw in comp_keyword_coverage.values())
-
-    if not is_quarter_first:
-        comp_overall_status = 'PENDING'
-    elif total_combo_expected == 0:
-        comp_overall_status = 'PENDING'
-    elif total_combo_rate >= 100:
-        comp_overall_status = 'OK'
-    elif total_combo_rate >= 90:
-        comp_overall_status = 'WARNING'
-    else:
-        comp_overall_status = 'CRITICAL'
-
-    if comp_total_expected > 0:
-        comp_overall_rate = (comp_total_collected / comp_total_expected) * 100
-    else:
-        comp_overall_rate = 0 if comp_total_collected == 0 else 100
-
-    comp_ok_count = len([s for s in comp_statuses if s == 'OK'])
-
-    if not is_quarter_first:
-        comp_description = '분석대상일 아님'
-    else:
-        comp_description = f'{comp_ok_count}/{len(comp_statuses)} 카테고리 정상'
+    coverage_summary, keyword_totals, failed_items = summarize_competitor_coverage(
+        comp_collected, comp_expected, comp_keyword_coverage, is_quarter_first,
+        'market_competitor', 'Market Competitor', missing_count_key='total_missing',
+    )
 
     check = {
         'name': SECTION_TITLES['market_competitor'],
-        'description': comp_description,
-        'actual': comp_total_collected,
-        'expected': comp_total_expected,
-        'rate': round(comp_overall_rate, 1),
-        'status': comp_overall_status,
-        'check_type': 'market_competitor',
-        'categories': comp_categories,
+        **coverage_summary,
         'batch_id': comp_batch_id,
         'last_run': comp_last_run.isoformat() if comp_last_run else None,
         'quarter': {
@@ -189,12 +108,7 @@ def get_layer1_stats(cursor, target_date, now, **kwargs):
         'us_time': f'{target_date} {comp_schedule_info["us_start_hour"]:02d}:00' if comp_schedule_info else '',
         'kr_time': comp_schedule_info['kst_start']['full_display'] if comp_schedule_info else '',
         'is_dst': comp_schedule_info['kst_start']['is_dst'] if comp_schedule_info else False,
-        'keyword_coverage': {
-            'total_combo_expected': total_combo_expected,
-            'total_combo_collected': total_combo_collected,
-            'total_combo_rate': total_combo_rate,
-            'total_missing': total_kw_missing
-        }
+        'keyword_coverage': keyword_totals,
     }
 
     return {

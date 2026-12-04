@@ -69,19 +69,6 @@ def _contract_fields(contract):
     }
 
 
-def _get_daily_retailers(all_slots):
-    """Return retailers configured once per day (legacy compatibility)."""
-
-    retailer_slot_count = {}
-    for slot in all_slots:
-        for retailer in slot.get('retailers', []):
-            name = retailer['name'].lower()
-            retailer_slot_count[name] = retailer_slot_count.get(name, 0) + 1
-    return {
-        name for name, count in retailer_slot_count.items() if count == 1
-    }
-
-
 def _matching_schedule_slots(source, source_date, now=None):
     configured = {
         retailer.lower() for retailer in source['retailers']

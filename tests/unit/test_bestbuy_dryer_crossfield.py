@@ -87,7 +87,12 @@ class BestbuyDryerCrossfieldTests(unittest.TestCase):
         configured.append(dict(rules()[0], rule_id=99, validation_type='review_body_count', detail_code='review_body_count'))
         cur = ScriptedCursor([{'fetchall': configured}])
         loaded = service.load_active_sea_rules(cur, KEY)
-        self.assertEqual(14, len(loaded))
+        self.assertEqual(21, len(loaded))
+        for retailer, offset in (('Bestbuy', 0), ('Costco', 10), ('Lowes', 20)):
+            expected = {(r['validation_type'], r['id']) for r in rules(retailer, offset)}
+            actual = {(r['rule_key'], r['_source_rule_ids'][0]) for r in loaded
+                      if r['_retailers'] == [retailer]}
+            self.assertEqual(expected, actual)
         for rule in loaded:
             self.assertEqual(1, len(rule['_retailers']))
             self.assertEqual(1, len(rule['_source_rule_ids']))

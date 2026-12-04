@@ -1,4 +1,3 @@
-import boto3
 from config.config import SSM_CONFIG
 
 class SSMAdapter:
@@ -6,6 +5,7 @@ class SSMAdapter:
     
     def execute_command(self, instance_id, instance_region, schedule_name, retailer, crawl_date):
         """특정 인스턴스에 schtasks 명령하달 후 command_id 반환"""
+        import boto3
         ssm_client = boto3.client(
             'ssm',
             region_name=instance_region,

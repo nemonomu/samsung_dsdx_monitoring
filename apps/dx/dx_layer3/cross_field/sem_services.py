@@ -1,3 +1,4 @@
+from apps.common.dx_performance import phase2_enabled
 """SEM cross-field validation for each retailer's latest daily batch."""
 
 from datetime import date, timedelta
@@ -87,12 +88,14 @@ def _rule_select_fields(field1, field2, rule_key=None):
     return '|'.join(field for field in fields if field)
 
 
-def _failed_rules(row, retailer=SEM_RETAILER, product_line='sem_ref'):
+def _failed_rules(row, retailer=SEM_RETAILER, product_line='sem_ref', rule_key=None):
     if sem_tv_observation_retailer(product_line, retailer):
         retailer = sem_tv_observation_retailer(product_line, retailer)
         return [rule for rule, verdict in sem_tv_rules.evaluate(
-            row, retailer, _format_checks(product_line, retailer)).items() if verdict == 'anomaly']
+            row, retailer, _format_checks(product_line, retailer), rule_key).items() if verdict == 'anomaly']
     if retailer == SEM_COPPEL_RETAILER:
+        if rule_key in ('rating_count_consistency', 'review_rating_count'):
+            return []
         return _coppel_price_rules(row, _format_checks(product_line, retailer))
     original_row = row
     if retailer == SEM_HOMEDEPOT_RETAILER:
@@ -129,6 +132,8 @@ def _failed_rules(row, retailer=SEM_RETAILER, product_line='sem_ref'):
         review_count_value = _number(review_count)
         if rating_count_value != review_count_value:
             failed.append('review_rating_count')
+    if rule_key in ('rating_count_consistency', 'review_rating_count'):
+        return [key for key in failed if key == rule_key]
     final_price = _number(row.get('final_sku_price'))
     original_price = _number(row.get('original_sku_price'))
     if original_price == 0:
@@ -241,7 +246,7 @@ def can_review_tv_rule(cursor, source, retailer, rule_id, column_name):
     )
 
 
-def _result(cursor, target_date, product_line):
+def _result(cursor, target_date, product_line, rule_id=None):
     key = product_line_for(product_line)
     source = SEM_SOURCE_CONFIG.get(key)
     if not source:
@@ -259,6 +264,10 @@ def _result(cursor, target_date, product_line):
     ) + (
         _COPPEL_RULES if SEM_COPPEL_RETAILER in active_retailers else ()
     ) + (sem_tv_rules.RULES if new_tv_retailers else ())
+    if phase2_enabled() and rule_id is not None:
+        definitions = tuple(rule for rule in definitions if str(rule_id) in (
+            str(registered_rules.get(rule[0], f'{key}:{rule[0]}')), f'{key}:{rule[0]}',
+        ))
     rows = []
     page_exclusions = []
     failures = {rule[0]: [] for rule in definitions}
@@ -285,12 +294,15 @@ def _result(cursor, target_date, product_line):
                     counts[retailer] = {'received': len(retailer_rows), 'checked': 0,
                                         'failed': 0, 'review_count': 0}
             for row in retailer_rows:
-                verdicts = sem_tv_rules.evaluate(row, retailer, checks)
+                selected_key = definitions[0][0] if phase2_enabled() and rule_id is not None and definitions else None
+                verdicts = sem_tv_rules.evaluate(row, retailer, checks, selected_key)
                 if not verdicts:
                     continue
                 checked += 1
                 rows.append(row)
                 for rule_key, verdict in verdicts.items():
+                    if rule_key not in failures:
+                        continue
                     stats = rule_stats[rule_key][retailer]
                     stats['checked'] += 1
                     if verdict == 'ok' or (str(row['id']), registered_rules.get(rule_key)) in corrections:
@@ -309,7 +321,10 @@ def _result(cursor, target_date, product_line):
             continue
         rows.extend(retailer_rows)
         for row in retailer_rows:
-            for rule_key in _failed_rules(row, retailer, key):
+            selected_key = definitions[0][0] if phase2_enabled() and rule_id is not None and definitions else None
+            for rule_key in _failed_rules(row, retailer, key, selected_key):
+                if rule_key not in failures:
+                    continue
                 failures[rule_key].append(row)
                 failed_ids.add(row.get('id'))
     summaries = []
@@ -367,7 +382,7 @@ def build_sem_display_query(source, source_date, retailers, days=3, rows=None, f
                 " AND NULLIF(BTRIM(latest.batch_id), '') IS NOT NULL ORDER BY latest.id DESC LIMIT 1)"
             )
         if rows is not None:
-            targets = [row for row in rows if str(row.get('account_name') or '').strip().casefold() == retailer.casefold()]
+            targets = [row for row in rows if (sem_tv_observation_retailer(source['source_key'], row.get('account_name')) or str(row.get('account_name') or '').strip()).casefold() == retailer.casefold()]
             items = sorted({str(row['item']) for row in targets if not _blank(row.get('item'))})
             ids = [row['id'] for row in targets if _blank(row.get('item'))]
             conditions = []
@@ -422,7 +437,7 @@ def get_sem_cross_field_summary(cursor, target_date, product_line):
 
 def get_sem_cross_field_rule_detail(cursor, target_date, product_line, rule_id, days=1):
     source, _, failures, _, rules, mapping, _, _, corrections = _result(
-        cursor, target_date, product_line
+        cursor, target_date, product_line, rule_id=rule_id
     )
     rule = next((item for item in rules if str(rule_id) in (
         str(item['rule_id']), f"{source['source_key']}:{item['rule_key']}",

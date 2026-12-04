@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 from django.test import RequestFactory, override_settings
 from django.core.cache import cache
 from psycopg2 import OperationalError
+from psycopg2.errors import QueryCanceled
 
 from apps.common.sea_collection import KST
 from apps.dx.dx_layer1.dashboard import collection_revisions as revisions, collection_services as sea
@@ -80,3 +81,22 @@ class DdayRefreshTests(TestCase):
         with patch.object(dashboard_api, 'get_dday_collection_status', return_value={}) as reader:
             self.assertEqual(dashboard_api.collection_status(req).status_code, 200)
             reader.assert_called_once_with(DAY)
+
+    @override_settings(DX_DDAY_COLLECTION_REVISIONS=False, DX_DDAY_RECEIPTS_DIR=None)
+    def test_bestbuy_tv_db_cancellation_is_logged_without_hiding_other_counts(self):
+        target_date = date(2026, 11, 27)
+        now = datetime(2026, 11, 27, 17, 30, tzinfo=KST)
+        bestbuy = next(source for source in sea.SOURCES if source[:2] == ('Bestbuy', 'TV'))
+        walmart = sea.SOURCES[0]
+
+        with patch.object(sea, 'dx_connection') as db, \
+                patch.object(sea, 'SOURCES', (bestbuy, walmart)), \
+                patch.object(seda, 'SEDA_SOURCE_CONFIG', {}), \
+                patch.object(sea, 'fetch_collection', side_effect=[QueryCanceled(), NORMAL]), \
+                self.assertLogs(sea.logger, level='WARNING') as logs:
+            db.return_value.__enter__.return_value = (Mock(), Mock())
+            rows = sea.get_dday_collection_status(target_date, now)['retailers']
+
+        self.assertEqual([(row['retailer'], row['status'], row['count']) for row in rows],
+                         [('Bestbuy', 'error', None), ('Walmart', 'received', 280)])
+        self.assertRegex(logs.output[0], r'SEA Bestbuy TV on 2026-11-27 after \d+\.\d+s: QueryCanceled')

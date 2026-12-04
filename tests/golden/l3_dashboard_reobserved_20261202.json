@@ -1,0 +1,1447 @@
+{
+  "provenance": {
+    "kind": "latest_live_dom_observations",
+    "first_observation": "l3_dashboard_baseline_20261202.json",
+    "deployed_commit": "3956eafbf3852925392cc1e5b48bba5cdca524f7",
+    "commit_evidence": "from first observation; follow-up commits require separate verification",
+    "cache_state": "unknown",
+    "inputs": "live mutable production data"
+  },
+  "reobserved": {
+    "2026-10-24": {
+      "file": "l3_dashboard_2026-12-02T02-04-28-331Z.json",
+      "dom_differences": [
+        "$[\"categories\"]: value differs",
+        "$[\"summary\"][0]: value differs",
+        "$[\"summary\"][1]: value differs",
+        "$[\"summary\"][3]: value differs"
+      ],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-30": {
+      "file": "l3_dashboard_2026-12-02T02-04-28-331Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-09-11": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-09-12": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-09-13": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-09-19": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-09-20": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-09-21": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [
+        "$[\"categories\"]: value differs",
+        "$[\"summary\"][0]: value differs",
+        "$[\"summary\"][1]: value differs",
+        "$[\"summary\"][2]: value differs",
+        "$[\"summary\"][3]: value differs"
+      ],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-03": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [
+        "$[\"categories\"]: value differs",
+        "$[\"summary\"][0]: value differs",
+        "$[\"summary\"][1]: value differs",
+        "$[\"summary\"][3]: value differs"
+      ],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-04": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-05": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-08": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-09": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-10": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-11": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-12": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-13": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-14": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-15": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-16": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-17": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [
+        "$[\"categories\"]: value differs",
+        "$[\"summary\"][0]: value differs",
+        "$[\"summary\"][1]: value differs",
+        "$[\"summary\"][3]: value differs"
+      ],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-19": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [
+        "$[\"categories\"]: value differs",
+        "$[\"summary\"][0]: value differs",
+        "$[\"summary\"][1]: value differs",
+        "$[\"summary\"][3]: value differs"
+      ],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-25": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-26": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [
+        "$[\"categories\"]: value differs",
+        "$[\"summary\"][0]: value differs",
+        "$[\"summary\"][1]: value differs"
+      ],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-10-27": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [
+        "$[\"categories\"]: value differs",
+        "$[\"summary\"][0]: value differs",
+        "$[\"summary\"][1]: value differs"
+      ],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-11-26": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [
+        "$[\"field_missing\"]: value differs"
+      ],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-11-27": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [
+        "$[\"categories\"]: value differs",
+        "$[\"summary\"][0]: value differs",
+        "$[\"summary\"][1]: value differs"
+      ],
+      "previous_ready": true,
+      "latest_ready": true
+    },
+    "2026-11-28": {
+      "file": "l3_dashboard_2026-12-02T02-07-39-154Z.json",
+      "dom_differences": [
+        "$[\"categories\"]: value differs",
+        "$[\"summary\"][0]: value differs",
+        "$[\"summary\"][1]: value differs"
+      ],
+      "previous_ready": true,
+      "latest_ready": true
+    }
+  },
+  "results": {
+    "2026-09-11": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-09-11",
+        "summary": [
+          "11,619",
+          "11,615",
+          "4",
+          "99.97%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n147\n누락 케이스\n12\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n9,907\n검사\n4\n이상치\n262\n확인 필요\nWARNING\n📊\n카테고리별 특성\n▶\n1,712\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "8건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "37건"
+          },
+          {
+            "name": "Walmart",
+            "value": "102건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-09-12": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-09-12",
+        "summary": [
+          "11,594",
+          "11,591",
+          "3",
+          "99.97%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n115\n누락 케이스\n12\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n9,876\n검사\n3\n이상치\n257\n확인 필요\nWARNING\n📊\n카테고리별 특성\n▶\n1,718\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "11건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "28건"
+          },
+          {
+            "name": "Walmart",
+            "value": "76건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-09-13": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-09-13",
+        "summary": [
+          "11,705",
+          "11,700",
+          "5",
+          "99.96%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n74\n누락 케이스\n12\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n10,005\n검사\n5\n이상치\n254\n확인 필요\nWARNING\n📊\n카테고리별 특성\n▶\n1,700\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "16건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "19건"
+          },
+          {
+            "name": "Walmart",
+            "value": "39건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-09-19": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-09-19",
+        "summary": [
+          "11,724",
+          "11,721",
+          "3",
+          "99.97%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n92\n누락 케이스\n13\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n10,010\n검사\n2\n이상치\n265\n확인 필요\nWARNING\n📊\n카테고리별 특성\n▶\n1,714\n검사\n1\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "13건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "22건"
+          },
+          {
+            "name": "Walmart",
+            "value": "57건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-09-20": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-09-20",
+        "summary": [
+          "11,762",
+          "11,746",
+          "16",
+          "99.86%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n112\n누락 케이스\n12\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n10,024\n검사\n15\n이상치\n262\n확인 필요\nCRITICAL\n📊\n카테고리별 특성\n▶\n1,738\n검사\n1\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "11건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "30건"
+          },
+          {
+            "name": "Walmart",
+            "value": "71건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-09-21": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-09-21",
+        "summary": [
+          "1,742",
+          "1,742",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n90\n누락 케이스\n12\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n0\n검사\n0\n이상치\nCRITICAL\n📊\n카테고리별 특성\n▶\n1,742\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "12건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "16건"
+          },
+          {
+            "name": "Walmart",
+            "value": "62건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": true
+      }
+    },
+    "2026-10-03": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-03",
+        "summary": [
+          "1,698",
+          "1,697",
+          "1",
+          "99.94%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n140\n누락 케이스\n12\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n0\n검사\n0\n이상치\nCRITICAL\n📊\n카테고리별 특성\n▶\n1,698\n검사\n1\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "6건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "12건"
+          },
+          {
+            "name": "Walmart",
+            "value": "122건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": true
+      }
+    },
+    "2026-10-04": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-04",
+        "summary": [
+          "12,635",
+          "12,634",
+          "1",
+          "99.99%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n89\n누락 케이스\n13\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n10,929\n검사\n0\n이상치\n261\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,706\n검사\n1\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "9건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "20건"
+          },
+          {
+            "name": "Walmart",
+            "value": "60건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-05": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-05",
+        "summary": [
+          "13,459",
+          "13,459",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n106\n누락 케이스\n13\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n11,557\n검사\n0\n이상치\n265\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,902\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "10건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "28건"
+          },
+          {
+            "name": "Walmart",
+            "value": "68건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-08": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-08",
+        "summary": [
+          "13,503",
+          "13,500",
+          "3",
+          "99.98%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n116\n누락 케이스\n12\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n11,613\n검사\n0\n이상치\n269\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,890\n검사\n3\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "8건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "34건"
+          },
+          {
+            "name": "Walmart",
+            "value": "74건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-09": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-09",
+        "summary": [
+          "13,544",
+          "13,542",
+          "2",
+          "99.99%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n143\n누락 케이스\n12\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n11,614\n검사\n0\n이상치\n286\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,930\n검사\n2\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "9건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "39건"
+          },
+          {
+            "name": "Walmart",
+            "value": "95건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-10": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-10",
+        "summary": [
+          "14,002",
+          "14,000",
+          "2",
+          "99.99%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n123\n누락 케이스\n12\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n12,024\n검사\n0\n이상치\n288\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,978\n검사\n2\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "32건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "21건"
+          },
+          {
+            "name": "Walmart",
+            "value": "70건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-11": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-11",
+        "summary": [
+          "15,209",
+          "15,207",
+          "2",
+          "99.99%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n94\n누락 케이스\n13\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n13,283\n검사\n0\n이상치\n281\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,926\n검사\n2\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "25건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "17건"
+          },
+          {
+            "name": "Walmart",
+            "value": "52건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-12": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-12",
+        "summary": [
+          "15,286",
+          "15,284",
+          "2",
+          "99.99%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n77\n누락 케이스\n13\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n13,310\n검사\n0\n이상치\n285\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,976\n검사\n2\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "7건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "24건"
+          },
+          {
+            "name": "Walmart",
+            "value": "46건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-13": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-13",
+        "summary": [
+          "15,545",
+          "15,543",
+          "2",
+          "99.99%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n121\n누락 케이스\n14\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n13,623\n검사\n0\n이상치\n279\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,922\n검사\n2\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "8건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "38건"
+          },
+          {
+            "name": "Walmart",
+            "value": "75건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-14": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-14",
+        "summary": [
+          "15,894",
+          "15,893",
+          "1",
+          "99.99%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n99\n누락 케이스\n14\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n13,968\n검사\n0\n이상치\n279\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,926\n검사\n1\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "8건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "36건"
+          },
+          {
+            "name": "Walmart",
+            "value": "55건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-15": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-15",
+        "summary": [
+          "15,249",
+          "15,247",
+          "2",
+          "99.99%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n96\n누락 케이스\n13\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n13,315\n검사\n0\n이상치\n303\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,934\n검사\n2\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "11건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "18건"
+          },
+          {
+            "name": "Walmart",
+            "value": "67건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-16": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-16",
+        "summary": [
+          "15,711",
+          "15,709",
+          "2",
+          "99.99%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n104\n누락 케이스\n13\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n13,801\n검사\n0\n이상치\n287\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,910\n검사\n2\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "11건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "18건"
+          },
+          {
+            "name": "Walmart",
+            "value": "75건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-17": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-17",
+        "summary": [
+          "966",
+          "965",
+          "1",
+          "99.9%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n73\n누락 케이스\n13\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n0\n검사\n0\n이상치\nCRITICAL\n📊\n카테고리별 특성\n▶\n966\n검사\n1\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "11건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "18건"
+          },
+          {
+            "name": "Walmart",
+            "value": "44건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": true
+      }
+    },
+    "2026-10-18": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-18",
+        "summary": [
+          "15,873",
+          "15,872",
+          "1",
+          "99.99%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n83\n누락 케이스\n14\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n14,891\n검사\n0\n이상치\n283\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n982\n검사\n1\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "19건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "26건"
+          },
+          {
+            "name": "Walmart",
+            "value": "38건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-19": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-19",
+        "summary": [
+          "967",
+          "966",
+          "1",
+          "99.9%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n79\n누락 케이스\n12\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n0\n검사\n0\n이상치\nCRITICAL\n📊\n카테고리별 특성\n▶\n967\n검사\n1\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "19건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "18건"
+          },
+          {
+            "name": "Walmart",
+            "value": "42건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": true
+      }
+    },
+    "2026-10-24": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-24",
+        "summary": [
+          "16,936",
+          "16,935",
+          "1",
+          "99.99%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n90\n누락 케이스\n13\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n14,992\n검사\n0\n이상치\n286\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,944\n검사\n1\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "12건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "36건"
+          },
+          {
+            "name": "Walmart",
+            "value": "42건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-25": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-25",
+        "summary": [
+          "1,892",
+          "1,891",
+          "1",
+          "99.95%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n89\n누락 케이스\n12\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n0\n검사\n0\n이상치\nCRITICAL\n📊\n카테고리별 특성\n▶\n1,892\n검사\n1\n이상치\nWARNING"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "6건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "28건"
+          },
+          {
+            "name": "Walmart",
+            "value": "55건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": true
+      }
+    },
+    "2026-10-26": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-26",
+        "summary": [
+          "18,251",
+          "18,251",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n80\n누락 케이스\n11\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n16,319\n검사\n0\n이상치\n265\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,932\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "4건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "26건"
+          },
+          {
+            "name": "Walmart",
+            "value": "50건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-27": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-27",
+        "summary": [
+          "18,256",
+          "18,256",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n79\n누락 케이스\n11\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n16,324\n검사\n0\n이상치\n266\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,932\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "15건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "23건"
+          },
+          {
+            "name": "Walmart",
+            "value": "41건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-11-26": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-11-26",
+        "summary": [
+          "1,926",
+          "1,926",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n87\n누락 케이스\n9\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n0\n검사\n0\n이상치\nCRITICAL\n📊\n카테고리별 특성\n▶\n1,926\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "10건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "-"
+          },
+          {
+            "name": "Walmart",
+            "value": "77건"
+          }
+        ],
+        "field_missing_partial": true,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": true
+      }
+    },
+    "2026-11-27": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-11-27",
+        "summary": [
+          "21,544",
+          "21,544",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n102\n누락 케이스\n12\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n19,638\n검사\n0\n이상치\n243\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,906\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "16건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "21건"
+          },
+          {
+            "name": "Walmart",
+            "value": "65건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-11-28": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-11-28",
+        "summary": [
+          "21,541",
+          "21,541",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n76\n누락 케이스\n15\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n19,625\n검사\n0\n이상치\n233\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,916\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "22건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "19건"
+          },
+          {
+            "name": "Walmart",
+            "value": "35건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-28": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-28",
+        "summary": [
+          "18,062",
+          "18,062",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n75\n누락 케이스\n14\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n16,130\n검사\n0\n이상치\n266\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,932\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "12건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "27건"
+          },
+          {
+            "name": "Walmart",
+            "value": "36건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-29": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-29",
+        "summary": [
+          "18,133",
+          "18,133",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n72\n누락 케이스\n14\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n16,149\n검사\n0\n이상치\n268\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,984\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "7건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "20건"
+          },
+          {
+            "name": "Walmart",
+            "value": "45건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-10-30": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-30",
+        "summary": [
+          "1,902",
+          "1,902",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n102\n누락 케이스\n13\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n0\n검사\n0\n이상치\nCRITICAL\n📊\n카테고리별 특성\n▶\n1,902\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "13건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "15건"
+          },
+          {
+            "name": "Walmart",
+            "value": "74건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": true
+      }
+    },
+    "2026-10-31": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-10-31",
+        "summary": [
+          "18,456",
+          "18,456",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n79\n누락 케이스\n11\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n16,534\n검사\n0\n이상치\n283\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,922\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "10건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "9건"
+          },
+          {
+            "name": "Walmart",
+            "value": "60건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-11-01": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-11-01",
+        "summary": [
+          "19,276",
+          "19,276",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n78\n누락 케이스\n9\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n17,362\n검사\n0\n이상치\n278\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,914\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "8건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "21건"
+          },
+          {
+            "name": "Walmart",
+            "value": "49건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-11-02": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-11-02",
+        "summary": [
+          "19,246",
+          "19,246",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n113\n누락 케이스\n11\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n17,360\n검사\n0\n이상치\n269\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,886\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "2건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "23건"
+          },
+          {
+            "name": "Walmart",
+            "value": "88건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-11-21": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-11-21",
+        "summary": [
+          "19,177",
+          "19,177",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n70\n누락 케이스\n14\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n17,249\n검사\n0\n이상치\n252\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,928\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "11건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "14건"
+          },
+          {
+            "name": "Walmart",
+            "value": "45건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-11-22": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-11-22",
+        "summary": [
+          "21,172",
+          "21,172",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n65\n누락 케이스\n13\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n19,254\n검사\n0\n이상치\n258\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,918\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "7건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "8건"
+          },
+          {
+            "name": "Walmart",
+            "value": "50건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    },
+    "2026-11-23": {
+      "ready": true,
+      "dom": {
+        "selected_date": "2026-11-23",
+        "summary": [
+          "21,172",
+          "21,172",
+          "0",
+          "100%"
+        ],
+        "field_missing": "🔍\n필드 누락 탐지 (직전 2일 비교)\n▶\n64\n누락 케이스\n13\n문제 필드\nCRITICAL",
+        "categories": "📈\n시계열 이상치\n선택 시 조회 · 현재 합계에서 제외\n시계열 검증 조회\n🔗\n크로스 필드 검증\n▶\n19,254\n검사\n0\n이상치\n240\n확인 필요\n확인 필요\n📊\n카테고리별 특성\n▶\n1,918\n검사\n0\n이상치\nOK"
+      },
+      "quality": {
+        "field_missing_badges": [
+          {
+            "name": "Amazon",
+            "value": "16건"
+          },
+          {
+            "name": "Bestbuy",
+            "value": "6건"
+          },
+          {
+            "name": "Walmart",
+            "value": "42건"
+          }
+        ],
+        "field_missing_partial": false,
+        "section_error_displayed": false,
+        "suspicious_crossfield_zero_critical": false
+      }
+    }
+  }
+}

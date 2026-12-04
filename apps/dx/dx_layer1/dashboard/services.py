@@ -3,6 +3,7 @@ Layer 1 Dashboard Services: 통계 오케스트레이션 비즈니스 로직
 """
 
 import logging
+from apps.common.query_profile import submit_profiled
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from django.conf import settings
@@ -251,7 +252,7 @@ def _get_seda_retail_stats_isolated(cursor, svc, target_date, now):
 
 def _get_active_services(target_date=None):
     """스케줄 DB에서 활성 서비스 목록, daily 여부, target_date 여부를 동적으로 구성"""
-    schedules = load_collection_schedules()
+    schedules = load_collection_schedules(required=True)
     seen = set()
     service_order = []
     daily_types = set()
@@ -292,7 +293,7 @@ def _read_periodic_dashboard_stats(target_date, services, refresh):
     identity = [str(target_date), [check_type for check_type, _ in order], sorted(targets)]
     return monitoring_cached_value(
         'layer1-periodic-dashboard', identity,
-        lambda: _read_dashboard_stats(target_date, services=services), refresh=refresh,
+        lambda: _read_dashboard_stats(target_date, services=services), refresh=refresh, scope=(None, 1),
     )
 
 
@@ -316,11 +317,11 @@ def get_dashboard_stats(target_date, check_type_filter=None, *, parallel=False,
             periodic.append(check)
         else:
             groups[0 if check_type in first else 1 if check_type in second else 2].append(check)
-    pending = [_DASHBOARD_POOL.submit(_read_dashboard_stats, target_date, services=(group, daily, targets),
+    pending = [submit_profiled(_DASHBOARD_POOL, _read_dashboard_stats, target_date, services=(group, daily, targets),
                                       reuse_normal=reuse_normal, refresh=refresh)
                for group in groups if group]
     if periodic:
-        pending.append(_DASHBOARD_POOL.submit(
+        pending.append(submit_profiled(_DASHBOARD_POOL,
             _read_periodic_dashboard_stats, target_date, (periodic, daily, targets), refresh,
         ))
     if not pending:

@@ -1,3 +1,5 @@
+from apps.common.dx_performance import phase2_enabled
+from apps.dx.dx_layer2.null_validation.projection import projection_for_request, selection_sql
 """Layer 2 validation for SEM Mexico retailers."""
 
 import re
@@ -231,7 +233,7 @@ def review_batch_filter(product_line, alias=''):
     return f"AND (NOT ({new_tv_account}) OR NULLIF(BTRIM({prefix}batch_id), '') IS NOT NULL)"
 
 
-def _latest_rows(cursor, target_date, source, retailer=None):
+def _latest_rows(cursor, target_date, source, retailer=None, *, projection=None):
     retailer = _validation_retailer(source['source_key'], retailer)
     mapping = _mapping(target_date, source)
     launch = sem_start_date(source['source_key'], retailer)
@@ -240,6 +242,8 @@ def _latest_rows(cursor, target_date, source, retailer=None):
     day = _source_day('crawl_datetime', source)
     row_day = _source_day('source.crawl_datetime', source)
     batch_filter = "AND NULLIF(BTRIM(batch_id), '') IS NOT NULL" if _new_tv_retailer(source['source_key'], retailer) else ''
+    if callable(projection):
+        projection = projection()
     cursor.execute(f"""
         WITH latest_batch AS (
             SELECT batch_id, account_name
@@ -250,7 +254,7 @@ def _latest_rows(cursor, target_date, source, retailer=None):
             ORDER BY {sem_batch_order(source['source_key'], retailer)}
             LIMIT 1
         )
-        SELECT source.*
+        SELECT {selection_sql(projection)}
         FROM {source['table_name']} source
         CROSS JOIN latest_batch
         WHERE {row_day} = %s
@@ -677,11 +681,17 @@ def append_null_stats(cursor, target_date, validation, category=None, review_fil
         fields = list(get_sem_required_columns(product_line, source['retailers'][0]))
         retailers = []
         mapping = _mapping(target_date, source)
-        for retailer in _validation_retailers(product_line, mapping['source_date']):
+        selected = _validation_retailers(product_line, mapping['source_date'])
+        project = projection_for_request(cursor, source['table_name']) if phase2_enabled() else None
+        for retailer in selected:
             if review_filter is not None and not review_filter(source['table_name'], retailer):
                 continue
             retailer_fields = _validation_required_columns(product_line, retailer)
-            rows, mapping = _latest_rows(cursor, target_date, source, retailer=retailer)
+            if project is None:
+                rows, mapping = _latest_rows(cursor, target_date, source, retailer=retailer)
+            else:
+                rows, mapping = _latest_rows(cursor, target_date, source, retailer=retailer,
+                                             projection=lambda fields=retailer_fields: project(fields))
             reviews = normal_reviews
             review_stats = {}
             if uses_new_policy(target_date, SEM_COUNTRY):

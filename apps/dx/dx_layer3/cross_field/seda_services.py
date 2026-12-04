@@ -1,3 +1,4 @@
+from apps.common.dx_performance import phase2_enabled
 """SEDA cross-field checks on D-1 latest MAIN batches; history is display-only."""
 
 from datetime import date, timedelta
@@ -165,10 +166,12 @@ def _summary_baselines(cursor, source, source_date, rows, rules):
     return baselines
 
 
-def _result(cursor, inspection_date, product_line):
+def _result(cursor, inspection_date, product_line, rule_id=None):
     source = get_seda_source(product_line)
     mapping = resolve_monitoring_date(inspection_date, 'SEDA', source['source_key'])
     rules = load_active_rules(cursor, source)
+    if rule_id is not None and phase2_enabled():
+        rules = [rule for rule in rules if str(rule['rule_id']) == str(rule_id)]
     result = {
         **mapping, 'date': mapping['inspection_date'], 'source': source,
         'product_line': source['source_key'].upper(), 'label': source['display_name'],
@@ -196,7 +199,8 @@ def _result(cursor, inspection_date, product_line):
                    for record in cursor.fetchall()]
     normal = {(str(record['record_id']), str(record['rule_id'])) for record in corrections}
     baselines = _summary_baselines(cursor, source, mapping['source_date'], rows, rules)
-    evaluated = {row['id']: evaluate_seda_row(row) for row in rows}
+    selected_key = rules[0]['rule_key'] if phase2_enabled() and rule_id is not None and rules else None
+    evaluated = {row['id']: evaluate_seda_row(row, selected_key) for row in rows}
     for rule in rules:
         key = rule['rule_key']
         spec = SEDA_RULE_SPECS[key]
@@ -274,7 +278,7 @@ def get_seda_cross_field_summary(cursor, inspection_date, product_line):
 
 
 def get_seda_cross_field_rule_detail(cursor, inspection_date, product_line, rule_id, days=3):
-    result = _result(cursor, inspection_date, product_line)
+    result = _result(cursor, inspection_date, product_line, rule_id=rule_id)
     rule = next((rule for rule in result['rules'] if str(rule['rule_id']) == str(rule_id)), None)
     if rule is None:
         return {'found': False}

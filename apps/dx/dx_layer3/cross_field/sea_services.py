@@ -1,3 +1,4 @@
+from apps.common.dx_performance import phase2_enabled
 """SEA REF/LDY and Costco TV cross-field validation.
 
 Database rows in ``monitoring_validation_rules`` enable and describe rules.
@@ -454,6 +455,58 @@ def evaluate_sea_row(row, product_line=None):
     return errors & HOMEDEPOT_RULE_KEYS if retailer in ('HomeDepot', 'Costco') else errors
 
 
+def _evaluate_sea_selected(row, product_line, rule_key):
+    if costco_layer2.bestbuy_dryer.matches(product_line, row.get('account_name')):
+        return bestbuy_dryer_crossfield.evaluate(row, rule_key)
+    retailer = _retailer_name(row.get('account_name'))
+    if retailer not in ('Bestbuy', 'Lowes', 'HomeDepot', 'Costco'):
+        return set()
+    if retailer in ('HomeDepot', 'Costco') and rule_key not in HOMEDEPOT_RULE_KEYS:
+        return set()
+    if rule_key == 'rank_page_type':
+        page = str(row.get('page_type') or '').strip().upper()
+        return {rule_key} if ((page == 'MAIN' and not _has_value(row.get('main_rank')))
+                              or (page == 'BSR' and not _has_value(row.get('bsr_rank')))) else set()
+    if rule_key in ('review_count_match', 'rating_count_presence', 'review_body_count', 'recommendation_intent'):
+        reviews = parse_sea_number(row.get('count_of_reviews'))
+        if rule_key == 'review_body_count':
+            failed = retailer == 'Bestbuy' and reviews is not None and reviews > 0 and _review_body_max(row.get('detailed_review_content')) < min(int(reviews), 20)
+        elif rule_key == 'recommendation_intent':
+            failed = reviews is not None and retailer not in ('HomeDepot', 'Costco') and not _recommendation_valid(retailer, reviews, row.get('recommendation_intent'))
+        else:
+            stars = parse_sea_number(row.get('count_of_star_ratings'))
+            if rule_key == 'review_count_match':
+                failed = reviews is not None and stars is not None and reviews != stars
+            else:
+                rating = parse_sea_number(row.get('star_rating'))
+                failed = rating is not None and ((stars is not None and (rating == 0) != (stars == 0)) or (reviews is not None and (rating == 0) != (reviews == 0)))
+        return {rule_key} if failed else set()
+    if rule_key in ('final_original_price', 'discount_rate_90', 'savings_missing', 'original_missing', 'final_missing', 'savings_amount_match'):
+        final_present = _has_value(row.get('final_sku_price'))
+        original_present = _has_value(row.get('original_sku_price'))
+        savings_present = _has_value(row.get('savings'))
+        if rule_key == 'final_missing':
+            failed = not final_present and (original_present or savings_present)
+        else:
+            final = parse_sea_money(row.get('final_sku_price'))
+            if rule_key == 'original_missing':
+                failed = final is not None and savings_present and not original_present
+            else:
+                original = parse_sea_money(row.get('original_sku_price'))
+                if rule_key == 'final_original_price':
+                    failed = final is not None and original is not None and final >= original
+                elif rule_key == 'discount_rate_90':
+                    failed = retailer == 'Bestbuy' and final is not None and original is not None and original > 0 and ((original - final) / original) * 100 >= 90
+                elif rule_key == 'savings_missing':
+                    failed = final is not None and original is not None and original > final and not savings_present
+                else:
+                    savings = parse_sea_savings(row.get('savings'), retailer)
+                    failed = (final_present and original_present and savings_present and final is not None
+                              and original is not None and savings is not None and original - final != savings)
+        return {rule_key} if failed else set()
+    return evaluate_sea_row(row, product_line)
+
+
 def _rows_as_dicts(cursor):
     rows = cursor.fetchall()
     if not rows:
@@ -710,11 +763,13 @@ def _load_normal_corrections(
 
 
 def build_sea_crossfield_result(
-        cursor, inspection_date, product_line, from_date=None):
+        cursor, inspection_date, product_line, from_date=None, rule_id=None):
     key = normalize_sea_product_line(product_line)
     source = _source_for_product_line(key)
     contract = _date_contract(inspection_date, source)
     rules = load_active_sea_rules(cursor, key)
+    if rule_id is not None and phase2_enabled():
+        rules = [rule for rule in rules if str(rule['rule_id']) == str(rule_id)]
     rows = load_latest_sea_rows(
         cursor, inspection_date, key, from_date=from_date
     )
@@ -734,14 +789,16 @@ def build_sea_crossfield_result(
         (str(correction['record_id']), str(correction['rule_id']))
         for correction in corrections
     }
+    selected_key = rules[0]['rule_key'] if phase2_enabled() and rule_id is not None and rules else None
     evaluations = {
-        str(row.get('id')): evaluate_sea_row(row, key)
+        str(row.get('id')): (_evaluate_sea_selected(row, key, selected_key)
+                            if selected_key else evaluate_sea_row(row, key))
         for row in rows
     }
     lowes_review_evaluations = {
         str(row.get('id')): evaluate_lowes_review_body(row)
         for row in rows
-    }
+    } if not selected_key or selected_key == 'review_body_count' else {}
 
     retailer_rows = {}
     for row in rows:
@@ -1069,27 +1126,11 @@ def _detail_row_source_date(row, date_column):
     return appliance_source_date_value(row, date_column)
 
 
-def _detail_row_item_key(row):
-    retailer = str(row.get('account_name') or '').strip().casefold()
-    item = str(row.get('item') or '').strip()
-    if not retailer or not item:
-        return None
-    return retailer, item
-
-
-def _detail_row_sort_key(row, date_column):
-    retailer = str(row.get('account_name') or '').strip().casefold()
-    item = str(row.get('item') or '').strip().casefold()
-    source_date = _detail_row_source_date(row, date_column)
-    row_id = str(row.get('id') or '')
-    return retailer, item, source_date, row_id.zfill(20)
-
-
 def get_sea_cross_field_rule_detail(
         cursor, inspection_date, product_line, rule_id, days=1):
     from_date = inspection_date - timedelta(days=max(1, int(days)) - 1)
     result = build_sea_crossfield_result(
-        cursor, inspection_date, product_line, from_date=from_date,
+        cursor, inspection_date, product_line, from_date=from_date, rule_id=rule_id,
     )
     selected = next((
         rule for rule in result['rule_results']

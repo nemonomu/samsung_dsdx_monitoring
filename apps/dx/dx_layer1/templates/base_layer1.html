@@ -52,6 +52,7 @@
 {% block extra_js %}
 <script>
     window.LAYER1 = {
+        columnCountryRequests: {{ column_country_requests|default:2 }},
         color: '{{ layer.color|escapejs }}',
         section: '{{ section|escapejs }}',
         targetDate: '{{ target_date|default:""|escapejs }}',
@@ -64,11 +65,11 @@
 <script src="{% static 'dx_layer1/js/volume-review.js' %}?v=20261030-metric-review"></script>
 <script src="{% static 'dx_layer1/js/collection-issues.js' %}?v=20261127-daily-first"></script>
 <script src="{% static 'dx_layer1/js/column-alert-cache.js' %}?v=20261127-integrated-history"></script>
-<script src="{% static 'dx_layer1/js/column-alert-summary.js' %}?v=20261127-daily-first"></script>
+<script src="{% static 'dx_layer1/js/column-alert-summary.js' %}?v=20261202-column-workers"></script>
 <script src="{% static 'dx_layer1/js/layer1-common.js' %}?v=20261127-normal-preview"></script>
 <script src="{% static 'dx_layer1/js/collection-volume.js' %}?v=20261127-daily-first"></script>
 <script src="{% static 'dx_layer1/js/live-collection.js' %}?v=20261127-daily-first"></script>
-<script src="{% static 'dx_layer1/js/retail-query.js' %}?v=20261127-sem-tv-batch-scope"></script>
+<script src="{% static 'dx_layer1/js/retail-query.js' %}?v=20261130-sem-tv-query"></script>
 <script src="{% static 'dx_layer1/js/retail-status.js' %}?v=20261127-integrated-collection"></script>
 <script src="{% static 'dx_layer1/js/retail-review.js' %}?v=20261127-normal-preview"></script>
 <script src="{% static 'dx_layer1/js/retail-batches.js' %}?v=1"></script>

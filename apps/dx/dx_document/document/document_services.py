@@ -4,7 +4,6 @@ DX Document Services — 비즈니스 로직 및 S3 / 토큰 연동
 
 from datetime import datetime, timedelta
 import uuid
-import boto3
 from django.core.signing import TimestampSigner
 from apps.common.db import dx_connection, DX_SHARE_TOKEN_TABLE
 from config.config import S3_CONFIG
@@ -16,6 +15,7 @@ SHARE_MAX_AGE = 86400  # 24시간
 
 def _get_s3_client():
     """S3 클라이언트 생성"""
+    import boto3
     return boto3.client(
         's3',
         region_name=S3_CONFIG['region'],
@@ -37,6 +37,7 @@ def _delete_s3_objects(files):
 
 def cleanup_orphan_files(cursor, object_document_id, content, username, now=None):
     """content에 없는 에디터 이미지를 soft delete + S3 삭제"""
+    import boto3
     if now is None:
         now = datetime.now()
     if not object_document_id:
@@ -101,6 +102,7 @@ def get_document_detail(document_id):
 
 def create_document(category_id, title, content, object_document_id, crawl_date, username):
     """문서 생성 (crawl_date 중복 시 업데이트)"""
+    import boto3
     if not object_document_id:
         from apps.common.dx.id_generator import generate_dx_object_document_id
         object_document_id = generate_dx_object_document_id()
@@ -135,6 +137,7 @@ def create_document(category_id, title, content, object_document_id, crawl_date,
 
 def update_document(document_id, title, content, username):
     """문서 수정"""
+    import boto3
     now = datetime.now()
     with dx_connection() as (conn, cursor):
         row = get_document_object_id_and_type_db(cursor, document_id)
@@ -152,6 +155,7 @@ def update_document(document_id, title, content, username):
 
 def delete_document(document_id, username):
     """문서 삭제 (soft delete + 파일 정리)"""
+    import boto3
     now = datetime.now()
     files_to_delete = []
 
@@ -219,6 +223,7 @@ def get_file_proxy_url(file_name):
 
 def delete_file(file_id, username):
     """첨부파일 개별 삭제 (DB soft delete + S3 삭제). None이면 파일 없음"""
+    import boto3
     with dx_connection() as (conn, cursor):
         file_info = get_file_info_by_id_db(cursor, file_id)
         if not file_info:

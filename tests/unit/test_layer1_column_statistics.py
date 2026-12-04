@@ -3,10 +3,12 @@ import unittest
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from django.core.cache import cache
 from django.test import RequestFactory, override_settings
+from django.urls import resolve
 
 from apps.common.monitoring_cache import invalidate_monitoring_cache
 from apps.dx.dx_layer1.column_statistics import api, services
@@ -32,6 +34,21 @@ class ColumnStatisticsTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 services.select_source(country, product, retailer)
 
+    def test_column_catalog_endpoint_requires_login_and_returns_current_scopes(self):
+        url = '/dx/layer1/api/column-statistics/catalog/'
+        view = resolve(url).func
+        factory = RequestFactory()
+        request = factory.get(url)
+        with patch.object(api, 'catalog', wraps=services.catalog) as catalog:
+            self.assertEqual(view(request).status_code, 401)
+            self.assertEqual(view(factory.post(url)).status_code, 405)
+            catalog.assert_not_called()
+            request.user = SimpleNamespace(is_authenticated=True)
+            response = view(request)
+            catalog.assert_called_once_with()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content), {'scopes': services.catalog()})
+
     def test_new_sem_tv_columns_use_latest_batch_and_launch_date(self):
         for name in ('Walmart', "Sam's Club"):
             source = services.select_source('SEM', 'TV', name)
@@ -41,6 +58,83 @@ class ColumnStatisticsTests(unittest.TestCase):
             self.assertEqual([name.lower(), '2026-11-27', '2026-11-27', name.lower()], params)
             self.assertIn("NULLIF(BTRIM(source.batch_id), '') IS NOT NULL", sql)
             self.assertIn('latest AS', sql)
+
+    def test_column_samples_use_the_same_completed_history_and_latest_batch(self):
+        field, target = 'sku_status', date(2026, 12, 2)
+        counts = {'country': 'SEDA', 'product': 'REF', 'retailer': 'Magalu', 'columns': [field],
+                  'sku_from_master': False, 'daily': [
+                      {'date': '2026-11-24', 'total': 1, 'counts': {field: 1}},
+                      {'date': '2026-12-01', 'total': 1, 'counts': {field: 1}},
+                      {'date': '2026-12-02', 'total': 1, 'counts': {field: 0}},
+                  ]}
+        cursor = MagicMock()
+        cursor.fetchall.return_value = [
+            ('2026-11-24', 11, 'prior', 'item', 'https://shop.test/offer', None, '10', 'blue', 'Direct', 'store', 'sku', '\t', True, 1, 1, 'previous_hash'),
+            ('2026-12-02', 22, 'current', 'item', 'https://shop.test/offer', None, '10', 'blue', 'Direct', 'store', 'sku', None, False, 1, 1, 'current_hash'),
+        ]
+        def complete(country, product, retailer, day, now):
+            return day != date(2026, 12, 1)
+        with patch.object(services, 'daily_counts', return_value=counts) as history, patch(
+                'apps.dx.dx_layer1.column_statistics.comparison.collection_complete', side_effect=complete):
+            result = services.comparison_rows('SEDA', 'REF', 'Magalu', field, target, cursor=cursor)
+        history.assert_called_once_with('SEDA', 'REF', 'Magalu', target, 29, cursor=cursor)
+        sql, params = cursor.execute.call_args.args
+        self.assertEqual(sql.count('%s'), len(params))
+        self.assertIn('latest AS', sql)
+        self.assertIn('latest.chosen_batch', sql)
+        self.assertEqual(params[-4:], ['2026-11-24', '2026-12-02', 0, 500])
+        self.assertEqual(result['previous_date'], '2026-11-24')
+        self.assertEqual(result['status'], 'complete')
+        self.assertEqual(result['previous'][0]['offer'], 'Direct')
+        self.assertTrue(result['previous'][0]['present'])
+        self.assertFalse(result['current'][0]['present'])
+
+    def test_column_samples_follow_uneven_cohorts_and_reject_a_changed_snapshot(self):
+        field, target = 'sku_status', date(2026, 12, 2)
+        prior = '2026-12-01'
+        counts = {'country': 'SEDA', 'product': 'REF', 'retailer': 'Magalu', 'columns': [field],
+                  'sku_from_master': False, 'daily': [
+                      {'date': prior, 'total': 1, 'counts': {field: 1}},
+                      {'date': str(target), 'total': 501, 'counts': {field: 501}},
+                  ]}
+        cursor = MagicMock()
+
+        def sample(day, record_id, total, fingerprint):
+            return (day, record_id, 'batch', 'item', None, None, None, None, None, None, None, 'ready',
+                    True, total, total, fingerprint)
+
+        cursor.fetchall.side_effect = [
+            [sample(prior, 900, 1, 'prior'), *(sample(str(target), i, 501, 'current') for i in range(1, 501))],
+            [sample(prior, None, 1, 'prior'), sample(str(target), 501, 501, 'current')],
+            [sample(prior, None, 1, 'prior'), sample(str(target), 501, 501, 'changed')],
+        ]
+        selection = ('SEDA', 'REF', 'Magalu', field, target)
+        with patch.object(services, 'daily_counts', return_value=counts), patch(
+                'apps.dx.dx_layer1.column_statistics.comparison.collection_complete', return_value=True):
+            first = services.comparison_rows(*selection, cursor=cursor)
+            self.assertEqual((first['status'], first['next_offset']), ('paged', 500))
+            self.assertEqual(first['totals'], {'previous': 1, 'current': 501})
+            continuation = {'offset': first['next_offset'], 'snapshot': first['snapshot']}
+            second = services.comparison_rows(*selection, cursor=cursor, **continuation)
+            self.assertEqual((second['status'], second['next_offset']), ('complete', None))
+            self.assertEqual(second['snapshot'], first['snapshot'])
+            self.assertEqual(second['previous'], [])
+            self.assertEqual([row['record_id'] for row in second['current']], [501])
+            with self.assertRaises(services.ComparisonSnapshotChanged):
+                services.comparison_rows(*selection, cursor=cursor, **continuation)
+
+    def test_column_sample_endpoint_requires_login_and_passes_source_date(self):
+        params = {'country': 'SEDA', 'product': 'REF', 'retailer': 'Magalu',
+                  'column': 'sku_status', 'source_date': '2026-12-02'}
+        request = RequestFactory().get('/dx/layer1/api/column-statistics/samples/', params)
+        with patch.object(services, 'comparison_rows', return_value={'status': 'complete'}) as query:
+            self.assertEqual(api.samples(request).status_code, 401)
+            query.assert_not_called()
+            request.user = SimpleNamespace(is_authenticated=True)
+            response = api.samples(request)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content), {'status': 'complete'})
+        query.assert_called_once_with('SEDA', 'REF', 'Magalu', 'sku_status', date(2026, 12, 2))
 
     def test_home_depot_types_are_required_even_when_config_skips_them(self):
         from apps.dx.dx_layer4.collection_status.email_services import _configured_retailers

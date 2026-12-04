@@ -1,6 +1,7 @@
 """
 Layer 3 크로스 필드 검증 API
 """
+from apps.common.db_timeout import is_read_timeout
 
 from django.http import JsonResponse
 from datetime import date, datetime, timedelta
@@ -274,4 +275,6 @@ def crossfield_rules(request):
 
     except Exception as e:
         log_error(e)
+        if is_read_timeout(e):
+            return JsonResponse({'status': 'error', 'message': '조회 시간이 초과됐습니다.', 'error_kind': 'timeout'})
         return JsonResponse({'status': 'error', 'message': '처리 중 오류가 발생했습니다.'})

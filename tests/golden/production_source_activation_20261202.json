@@ -1,0 +1,75 @@
+{
+  "2026-10-18": [
+    "SEM:LDY_DRYER:HomeDepot",
+    "SEIB:TV:MediaMarkt",
+    "SEIB:REF:MediaMarkt",
+    "SEIB:LDY:MediaMarkt",
+    "SEIB:LDY_DRYER:MediaMarkt"
+  ],
+  "2026-10-25": [
+    "SEM:LDY_DRYER:Coppel",
+    "SEUK:TV:Currys",
+    "SEUK:REF:Currys",
+    "SEUK:LDY:Currys",
+    "SEUK:LDY_DRYER:Currys",
+    "SEG:LDY_DRYER:Mediamarkt"
+  ],
+  "2026-11-01": [
+    "SEM:LDY_DRYER:Liverpool",
+    "SEIB:LDY_DRYER:ECI",
+    "SEUK:REF:AO",
+    "SEUK:LDY:AO",
+    "SEUK:LDY_DRYER:AO",
+    "SEG:LDY_DRYER:OTTO"
+  ],
+  "2026-10-30": [
+    "SEM:LDY_DRYER:Liverpool (preview)",
+    "SEUK:REF:AO (preview)",
+    "SEUK:LDY:AO (preview)",
+    "SEUK:LDY_DRYER:AO (preview)"
+  ],
+  "2026-11-22": [
+    "SEIB:REF:ECI",
+    "SEIB:LDY:ECI",
+    "SEUK:TV:Amazon",
+    "SEUK:TV:Argos",
+    "SIEL:TV:Jiomart",
+    "SIEL:REF:Jiomart",
+    "SIEL:LDY:Jiomart"
+  ],
+  "2026-10-29": [
+    "SEIB:LDY_DRYER:ECI (preview)",
+    "SEG:LDY_DRYER:OTTO (preview)"
+  ],
+  "2026-10-04": [
+    "SEA:TV:Costco",
+    "SEA:REF:Costco",
+    "SEA:LDY:Costco"
+  ],
+  "2026-09-20": [
+    "SEA:REF:HomeDepot",
+    "SEA:LDY:HomeDepot"
+  ],
+  "2026-10-12": [
+    "SEA:LDY_DRYER:Bestbuy"
+  ],
+  "2026-10-17": [
+    "SEA:LDY_DRYER:Lowes"
+  ],
+  "2026-10-09": [
+    "SEA:LDY_DRYER:Costco"
+  ],
+  "2026-10-15": [
+    "SEA:LDY_DRYER:HomeDepot"
+  ],
+  "2026-10-11": [
+    "SEG:TV:Expert",
+    "SEG:REF:Expert",
+    "SEG:LDY:Expert",
+    "SEG:LDY_DRYER:Expert"
+  ],
+  "2026-11-27": [
+    "SEM:TV:Walmart",
+    "SEM:TV:Sam's Club"
+  ]
+}

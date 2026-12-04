@@ -1,0 +1,385 @@
+{
+  "observed_badges": {
+    "sea_tv": [
+      {
+        "retailer": "Amazon",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Bestbuy",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Walmart",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Costco",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "sea_ref": [
+      {
+        "retailer": "Bestbuy",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Lowes",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "HomeDepot",
+        "badge": "<span class=\"status-badge pending\"><span class=\"status-dot\"></span>미판정</span>"
+      },
+      {
+        "retailer": "Costco",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "sea_ldy": [
+      {
+        "retailer": "Bestbuy",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Lowes",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "HomeDepot",
+        "badge": "<span class=\"status-badge pending\"><span class=\"status-dot\"></span>미판정</span>"
+      },
+      {
+        "retailer": "Costco",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "sea_ldy_dryer": [
+      {
+        "retailer": "Bestbuy",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Lowes",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Costco",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "HomeDepot",
+        "badge": "<span class=\"status-badge pending\"><span class=\"status-dot\"></span>미판정</span>"
+      }
+    ],
+    "seda_tv": [
+      {
+        "retailer": "Magalu",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Casas Bahia",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "seda_ref": [
+      {
+        "retailer": "Magalu",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Casas Bahia",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "seda_ldy": [
+      {
+        "retailer": "Magalu",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Casas Bahia",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "siel_tv": [
+      {
+        "retailer": "Amazon",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Flipkart",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Jiomart",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "siel_ref": [
+      {
+        "retailer": "Amazon",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Flipkart",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Jiomart",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "siel_ldy": [
+      {
+        "retailer": "Amazon",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Flipkart",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Jiomart",
+        "badge": "<span class=\"status-badge critical\"><span class=\"status-dot\"></span>미수집</span>"
+      }
+    ],
+    "seg_tv": [
+      {
+        "retailer": "Mediamarkt",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "OTTO",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "Amazon",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "Expert",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      }
+    ],
+    "seg_ref": [
+      {
+        "retailer": "Mediamarkt",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "OTTO",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "Amazon",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "Expert",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      }
+    ],
+    "seg_ldy": [
+      {
+        "retailer": "Mediamarkt",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "OTTO",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "Expert",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      }
+    ],
+    "seg_ldy_dryer": [
+      {
+        "retailer": "Mediamarkt",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "Expert",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "OTTO",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      }
+    ],
+    "sem_tv": [
+      {
+        "retailer": "Liverpool",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "Walmart",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "Sam's Club",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      }
+    ],
+    "sem_ref": [
+      {
+        "retailer": "Liverpool",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "HomeDepot",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "Coppel",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      }
+    ],
+    "sem_ldy": [
+      {
+        "retailer": "Liverpool",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "HomeDepot",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "Coppel",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      }
+    ],
+    "sem_ldy_dryer": [
+      {
+        "retailer": "HomeDepot",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "Coppel",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      },
+      {
+        "retailer": "Liverpool",
+        "badge": "<span class=\"status-badge collecting\"><span class=\"status-dot\"></span>수집중</span>"
+      }
+    ],
+    "tse_tv": [
+      {
+        "retailer": "Homepro",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "tse_ref": [
+      {
+        "retailer": "Homepro",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "tse_ldy": [
+      {
+        "retailer": "Homepro",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "seib_tv": [
+      {
+        "retailer": "MediaMarkt",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "seib_ref": [
+      {
+        "retailer": "MediaMarkt",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "ECI",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "seib_ldy": [
+      {
+        "retailer": "MediaMarkt",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "ECI",
+        "badge": "<span class=\"status-badge critical\"><span class=\"status-dot\"></span>미수집</span>"
+      }
+    ],
+    "seib_ldy_dryer": [
+      {
+        "retailer": "MediaMarkt",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "ECI",
+        "badge": "<span class=\"status-badge critical\"><span class=\"status-dot\"></span>미수집</span>"
+      }
+    ],
+    "seuk_tv": [
+      {
+        "retailer": "Currys",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Amazon",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "Argos",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "seuk_ref": [
+      {
+        "retailer": "Currys",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "AO",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "seuk_ldy": [
+      {
+        "retailer": "Currys",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "AO",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ],
+    "seuk_ldy_dryer": [
+      {
+        "retailer": "Currys",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      },
+      {
+        "retailer": "AO",
+        "badge": "<span class=\"status-badge ok\"><span class=\"status-dot\"></span>정상</span>"
+      }
+    ]
+  },
+  "synthetic_badges": [
+    {
+      "retailer": "Walmart",
+      "badge": "<span class=\"status-badge pending\"><span class=\"status-dot\"></span>대기중</span>"
+    },
+    {
+      "retailer": "Sam's Club",
+      "badge": "<span class=\"status-badge critical\"><span class=\"status-dot\"></span>미수집</span>"
+    },
+    {
+      "retailer": "Example",
+      "badge": "<span class=\"status-badge\">수집 예정</span>"
+    },
+    {
+      "retailer": "Example 2",
+      "badge": "<span class=\"status-badge\">확인용</span>"
+    }
+  ],
+  "synthetic_summary": "<div class=\"retail-missing-summary\" aria-label=\"수집 상태 알림\"><span class=\"retail-missing-item\"><a href=\"#sem-cat-0-0\" onclick=\"event.stopPropagation();L1.retailStatus.open(this, 0)\">Sam's Club</a> TV 미수집</span><span class=\"retail-missing-item\"><a href=\"#sem-cat-0-0\" onclick=\"event.stopPropagation();L1.retailStatus.open(this, 0)\">Example</a> TV 미수집</span></div>"
+}

@@ -5,7 +5,7 @@ async function reloadCategorySpecData(date, displayName, title) {
     if (bodyEl) bodyEl.innerHTML = '<p style="text-align:center;">데이터를 불러오는 중...</p>';
 
     try {
-        const data = await fetchAPI(`/layer3/api/category-spec-detail/?date=${date}&display_name=${encodeURIComponent(displayName)}&mode=summary`);
+        const data = await layer3FetchAPI(`/layer3/api/category-spec-detail/?date=${date}&display_name=${encodeURIComponent(displayName)}&mode=summary`);
 
         if (data.error) {
             if (bodyEl) bodyEl.innerHTML = `<p style="color: red;">오류: ${esc(data.error)}</p>`;
@@ -49,7 +49,7 @@ async function loadCategorySpecRuleDetail(displayName, ruleId, date, ruleName) {
     }
 
     try {
-        const data = await fetchAPI(`/layer3/api/category-spec-detail/?date=${date}&display_name=${encodeURIComponent(displayName)}&rule_id=${ruleId}`);
+        const data = await layer3FetchAPI(`/layer3/api/category-spec-detail/?date=${date}&display_name=${encodeURIComponent(displayName)}&rule_id=${ruleId}`);
 
         if (data.error) {
             const errTarget = inline ? document.querySelector('.inline-detail-body') : AppModal.getBody('detail');
@@ -63,7 +63,8 @@ async function loadCategorySpecRuleDetail(displayName, ruleId, date, ruleName) {
 
     } catch (error) {
         console.error('Error:', error);
-        AppModal.setBody('detail', '<p style="color: red;">데이터 로드 실패</p>');
+        const errTarget = inline ? document.querySelector('.inline-detail-body') : AppModal.getBody('detail');
+        if (errTarget) errTarget.innerHTML = '<p style="color: red;">데이터 로드 실패</p>';
     }
 }
 

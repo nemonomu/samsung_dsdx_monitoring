@@ -8,11 +8,14 @@ from typing import List, Dict, Any, Optional
 
 logger = logging.getLogger(__name__)
 
-try:
-    import boto3
-    HAS_BOTO3 = True
-except ImportError:
-    HAS_BOTO3 = False
+def __getattr__(name):
+    if name != 'HAS_BOTO3':
+        raise AttributeError(name)
+    try:
+        import boto3
+    except ImportError:
+        return False
+    return True
 
 try:
     from config.config import SSM_CONFIG
@@ -39,7 +42,9 @@ class EC2Adapter:
 
     def connect(self):
         """boto3 ec2 클라이언트 생성 (연결)"""
-        if not HAS_BOTO3:
+        try:
+            import boto3
+        except ImportError:
             return
         if not SSM_CONFIG.get('access_key') or not SSM_CONFIG.get('secret_key'):
             return

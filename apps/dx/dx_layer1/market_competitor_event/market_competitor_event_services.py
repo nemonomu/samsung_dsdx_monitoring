@@ -3,7 +3,9 @@ from datetime import datetime, timedelta
 from apps.common.db import dx_connection
 from apps.common.dx_schedules import get_schedule_kst_info
 from apps.dx.dx_layer1.common.context import SECTION_TITLES
-from apps.dx.dx_layer1.common.quarter_utils import get_quarter_info, get_competitor_batch
+from apps.dx.dx_layer1.common.quarter_utils import (
+    get_quarter_info, get_competitor_batch, summarize_competitor_coverage,
+)
 from . import market_competitor_event_repositories as repo
 
 
@@ -73,99 +75,16 @@ def get_layer1_stats(cursor, target_date, now, comp_batch_id=None):
             'missing_samples': list(missing_combos)[:5]
         }
 
-    event_categories = []
-    event_total_collected = 0
-    event_total_expected = 0
-    event_statuses = []
-    failed_items = []
-
-    for category in ['TV', 'HHP']:
-        collected = event_collected.get(category, 0)
-        expected = event_expected.get(category, 0)
-        kw_cov = event_keyword_coverage.get(category, {})
-
-        if expected > 0:
-            rate = (collected / expected) * 100
-        else:
-            rate = 0 if collected == 0 else 100
-
-        combo_rate = kw_cov.get('combo_rate', 100)
-
-        if not is_first_monday:
-            status = 'PENDING'
-        elif expected == 0:
-            status = 'PENDING'
-        elif combo_rate >= 100:
-            status = 'OK'
-        elif combo_rate >= 90:
-            status = 'WARNING'
-        else:
-            status = 'CRITICAL'
-
-        event_statuses.append(status)
-        event_total_collected += collected
-        event_total_expected += expected
-
-        event_categories.append({
-            'category': category,
-            'collected': collected,
-            'expected': expected,
-            'rate': round(rate, 1),
-            'status': status,
-            'keyword_coverage': kw_cov
-        })
-
-        if status in ('WARNING', 'CRITICAL'):
-            error_type = '커버리지 미달' if status == 'CRITICAL' else '주의'
-            failed_items.append({
-                'source': f"Market Competitor Event - {category}",
-                'error_type': error_type,
-                'expected': expected,
-                'actual': collected,
-                'timestamp': f"커버리지 {combo_rate}%",
-                'status': status,
-                'combo_rate': combo_rate
-            })
-
-    total_event_combo_expected = sum(kw.get('combo_expected', 0) for kw in event_keyword_coverage.values())
-    total_event_combo_collected = sum(kw.get('combo_collected', 0) for kw in event_keyword_coverage.values())
-    total_event_combo_rate = round((total_event_combo_collected / total_event_combo_expected * 100), 1) if total_event_combo_expected > 0 else 100
-    total_event_combo_missing = sum(kw.get('combo_missing', 0) for kw in event_keyword_coverage.values())
-
-    if not is_first_monday:
-        event_overall_status = 'PENDING'
-    elif total_event_combo_expected == 0:
-        event_overall_status = 'PENDING'
-    elif total_event_combo_rate >= 100:
-        event_overall_status = 'OK'
-    elif total_event_combo_rate >= 90:
-        event_overall_status = 'WARNING'
-    else:
-        event_overall_status = 'CRITICAL'
-
-    if event_total_expected > 0:
-        event_overall_rate = (event_total_collected / event_total_expected) * 100
-    else:
-        event_overall_rate = 0 if event_total_collected == 0 else 100
-
-    event_ok_count = len([s for s in event_statuses if s == 'OK'])
-
-    if not is_first_monday:
-        event_description = '분석대상일 아님'
-    else:
-        event_description = f'{event_ok_count}/{len(event_statuses)} 카테고리 정상'
+    coverage_summary, keyword_totals, failed_items = summarize_competitor_coverage(
+        event_collected, event_expected, event_keyword_coverage, is_first_monday,
+        'market_competitor_event', 'Market Competitor Event', missing_count_key='combo_missing',
+    )
 
     schedule_info = get_schedule_kst_info('market_competitor_event', target_date, now)
 
     check = {
         'name': SECTION_TITLES['market_competitor_event'],
-        'description': event_description,
-        'actual': event_total_collected,
-        'expected': event_total_expected,
-        'rate': round(event_overall_rate, 1),
-        'status': event_overall_status,
-        'check_type': 'market_competitor_event',
-        'categories': event_categories,
+        **coverage_summary,
         'batch_id': event_batch_id,
         'last_run': event_last_run.isoformat() if event_last_run else None,
         'us_time': f'{target_date} {schedule_info["us_start_hour"]:02d}:00' if schedule_info else '',
@@ -179,12 +98,7 @@ def get_layer1_stats(cursor, target_date, now, comp_batch_id=None):
             'next_first_monday': next_first_monday.strftime('%Y-%m-%d')
         },
         'is_target_date': is_first_monday,
-        'keyword_coverage': {
-            'total_combo_expected': total_event_combo_expected,
-            'total_combo_collected': total_event_combo_collected,
-            'total_combo_rate': total_event_combo_rate,
-            'total_missing': total_event_combo_missing
-        }
+        'keyword_coverage': keyword_totals,
     }
 
     return {

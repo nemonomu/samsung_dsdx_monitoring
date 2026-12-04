@@ -1,11 +1,14 @@
 """Unified inspection-date to source-date mapping.
 
-This module is intentionally independent from Django and the database so every
+This module is intentionally independent from Django and the operational database so every
 monitoring layer can reuse the same date contract.
 """
 
 import re
 from datetime import date, datetime, timedelta
+
+
+from apps.common.subsidiaries import INSPECTION_OFFSETS, RETAIL_SOURCES
 
 
 class MonitoringDateError(ValueError):
@@ -14,47 +17,16 @@ class MonitoringDateError(ValueError):
 
 COUNTRY_ORDER = ('SEA', 'SEDA', 'SEG', 'SIEL', 'SEM', 'TSE')
 PRODUCT_ORDER = ('TV', 'REF', 'LDY')
-COUNTRY_OFFSETS = {
-    'SEA': -1,
-    'SEDA': -1,
-    'SEG': 0,
-    'SIEL': 0,
-    'SEM': 0,
-    'TSE': 0,
-    'SEIB': 0,
-    'SEUK': 0,
-}
+COUNTRY_OFFSETS = INSPECTION_OFFSETS
 
+# This narrower catalog is the existing bulk email / unified inspection contract.
 SOURCE_DEFINITIONS = tuple(
     (f'{country.lower()}_{product.lower()}', country, product)
     for country in COUNTRY_ORDER
     for product in PRODUCT_ORDER
 )
-SOURCE_COUNTRY_BY_KEY = {
-    source_key: country
-    for source_key, country, _product in SOURCE_DEFINITIONS
-}
-SOURCE_PRODUCT_BY_KEY = {
-    source_key: product
-    for source_key, _country, product in SOURCE_DEFINITIONS
-}
-# Layer 1-only source: do not add it to the shared all-layer source catalog.
-SOURCE_COUNTRY_BY_KEY['seg_ldy_dryer'] = 'SEG'
-SOURCE_PRODUCT_BY_KEY['seg_ldy_dryer'] = 'LDY_DRYER'
-SOURCE_COUNTRY_BY_KEY['sea_ldy_dryer'] = 'SEA'
-SOURCE_PRODUCT_BY_KEY['sea_ldy_dryer'] = 'LDY_DRYER'
-SOURCE_COUNTRY_BY_KEY['sem_ldy_dryer'] = 'SEM'
-SOURCE_PRODUCT_BY_KEY['sem_ldy_dryer'] = 'LDY_DRYER'
-
-# SEIB is currently enabled for collection monitoring and NULL validation only.
-for _product in ('tv', 'ref', 'ldy', 'ldy_dryer'):
-    SOURCE_COUNTRY_BY_KEY['seib_' + _product] = 'SEIB'
-    SOURCE_PRODUCT_BY_KEY['seib_' + _product] = _product.upper()
-
-# UK onboarding is Layer 1 only; keep the shared all-layer source catalog unchanged.
-for _product in ('tv', 'ref', 'ldy', 'ldy_dryer'):
-    SOURCE_COUNTRY_BY_KEY['seuk_' + _product] = 'SEUK'
-    SOURCE_PRODUCT_BY_KEY['seuk_' + _product] = _product.upper()
+SOURCE_COUNTRY_BY_KEY = {key: source.subsidiary_code for key, source in RETAIL_SOURCES.items()}
+SOURCE_PRODUCT_BY_KEY = {key: source.product for key, source in RETAIL_SOURCES.items()}
 
 _ISO_DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 

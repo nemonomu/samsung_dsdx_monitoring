@@ -1,3 +1,5 @@
+from apps.common.dx_performance import phase2_enabled
+from apps.dx.dx_layer2.null_validation.projection import projection_for_request, selection_sql
 """Layer 2 NULL and duplicate validation for SEG Germany retail sources."""
 
 from collections import defaultdict
@@ -108,7 +110,7 @@ def _redirect_scope(source, retailer, alias='source'):
     return ''
 
 
-def _latest_rows(cursor, target_date, source, retailer):
+def _latest_rows(cursor, target_date, source, retailer, *, projection=None):
     mapping = _mapping(target_date, source)
     table_name = source['table_name']
     date_column = source['date_column']
@@ -135,9 +137,11 @@ def _latest_rows(cursor, target_date, source, retailer):
     mapping = {**mapping, 'batch_id': batch_id}
     if not anchor:
         return [], mapping
+    if callable(projection):
+        projection = projection()
 
     cursor.execute(f"""
-        SELECT source.*
+        SELECT {selection_sql(projection)}
         FROM {table_name} source
         WHERE {source_date_sql('source.' + date_column)} = %s
           AND {country_scope(source)}
@@ -524,14 +528,23 @@ def append_null_stats(cursor, target_date, validation, category=None, review_fil
         table_issues = 0
         table_mapping = _mapping(target_date, source)
 
+        optimized = phase2_enabled()
+        project = projection_for_request(cursor, source['table_name']) if optimized else None
+        base_reviews = None
         for retailer in retailers:
             if review_filter is not None and not review_filter(source['table_name'], retailer):
                 continue
-            rows, mapping = _latest_rows(cursor, target_date, source, retailer)
-            normal_reviews = _load_normal_reviews(
-                cursor, target_date, product_line, 'null_check'
-            )
-            fields = list(get_seg_null_columns(product_line, retailer))
+            if optimized:
+                fields = list(get_seg_null_columns(product_line, retailer))
+                rows, mapping = _latest_rows(cursor, target_date, source, retailer,
+                                             projection=lambda fields=fields: project(fields))
+                if base_reviews is None:
+                    base_reviews = _load_normal_reviews(cursor, target_date, product_line, 'null_check')
+                normal_reviews = dict(base_reviews)
+            else:
+                rows, mapping = _latest_rows(cursor, target_date, source, retailer)
+                normal_reviews = _load_normal_reviews(cursor, target_date, product_line, 'null_check')
+                fields = list(get_seg_null_columns(product_line, retailer))
             review_stats = {}
             if uses_new_policy(target_date, SEG_COUNTRY):
                 normal_reviews, review_stats, auto_logs = review_state(

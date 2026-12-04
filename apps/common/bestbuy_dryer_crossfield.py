@@ -24,17 +24,21 @@ def number(value, pattern):
     return Decimal(text.replace('$', '').replace(',', '')) if re.fullmatch(pattern, text) else None
 
 
-def evaluate(row):
+def evaluate(row, rule_key=None):
     errors = set()
-    reviews = number(row.get('count_of_reviews'), INTEGER)
-    stars = number(row.get('count_of_star_ratings'), INTEGER)
-    raw_rating = str(row.get('star_rating') or '').strip()
-    rating = Decimal(0) if raw_rating == 'Not yet reviewed' else number(row.get('star_rating'), r'\d+(?:\.\d+)?')
-    if reviews is not None and stars is not None and reviews != stars:
-        errors.add('review_count_match')
-    if rating is not None and 0 <= rating <= 5:
-        if any(count is not None and ((rating == 0) != (count == 0)) for count in (reviews, stars)):
-            errors.add('rating_count_presence')
+    if rule_key is None or rule_key in ('review_count_match', 'rating_count_presence'):
+        reviews = number(row.get('count_of_reviews'), INTEGER)
+        stars = number(row.get('count_of_star_ratings'), INTEGER)
+        raw_rating = str(row.get('star_rating') or '').strip()
+        rating = Decimal(0) if raw_rating == 'Not yet reviewed' else number(row.get('star_rating'), r'\d+(?:\.\d+)?')
+        if reviews is not None and stars is not None and reviews != stars:
+            errors.add('review_count_match')
+        if rating is not None and 0 <= rating <= 5:
+            if any(count is not None and ((rating == 0) != (count == 0)) for count in (reviews, stars)):
+                errors.add('rating_count_presence')
+
+        if rule_key is not None:
+            return errors & {rule_key}
 
     final, original, savings = [number(row.get(field), MONEY) for field in
                                 ('final_sku_price', 'original_sku_price', 'savings')]

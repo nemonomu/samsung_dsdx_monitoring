@@ -1,6 +1,5 @@
 import logging
 from datetime import datetime, timedelta
-import boto3
 from botocore.exceptions import ClientError
 from apps.common.response import log_error
 from config.config import S3_CONFIG, SSM_CONFIG
@@ -21,6 +20,7 @@ def get_screenshot_url(file_id):
         file_path, file_name, file_type = row
         s3_key = file_path.rstrip('/') + '/' + file_name
 
+        import boto3
         s3_client = boto3.client(
             's3',
             region_name=S3_CONFIG['region'],
@@ -52,6 +52,7 @@ def get_screenshot_url(file_id):
 
 def trigger_screenshot_capture(retailer, crawl_date, username):
     """SSM을 통해 EC2 인스턴스에서 스크린샷 캡쳐 명령 실행"""
+    import boto3
     if not retailer or not crawl_date:
         return {'error': '리테일러와 날짜가 필요합니다.', 'status': 400}
 
@@ -158,6 +159,7 @@ def get_screenshot_status(retailer, crawl_date):
 
 def delete_screenshots(anomaly_ids):
     """스크린샷 삭제 (파일 soft delete + S3 삭제 + 참조 NULL)"""
+    import boto3
     if not anomaly_ids:
         return {'success': False, 'error': 'anomaly_ids가 필요합니다.'}
 
@@ -228,6 +230,7 @@ def upload_screenshot(file_obj, anomaly_id, username):
         s3_key = f"{file_path}{file_name}"
 
         file_bytes = file_obj.read()
+        import boto3
         s3_client = boto3.client(
             's3',
             region_name=S3_CONFIG['region'],

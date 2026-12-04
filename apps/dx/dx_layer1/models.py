@@ -166,6 +166,7 @@ class CollectionIssueScan(models.Model):
     coverage_start = models.DateField(null=True)
     start_basis = models.CharField(max_length=20, blank=True)
     scanned_through = models.DateField(null=True)
+    last_full_source_date = models.DateField(null=True)
     last_checked_at = models.DateTimeField(null=True)
     error = models.BooleanField(default=False)
     policy_version = models.PositiveIntegerField(default=0)

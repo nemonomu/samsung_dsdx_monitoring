@@ -233,7 +233,7 @@
     <!-- 헤더 -->
     <div class="page-header">
         <div class="page-header-left">
-            <a href="{% url 'accounts:document_categories' %}" class="btn-back">
+            <a href="{% if is_ds_document %}{% url 'accounts:ds_document_categories' %}{% else %}{% url 'accounts:document_categories' %}{% endif %}" class="btn-back">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M19 12H5M12 19l-7-7 7-7"/>
                 </svg>
@@ -264,7 +264,7 @@
                 <div class="form-group">
                     <input type="text" class="form-input" id="formName"
                            value="{% if category %}{{ category.category_name }}{% endif %}"
-                           placeholder="예: DX 검수 매뉴얼">
+                           placeholder="예: {% if is_ds_document %}DS{% else %}DX{% endif %} 검수 매뉴얼">
                 </div>
             </div>
             <div class="form-row">
@@ -317,6 +317,7 @@ document.addEventListener('DOMContentLoaded', function() {
     AppButton('#previewBtnArea', '미리보기', 'openPreview', { icon: 'search', style: 'outline', size: 'sm' });
 
     var editorOpts = { height: '600px' };
+    {% if is_ds_document %}editorOpts.uploadUrl = '{% url "ds_document:api_upload" %}';{% endif %}
     if (objectDocumentId) {
         editorOpts.getObjectDocumentId = function() { return objectDocumentId; };
     }
@@ -369,8 +370,8 @@ function saveCategory() {
     };
 
     const url = isNew
-        ? '{% url "accounts:document_categories_create" %}'
-        : `/accounts/admin/document-categories/${categoryId}/update/`;
+        ? '{% if is_ds_document %}{% url "accounts:ds_document_categories_create" %}{% else %}{% url "accounts:document_categories_create" %}{% endif %}'
+        : `/accounts/admin/{% if is_ds_document %}ds-{% endif %}document-categories/${categoryId}/update/`;
 
     fetch(url, {
         method: 'POST',
@@ -383,7 +384,7 @@ function saveCategory() {
             showToast(res.message, 'success');
             if (isNew && res.id) {
                 setTimeout(() => {
-                    window.location.href = `/accounts/admin/document-categories/${res.id}/edit/`;
+                    window.location.href = `/accounts/admin/{% if is_ds_document %}ds-{% endif %}document-categories/${res.id}/edit/`;
                 }, 800);
             }
         } else {
@@ -402,7 +403,7 @@ async function deleteCategory() {
     if (!categoryId) return;
     if (!await showConfirm('정말 삭제하시겠습니까?\n해당 카테고리의 문서도 함께 삭제됩니다.')) return;
 
-    fetch(`/accounts/admin/document-categories/${categoryId}/delete/`, {
+    fetch(`/accounts/admin/{% if is_ds_document %}ds-{% endif %}document-categories/${categoryId}/delete/`, {
         method: 'POST',
         headers: { 'X-CSRFToken': getCsrfToken(), 'Content-Type': 'application/json' }
     })
@@ -411,7 +412,7 @@ async function deleteCategory() {
         if (res.success) {
             showToast(res.message, 'success');
             setTimeout(() => {
-                window.location.href = '{% url "accounts:document_categories" %}';
+                window.location.href = '{% if is_ds_document %}{% url "accounts:ds_document_categories" %}{% else %}{% url "accounts:document_categories" %}{% endif %}';
             }, 800);
         } else {
             showToast(res.error, 'error');

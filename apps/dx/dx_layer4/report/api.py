@@ -20,7 +20,7 @@ def report_data(request):
         if request.method == 'GET' and authenticated and request.GET.get('refresh') != '1':
             data = monitoring_cached_value(
                 'layer4-daily-report-sem-tv-rules', target_date.isoformat(),
-                lambda: get_report_data(target_date),
+                lambda: get_report_data(target_date), scope=(None, 4),
                 cacheable=lambda result: (result.get('success') is True
                                           and not (result.get('sem_tv_observation') or {}).get('error')),
             )

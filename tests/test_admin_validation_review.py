@@ -507,6 +507,50 @@ class AutoReviewOptimizationTests(unittest.TestCase):
         self.assertEqual(3,len(set(opened)))
         self.assertEqual(set(opened),set(closed))
 
+    @override_settings(DX_DB_POOL_SIZE=1)
+    def test_pooled_review_reuses_outer_cursor_in_partition_order_without_checkout(self):
+        from apps.common import db
+        from apps.dx.dx_layer2.null_validation import auto_review_scope as scopes, services
+        outer = object()
+        scope = scopes.ReviewScope({'a': {'a'}, 'b': {'b'}, 'c': {'c'}, 'd': {'d'}})
+        expected = [name for part in scope.partitions() for name in part.scopes]
+        def read(cursor, day, review_filter):
+            self.assertIs(cursor, outer)
+            return {'auto_null_reviews': list(review_filter.scopes)}, 0
+        with patch.object(scopes, 'load_scope', return_value=scope), \
+             patch.object(db, 'dx_connection', side_effect=AssertionError('nested checkout')), \
+             patch.object(services, 'get_null_stats', side_effect=read):
+            self.assertEqual(expected, services.get_auto_applied_null_reviews(
+                outer, date(2026, 11, 9), review_only=True, strict=True))
+        with patch.object(scopes, 'load_scope', return_value=scopes.ReviewScope({})), \
+             patch.object(db, 'dx_connection', side_effect=AssertionError('nested checkout')), \
+             patch.object(services, 'get_null_stats', side_effect=AssertionError('empty scope read')):
+            self.assertEqual([], services.get_auto_applied_null_reviews(
+                outer, date(2026, 11, 9), review_only=True, strict=True))
+
+    @override_settings(DX_DB_POOL_SIZE=1)
+    def test_pooled_review_preserves_strict_error_handling(self):
+        from apps.common import db
+        from apps.dx.dx_layer2.null_validation import auto_review_scope as scopes, services
+        scope = scopes.ReviewScope({'a': {'a'}})
+        with patch.object(scopes, 'load_scope', return_value=scope), \
+             patch.object(db, 'dx_connection', side_effect=AssertionError('nested checkout')), \
+             patch.object(services, 'get_null_stats', return_value=({'status': 'ERROR', 'auto_null_reviews': ['x']}, 0)):
+            with self.assertRaises(RuntimeError):
+                services.get_auto_applied_null_reviews(object(), date(2026, 11, 9), review_only=True, strict=True)
+            self.assertEqual(['x'], services.get_auto_applied_null_reviews(
+                object(), date(2026, 11, 9), review_only=True, strict=False))
+
+    @override_settings(DX_DB_POOL_SIZE=0)
+    def test_unpooled_review_keeps_parallel_collector_call(self):
+        from apps.dx.dx_layer2.null_validation import auto_review_scope as scopes, services
+        outer, scope = object(), scopes.ReviewScope({'a': {'a'}})
+        with patch.object(scopes, 'load_scope', return_value=scope), \
+             patch.object(scopes, 'collect', return_value=['original']) as collect:
+            self.assertEqual(['original'], services.get_auto_applied_null_reviews(
+                outer, date(2026, 11, 9), review_only=True, strict=True))
+            collect.assert_called_once_with(scope, date(2026, 11, 9), strict=True)
+
     def test_partial_results_raise_and_empty_scope_does_not_connect(self):
         from apps.common import db
         from apps.dx.dx_layer2.null_validation import auto_review_scope as scopes,services

@@ -80,6 +80,25 @@ function copyQueryToClipboard(element, preserveRaw) {
     }
 }
 
+let layer3ReadRevision = 0;
+const layer3ReadRevisions = new Map();
+
+function markLayer3Changed() {
+    if (!window.LAYER3?.phase2) return;
+    layer3ReadRevision++;
+    if (typeof retailerMissingCache !== 'undefined') retailerMissingCache = {};
+    if (typeof fieldMissingRequestId !== 'undefined') fieldMissingRequestId++;
+    if (typeof fieldMissingInFlight !== 'undefined') fieldMissingInFlight = null;
+}
+
+async function layer3FetchAPI(url, forceRefresh = false) {
+    const revision = layer3ReadRevision;
+    const refresh = forceRefresh || (window.LAYER3?.phase2 && revision > 0 && layer3ReadRevisions.get(url) !== revision);
+    const data = await fetchAPI(url + (refresh ? (url.includes('?') ? '&' : '?') + 'refresh=1' : ''));
+    if (window.LAYER3?.phase2 && revision === layer3ReadRevision) layer3ReadRevisions.set(url, revision);
+    return data;
+}
+
 let currentData = null;
 let layer3StatsRequestId = 0;
 let dashboardTimeSeriesState = 'idle';
@@ -87,22 +106,26 @@ let dashboardTimeSeriesState = 'idle';
 // Time-series queries are expensive and must only run after explicit selection.
 async function loadDashboardTimeSeries() {
     if ((window.LAYER3?.section || 'dashboard') !== 'dashboard'
-        || dashboardTimeSeriesState !== 'idle' || !currentData) return;
+        || !['idle', 'error'].includes(dashboardTimeSeriesState) || !currentData) return;
+    const retry = dashboardTimeSeriesState === 'error';
     const requestId = layer3StatsRequestId;
     const state = currentData;
     const date = getSelectedDate();
     dashboardTimeSeriesState = 'loading';
     renderData(state);
     try {
-        const data = await fetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=all&section=time_series`);
+        const data = await layer3FetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=all&section=time_series`, retry);
         if (requestId !== layer3StatsRequestId) return;
         mergeLayer3Stats(state, data, 'time_series');
+        dashboardTimeSeriesState = ['ERROR', 'PARTIAL'].includes(data.summary?.status) ||
+            (data.checks || []).some(check => check.load_error || check.status === 'ERROR')
+            ? 'error' : 'complete';
     } catch (error) {
         if (requestId !== layer3StatsRequestId) return;
         markLayer3SectionError(state, 'time_series');
+        dashboardTimeSeriesState = 'error';
     }
     if (requestId !== layer3StatsRequestId) return;
-    dashboardTimeSeriesState = 'complete';
     renderData(state);
 }
 
@@ -291,9 +314,10 @@ function updateLayer3SidebarIssueBadges(data) {
         const categoryName = entry[0];
         const groupKey = entry[1];
         const checks = (data.checks || []).filter(function(check) {
-            return check.category === categoryName && !check.load_error;
+            return check.category === categoryName && !check.load_error && check.status !== 'ERROR';
         });
         if (!(data.checks || []).some(check => check.category === categoryName)) return;
+        const hasError = (data.checks || []).some(check => check.category === categoryName && (check.load_error || check.status === 'ERROR'));
 
         const itemCounts = checks.map(function(check) {
             return {
@@ -313,6 +337,9 @@ function updateLayer3SidebarIssueBadges(data) {
 
         if (groupKey === 'cross_field') {
             LAYER3_CROSSFIELD_SIDEBAR_REGIONS.forEach(function(region) {
+                if ((data.checks || []).some(check => check.category === categoryName
+                    && (check.load_error || check.status === 'ERROR')
+                    && (!check.detail_code || region.detailCodes.includes(String(check.detail_code).toLowerCase())))) return;
                 const regionCount = checks.reduce(function(total, check) {
                     const detailCode = String(check.detail_code || '').toLowerCase();
                     return region.detailCodes.includes(detailCode)
@@ -326,14 +353,15 @@ function updateLayer3SidebarIssueBadges(data) {
         const totalCount = checks.reduce(function(total, check) {
             return total + Number(check.failed || 0);
         }, 0);
-        updateSidebarIssueBadges(groupKey, totalCount, itemCounts);
+        updateSidebarIssueBadges(groupKey, hasError ? 0 : totalCount, itemCounts);
     });
 }
 
 function refreshLayer3Summary(data) {
     const checks = (data.checks || []).filter(function(check) {
-        return !check.load_error;
+        return !check.load_error && check.status !== 'ERROR';
     });
+    const hasError = (data.checks || []).some(check => check.load_error || check.status === 'ERROR');
     const totalChecked = checks.reduce(function(sum, check) {
         return sum + Number(check.checked || 0);
     }, 0);
@@ -346,7 +374,9 @@ function refreshLayer3Summary(data) {
         passed: passed,
         failed: totalFailed,
         pass_rate: totalChecked > 0 ? Math.round((passed / totalChecked) * 10000) / 100 : 0,
-        status: totalFailed === 0 ? 'OK' : 'WARNING'
+        status: hasError ? 'PARTIAL' : (totalFailed === 0 ? 'OK' : 'WARNING'),
+        has_error: hasError,
+        has_results: checks.length > 0
     };
 }
 
@@ -419,7 +449,7 @@ async function loadData() {
     // 상세 화면은 즉시 열고 메뉴 건수는 별도로 갱신한다.
     if (focusParam) {
         if (SECTION_CATEGORY_MAP[section]) {
-            fetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=all&section=${section}`)
+            layer3FetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=all&section=${section}`)
                 .then(function(data) {
                     if (requestId !== layer3StatsRequestId) return;
                     updateLayer3SidebarIssueBadges(data);
@@ -447,7 +477,7 @@ async function loadData() {
             if (catContainer) catContainer.innerHTML = '<div class="loading">데이터를 불러오는 중...</div>';
             try {
                 const sectionParam = `&section=${section}`;
-                const data = await fetchAPI(`/layer3/api/stats/?date=${date}&type=all${sectionParam}`);
+                const data = await layer3FetchAPI(`/layer3/api/stats/?date=${date}&type=all${sectionParam}`);
                 if (requestId !== layer3StatsRequestId) return;
                 currentData = data;
                 renderData(data);
@@ -474,8 +504,7 @@ async function loadData() {
         catContainer.innerHTML = '<div class="loading">데이터를 불러오는 중...</div>';
     }
 
-    // 필드 누락 캐시 초기화 (조회 시 항상 새로운 데이터 로드)
-    if (typeof retailerMissingCache !== 'undefined') retailerMissingCache = {};
+    if (!window.LAYER3?.phase2 && typeof retailerMissingCache !== 'undefined') retailerMissingCache = {};
 
     // 시계열 검증은 직접 선택할 때만 조회하여 다른 검사의 DB 작업과 겹치지 않는다.
     if (section === 'dashboard') {
@@ -483,11 +512,11 @@ async function loadData() {
         const state = createLayer3StatsState(date);
         currentData = state;
         const sections = ['cross_field', 'category_spec'];
+        state.pending_sections = sections.length;
         renderData(state);
-
         await Promise.allSettled(sections.map(async function(statsSection) {
             try {
-                const data = await fetchAPI(
+                const data = await layer3FetchAPI(
                     `/layer3/api/stats/?date=${encodeURIComponent(date)}&type=all&section=${statsSection}`
                 );
                 if (requestId !== layer3StatsRequestId) return;
@@ -498,6 +527,7 @@ async function loadData() {
                 markLayer3SectionError(state, statsSection);
             }
             if (requestId === layer3StatsRequestId) {
+                state.pending_sections--;
                 currentData = state;
                 renderData(state);
             }
@@ -507,7 +537,7 @@ async function loadData() {
 
     try {
         const sectionParam = `&section=${section}`;
-        const data = await fetchAPI(`/layer3/api/stats/?date=${date}&type=all${sectionParam}`);
+        const data = await layer3FetchAPI(`/layer3/api/stats/?date=${date}&type=all${sectionParam}`);
         if (requestId !== layer3StatsRequestId) return;
         currentData = data;
         renderData(data);
@@ -542,10 +572,13 @@ function renderData(data) {
         const elPassed = document.getElementById('total-passed');
         const elFailed = document.getElementById('total-failed');
         const elRate = document.getElementById('pass-rate');
-        if (elChecked) elChecked.textContent = (data.summary.total_checked || 0).toLocaleString();
-        if (elPassed) elPassed.textContent = (data.summary.passed || 0).toLocaleString();
-        if (elFailed) elFailed.textContent = (data.summary.failed || 0).toLocaleString();
-        if (elRate) elRate.textContent = (data.summary.pass_rate || 0) + '%';
+        const incomplete = data.summary.has_error || data.pending_sections > 0;
+        const noResults = incomplete && !data.summary.has_results;
+        const prefix = incomplete && !noResults ? '부분 ' : '';
+        if (elChecked) elChecked.textContent = noResults ? '-' : prefix + (data.summary.total_checked || 0).toLocaleString();
+        if (elPassed) elPassed.textContent = noResults ? '-' : prefix + (data.summary.passed || 0).toLocaleString();
+        if (elFailed) elFailed.textContent = noResults ? '-' : prefix + (data.summary.failed || 0).toLocaleString();
+        if (elRate) elRate.textContent = noResults ? '-' : prefix + (data.summary.pass_rate || 0) + '%';
     }
 
     // 카테고리별 그룹화
@@ -573,29 +606,41 @@ function renderData(data) {
     // 상태 표시 텍스트 변환
     const statusText = (status) => {
         if (status === 'REVIEW_NEEDED') return '확인 필요';
+        if (status === 'ERROR') return '조회 실패';
+        if (status === 'LOADING') return '계산 중';
         return status;
     };
+
+    const partialValue = (value, hasError, hasResults) =>
+        hasError && !hasResults ? '-' : (hasError ? '부분 ' : '') + value.toLocaleString();
 
     let html = '';
 
     if (section === 'dashboard' && dashboardTimeSeriesState !== 'complete') {
         const pending = dashboardTimeSeriesState === 'loading';
+        const retry = dashboardTimeSeriesState === 'error' ||
+            (pending && (data.checks || []).some(check => check.category === '시계열 이상치'));
+        if (retry) {
+            html += `<div class="category-summary"><button type="button" class="btn btn-outline" onclick="loadDashboardTimeSeries()" ${pending ? 'disabled' : ''}>${pending ? '조회 중…' : '시계열 다시 조회'}</button></div>`;
+        } else {
         html += `<div class="category-section"><div class="category-header">
             <div class="category-title"><div class="category-icon time-series">📈</div><span>시계열 이상치</span></div>
             <div class="category-summary"><span>${pending ? '조회 중' : '선택 시 조회 · 현재 합계에서 제외'}</span>
                 <button type="button" class="btn btn-outline" onclick="loadDashboardTimeSeries()" ${pending ? 'disabled' : ''}>${pending ? '조회 중…' : '시계열 검증 조회'}</button>
             </div></div></div>`;
+        }
     }
 
     Object.entries(categories).forEach(([categoryName, checks], catIdx) => {
         const config = categoryConfig[categoryName] || { icon: '📋', class: 'time-series' };
-        const totalChecked = checks.reduce((sum, c) => sum + (c.checked || 0), 0);
-        const totalFailed = checks.reduce((sum, c) => sum + (c.failed || 0), 0);
-        const totalReviewNeeded = checks.reduce((sum, c) => sum + (c.review_needed || 0), 0);
+        const successfulChecks = checks.filter(c => !c.load_error && c.status !== 'ERROR');
+        const totalChecked = successfulChecks.reduce((sum, c) => sum + (c.checked || 0), 0);
+        const totalFailed = successfulChecks.reduce((sum, c) => sum + (c.failed || 0), 0);
+        const totalReviewNeeded = successfulChecks.reduce((sum, c) => sum + (c.review_needed || 0), 0);
         const hasReviewNeeded = totalReviewNeeded > 0 || checks.some(c => c.status === 'REVIEW_NEEDED');
         const hasLoadError = checks.some(c => c.load_error || c.status === 'ERROR');
         const catStatus = hasLoadError
-            ? 'critical'
+            ? 'error'
             : (totalFailed > 0
                 ? (totalFailed < 10 ? 'warning' : 'critical')
                 : (hasReviewNeeded ? 'review_needed' : 'ok'));
@@ -615,18 +660,18 @@ function renderData(data) {
                     </div>
                     <div class="category-summary">
                         <div class="category-stat">
-                            <div class="value">${totalChecked.toLocaleString()}</div>
+                            <div class="value">${partialValue(totalChecked, hasLoadError, successfulChecks.length)}</div>
                             <div class="label">검사</div>
                         </div>
                         <div class="category-stat">
-                            <div class="value" style="color: var(--color-critical);">${totalFailed.toLocaleString()}</div>
+                            <div class="value" style="color: var(--color-critical);">${partialValue(totalFailed, hasLoadError, successfulChecks.length)}</div>
                             <div class="label">이상치</div>
                         </div>
                         ${totalReviewNeeded > 0 ? `<div class="category-stat">
-                            <div class="value review-needed-value">${totalReviewNeeded.toLocaleString()}</div>
+                            <div class="value review-needed-value">${partialValue(totalReviewNeeded, hasLoadError, successfulChecks.length)}</div>
                             <div class="label">확인 필요</div>
                         </div>` : ''}
-                        <span class="status-badge ${catStatus}">${statusText(catStatus.toUpperCase())}</span>
+                        <span class="status-badge ${catStatus === 'error' ? 'critical' : catStatus === 'loading' ? 'warning' : catStatus}">${statusText(catStatus.toUpperCase())}</span>
                     </div>
                 </div>
                 <div class="category-content" id="cat-content-${catIdx}">
@@ -634,8 +679,9 @@ function renderData(data) {
         }
 
         const renderCheckItem = (check, childLabel) => {
-            const status = (check.status || 'OK').toLowerCase();
-            const reviewNeeded = check.review_needed || 0;
+            const status = (check.load_error ? 'ERROR' : (check.status || 'OK')).toLowerCase();
+            const checkError = status === 'error';
+            const reviewNeeded = checkError ? 0 : (check.review_needed || 0);
             const displayName = getLayer3DisplayName(check.name, check.detail_code || '');
             const renderedDisplayName = childLabel || displayName;
             // 카테고리별 특성은 모두 검증 규칙 버튼 표시, 크로스 필드는 특정 항목만
@@ -649,9 +695,9 @@ function renderData(data) {
                 || /^TSE (TV|REF|LDY) 논리적 일관성$/.test(check.name || '');
             const rulesBtn = hasRules ? `<button class="btn-rules" onclick="event.stopPropagation(); showRulesModal('${escJs(check.name)}')">검증 규칙</button>` : '';
 
-            let rowClass = check.load_error ? 'check-item' : 'check-item clickable-row';
+            let rowClass = checkError ? 'check-item' : 'check-item clickable-row';
             if (childLabel) rowClass += ' crossfield-region-child';
-            const rowAction = check.load_error ? '' : `onclick="showDetail('${escJs(categoryName)}', '${escJs(check.name)}', '${escJs(check.detail_code || '')}')"`;
+            const rowAction = checkError ? '' : `onclick="showDetail('${escJs(categoryName)}', '${escJs(check.name)}', '${escJs(check.detail_code || '')}')"`;
 
             return `
                 <div class="${rowClass}" ${rowAction}>
@@ -665,22 +711,22 @@ function renderData(data) {
                     </div>
                     <div class="check-stats">
                         <div class="check-stat">
-                            <div class="value">${(check.checked || 0).toLocaleString()}</div>
+                            <div class="value">${checkError ? '-' : (check.checked || 0).toLocaleString()}</div>
                             <div class="label">검사</div>
                         </div>
                         <div class="check-stat">
-                            <div class="value" style="color: var(--color-ok);">${(check.passed || 0).toLocaleString()}</div>
+                            <div class="value" style="color: var(--color-ok);">${checkError ? '-' : (check.passed || 0).toLocaleString()}</div>
                             <div class="label">정상</div>
                         </div>
                         <div class="check-stat">
-                            <div class="value" style="color: var(--color-critical);">${(check.failed || 0).toLocaleString()}</div>
+                            <div class="value" style="color: var(--color-critical);">${checkError ? '-' : (check.failed || 0).toLocaleString()}</div>
                             <div class="label">이상치</div>
                         </div>
                         ${reviewNeeded > 0 ? `<div class="check-stat">
                             <div class="value review-needed-value">${reviewNeeded.toLocaleString()}</div>
                             <div class="label">확인 필요</div>
                         </div>` : ''}
-                        <span class="status-badge ${status}">${statusText(status.toUpperCase())}</span>
+                        <span class="status-badge ${checkError ? 'critical' : status}">${statusText(status.toUpperCase())}</span>
                     </div>
                 </div>
             `;
@@ -734,14 +780,15 @@ function renderData(data) {
                 const groupChecks = regionGroups[region.key];
                 if (groupChecks.length === 0) return;
 
-                const groupChecked = groupChecks.reduce((sum, check) => sum + (check.checked || 0), 0);
-                const groupPassed = groupChecks.reduce((sum, check) => sum + (check.passed || 0), 0);
-                const groupFailed = groupChecks.reduce((sum, check) => sum + (check.failed || 0), 0);
-                const groupReviewNeeded = groupChecks.reduce((sum, check) => sum + (check.review_needed || 0), 0);
+                const groupResults = groupChecks.filter(check => !check.load_error && check.status !== 'ERROR');
+                const groupChecked = groupResults.reduce((sum, check) => sum + (check.checked || 0), 0);
+                const groupPassed = groupResults.reduce((sum, check) => sum + (check.passed || 0), 0);
+                const groupFailed = groupResults.reduce((sum, check) => sum + (check.failed || 0), 0);
+                const groupReviewNeeded = groupResults.reduce((sum, check) => sum + (check.review_needed || 0), 0);
                 const groupHasReview = groupReviewNeeded > 0 || groupChecks.some(check => check.status === 'REVIEW_NEEDED');
                 const groupHasError = groupChecks.some(check => check.load_error || check.status === 'ERROR');
                 const groupStatus = groupHasError
-                    ? 'critical'
+                    ? 'error'
                     : (groupFailed > 0
                         ? (groupFailed < 10 ? 'warning' : 'critical')
                         : (groupHasReview ? 'review_needed' : 'ok'));
@@ -761,22 +808,22 @@ function renderData(data) {
                             </div>
                             <div class="check-stats">
                                 <div class="check-stat">
-                                    <div class="value">${groupChecked.toLocaleString()}</div>
+                                    <div class="value">${partialValue(groupChecked, groupHasError, groupResults.length)}</div>
                                     <div class="label">검사</div>
                                 </div>
                                 <div class="check-stat">
-                                    <div class="value" style="color: var(--color-ok);">${groupPassed.toLocaleString()}</div>
+                                    <div class="value" style="color: var(--color-ok);">${partialValue(groupPassed, groupHasError, groupResults.length)}</div>
                                     <div class="label">정상</div>
                                 </div>
                                 <div class="check-stat">
-                                    <div class="value" style="color: var(--color-critical);">${groupFailed.toLocaleString()}</div>
+                                    <div class="value" style="color: var(--color-critical);">${partialValue(groupFailed, groupHasError, groupResults.length)}</div>
                                     <div class="label">이상치</div>
                                 </div>
                                 ${groupReviewNeeded > 0 ? `<div class="check-stat">
-                                    <div class="value review-needed-value">${groupReviewNeeded.toLocaleString()}</div>
+                                    <div class="value review-needed-value">${partialValue(groupReviewNeeded, groupHasError, groupResults.length)}</div>
                                     <div class="label">확인 필요</div>
                                 </div>` : ''}
-                                <span class="status-badge ${groupStatus}">${statusText(groupStatus.toUpperCase())}</span>
+                                <span class="status-badge ${groupHasError ? 'critical' : groupStatus}">${statusText(groupStatus.toUpperCase())}</span>
                             </div>
                         </button>
                         <div class="crossfield-region-children" id="${groupId}">
@@ -922,7 +969,7 @@ async function showDetail(category, checkName, detailCode) {
                 </div>
             `);
             try {
-                const data = await fetchAPI(apiUrl);
+                const data = await layer3FetchAPI(apiUrl);
                 renderCrossfieldSummaryContent(title, category, data);
             } catch (error) {
                 console.error('Error:', error);
@@ -943,7 +990,7 @@ async function showDetail(category, checkName, detailCode) {
                 </div>
             `);
             try {
-                const data = await fetchAPI(apiUrl);
+                const data = await layer3FetchAPI(apiUrl);
                 renderCatSpecSummaryContent(title, data);
             } catch (error) {
                 console.error('Error:', error);
@@ -962,7 +1009,7 @@ async function showDetail(category, checkName, detailCode) {
     }
 
     try {
-        const data = await fetchAPI(apiUrl);
+        const data = await layer3FetchAPI(apiUrl);
         renderDetailModal(title, category, data);
     } catch (error) {
         console.error('Error:', error);
@@ -1406,7 +1453,7 @@ async function reloadCrossfieldData(date, productLine, title) {
     if (bodyEl) bodyEl.innerHTML = '<p style="text-align:center;">데이터를 불러오는 중...</p>';
 
     try {
-        const data = await fetchAPI(`/layer3/api/cross-field-detail/?date=${date}&type=${productLine.toLowerCase()}`);
+        const data = await layer3FetchAPI(`/layer3/api/cross-field-detail/?date=${date}&type=${productLine.toLowerCase()}`);
 
         if (data.error) {
             if (bodyEl) bodyEl.innerHTML = `<p style="color: red;">오류: ${esc(data.error)}</p>`;
@@ -1439,7 +1486,7 @@ async function loadCrossfieldRuleDetail(productLine, ruleId, date, ruleName) {
     }
 
     try {
-        const data = await fetchAPI(`/layer3/api/cross-field-detail/?date=${date}&type=${productLine}&rule_id=${ruleId}&days=${historyDays}`);
+        const data = await layer3FetchAPI(`/layer3/api/cross-field-detail/?date=${date}&type=${productLine}&rule_id=${ruleId}&days=${historyDays}`);
 
         if (data.error) {
             const errHtml = `<p style="color: red;">오류: ${esc(data.error)}</p>`;
@@ -1691,7 +1738,11 @@ async function showRulesModal(checkName) {
     const isCategorySpec = !isCrossfield;
 
     try {
-        const data = await fetchAPI(apiUrl);
+        const data = await layer3FetchAPI(apiUrl);
+        if (data.error_kind === 'timeout') {
+            AppModal.setBody('detail', '<p>검수 기준을 불러오지 못했습니다. 다시 시도해주세요.</p>');
+            return;
+        }
 
         const loadedRules = isRetailCrossfield
             ? (data.rule_summary || [])
