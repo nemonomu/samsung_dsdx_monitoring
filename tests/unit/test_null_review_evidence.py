@@ -139,15 +139,29 @@ class NullReviewEvidenceTests(unittest.TestCase):
                         columns=['ref_capacity'], **self.context), [])
                     self.assertEqual(len(cursor.calls), 1)
 
-    def test_exact_missing_representation_is_preserved(self):
+    def test_blank_representations_match_and_nonblank_values_stay_distinct(self):
         _, row, _ = self.capture()
-        for value in ('', 'NULL', 'null', ' ', 0, False, '120 L'):
+        for value in ('', ' ', '\u00a0\t'):
+            with self.subTest(value=value):
+                self.assertTrue(self.match(row, record=dict(self.record, ref_capacity=value))['auto_applied'])
+        for value in ('NULL', 'null', 0, False, '120 L'):
             with self.subTest(value=value):
                 self.assertIsNone(self.match(row, record=dict(self.record, ref_capacity=value)))
         blank_record = dict(self.record, ref_capacity='')
         _, blank, _ = self.capture(record=blank_record)
         self.assertTrue(self.match(blank, record=dict(blank_record, id=44))['auto_applied'])
-        self.assertIsNone(self.match(blank))
+        self.assertTrue(self.match(blank)['auto_applied'])
+
+    def test_legacy_evidence_normalizes_product_identity_and_blank_snapshot(self):
+        _, row, _ = self.capture()
+        row.update(subject_key='legacy-key', item='000123', product_name='Refrigerator\u00a0  Cafe\u0301',
+                   value_snapshot={'type': 'string', 'value': '\u00a0 '})
+        record = dict(self.record, id=44, retailer_sku_name='Refrigerator Caf\u00e9')
+        loaded = reviews.load_evidence(
+            EvidenceCursor([row]), inspection_date='2026-09-13',
+            records=[record], columns=['ref_capacity'], **self.context,
+        )
+        self.assertTrue(self.match(loaded, record=record)['auto_applied'])
 
     def test_before_cutoff_is_not_loaded_or_backfilled(self):
         metadata, row, cursor = self.capture(day='2026-09-11')
@@ -198,7 +212,7 @@ class NullReviewEvidenceTests(unittest.TestCase):
             for day in ('2026-09-12', '2026-09-14', '2026-09-16'):
                 self.assertIsNone(self.match(row, context=context, day=day))
             self.assertIsNone(self.match(row, context=context,
-                                         record=dict(self.record, id=43, ref_capacity='')))
+                                         record=dict(self.record, id=43, ref_capacity='NULL')))
 
     def test_later_adjacent_review_can_be_revoked_without_reviving_older_review(self):
         context = dict(self.context, country='SIEL')
@@ -243,7 +257,7 @@ class NullReviewEvidenceTests(unittest.TestCase):
 
     def test_newer_different_value_blocks_fallback_to_old_value(self):
         _, old, _ = self.capture()
-        _, newest, _ = self.capture(record=dict(self.record, ref_capacity=''), now=self.now.replace(hour=11))
+        _, newest, _ = self.capture(record=dict(self.record, ref_capacity='NULL'), now=self.now.replace(hour=11))
         newest['id'] = 102
         self.assertIsNone(self.match([old, newest]))
 

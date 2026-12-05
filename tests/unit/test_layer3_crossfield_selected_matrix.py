@@ -254,7 +254,7 @@ class CrossfieldDetailParityTests(unittest.TestCase):
                     patch.object(sem_services, 'exclude_page_absent_records', side_effect=lambda *args, **kw: (args[2], [])), \
                     patch.object(sem_services, '_history_rows', return_value=[dict(old)]), \
                     patch.object(sem_services, '_registered_tv_rules', return_value={'mx_tv_savings_amount_match': 123}), \
-                    patch.object(sem_services, '_tv_corrections', return_value={}):
+                    patch.object(sem_services, '_normal_corrections', return_value={}):
                 return sem_services.get_sem_cross_field_rule_detail(None, date(2026, 11, 28), 'sem_tv',
                                                                      'sem_tv:mx_tv_savings_amount_match', 3)
         before, after = run('0'), run('1')

@@ -112,7 +112,7 @@ class SemTvCrossfieldTests(unittest.TestCase):
                 patch.object(services, 'exclude_page_absent_records', side_effect=lambda *a, **k: (a[2], [])), \
                 patch.object(services, '_history_rows', return_value=[old]) as history, \
                 patch.object(services, '_registered_tv_rules', return_value={'mx_tv_savings_amount_match': 123}), \
-                patch.object(services, '_tv_corrections', return_value={}):
+                patch.object(services, '_normal_corrections', return_value={}):
             prior = services.get_sem_cross_field_summary(None, date(2026, 11, 26), 'sem_tv')
             self.assertNotIn(self.rule_id, [rule['rule_id'] for rule in prior['rule_summary']])
             self.assertEqual(1, loader.call_count)
@@ -152,6 +152,7 @@ class SemTvCrossfieldTests(unittest.TestCase):
             return ([self.walmart] if retailer == 'Walmart' else []), services._mapping(day, source)
 
         with patch.object(services, '_registered_tv_rules', return_value=rules), \
+                patch.object(services, '_registered_legacy_rules', return_value={}), \
                 patch.object(services, '_latest_rows', side_effect=latest), \
                 patch.object(services, 'exclude_page_absent_records', side_effect=lambda *a, **k: (a[2], [])):
             source = services.SEM_SOURCE_CONFIG['sem_tv']

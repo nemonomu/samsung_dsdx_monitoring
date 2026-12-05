@@ -225,7 +225,7 @@ class SedaNullTests(unittest.TestCase):
                 update.assert_called_once()
             else:
                 result = edits.update_cell_value(cursor, Mock(), SOURCE['table_name'], 1, 'sku', 'X', str(DAY), kind, 'tester', '')
-                self.assertEqual(403, result['status'])
+                self.assertEqual(400 if kind == 'cross_field' else 403, result['status'])
             result = nulls.save_null_review(cursor, Mock(), SOURCE['table_name'], 1, 'sku', 'normal', '', 'reason', str(DAY), kind, 'tester')
             self.assertEqual(400, result['status_code'])
             self.assertEqual([], cursor.calls)

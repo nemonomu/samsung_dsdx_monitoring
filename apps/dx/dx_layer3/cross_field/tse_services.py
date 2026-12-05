@@ -734,6 +734,8 @@ def build_tse_crossfield_result(cursor, target_date, product_line, from_date=Non
         retailer_summaries.append({
             'retailer': retailer,
             'batch_id': batch_ids[-1] if batch_ids else '',
+            'inspection_date': str(target_date),
+            'source_date': str(target_date),
             'total_checked': len(source_rows),
             'failed_records': len(retailer_failed_records),
             'total_errors': retailer_error_count,
@@ -742,6 +744,8 @@ def build_tse_crossfield_result(cursor, target_date, product_line, from_date=Non
 
     return {
         'date': str(target_date),
+        'inspection_date': str(target_date),
+        'source_date': str(target_date),
         'configured': bool(rules),
         'product_line': key,
         'label': source['display_name'],
@@ -833,6 +837,8 @@ def get_tse_cross_field_summary(cursor, target_date, product_line):
 
     return {
         'date': result['date'],
+        'inspection_date': result['date'],
+        'source_date': result['date'],
         'configured': result['configured'],
         'product_line': result['product_line'].upper(),
         'label': result['label'],
@@ -919,7 +925,9 @@ def get_tse_cross_field_rule_detail(
     retailer_summary = {}
     for row in anomalies:
         retailer = display_tse_retailer(row.get('account_name')) or 'Unknown'
-        summary = retailer_summary.setdefault(retailer, {'count': 0, 'items': []})
+        summary = retailer_summary.setdefault(retailer, {
+            'count': 0, 'items': [], 'inspection_date': str(target_date), 'source_date': str(target_date),
+        })
         if row['row_role'] == 'target' and str(row.get('id')) not in normal_record_ids:
             summary['count'] += 1
         item = str(row.get('item') or '')
@@ -946,6 +954,8 @@ def get_tse_cross_field_rule_detail(
     return {
         'found': True,
         'date': str(target_date),
+        'inspection_date': str(target_date),
+        'source_date': str(target_date),
         'days': days,
         'product_line': result['product_line'].upper(),
         'rule_id': selected['rule_id'],

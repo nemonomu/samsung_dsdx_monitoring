@@ -103,7 +103,7 @@ VALID_TABLES_UPDATE = ({
     'public.tv_retail_com',
     'ref_retail_com', 'ldy_retail_com',
     'public.ref_retail_com', 'public.ldy_retail_com',
-    'public.ldy_dryer_retail',
+    'ldy_dryer_retail', 'public.ldy_dryer_retail',
     'youtube_collection_logs', 'youtube_videos', 'youtube_comments',
     'market_trend', 'market_comp_product', 'market_comp_event', 'openai_forecast_results',
 } | set(TSE_TABLE_TO_PRODUCT_LINE) | set(
@@ -126,9 +126,9 @@ def _get_sea_edit_context(table_name):
 
     if not resolve_monitoring_date:
         return None
-    if table_name == 'public.ldy_dryer_retail':
+    if table_name in ('ldy_dryer_retail', 'public.ldy_dryer_retail'):
         return costco_layer2.dryer_source(include_homedepot=True, include_lowes=True)
-    if table_name == 'public.tv_retail_com':
+    if table_name in ('tv_retail_com', 'public.tv_retail_com'):
         return costco_layer2.tv_source(SEA_RETAIL_SOURCES)
     table_basename = str(table_name or '').strip().lower().split('.')[-1]
     for product_key in ('ref', 'ldy'):
@@ -371,10 +371,15 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
         return {'error': '잘못된 컬럼명', 'status': 400}
 
     # correction_type 화이트리스트 검증
-    valid_correction_types = {'null': 'null_check', 'format': 'format_check', 'duplicate': 'duplicate_check'}
-    correction_type_value = valid_correction_types.get(correction_type, 'null_check')
+    correction_type_value = {
+        'null': 'null_check', 'null_check': 'null_check',
+        'format': 'format_check', 'format_check': 'format_check',
+        'duplicate': 'duplicate_check', 'duplicate_check': 'duplicate_check',
+    }.get(correction_type) if isinstance(correction_type, str) else None
+    if correction_type_value is None:
+        return {'error': 'Invalid correction_type', 'status': 400}
 
-    if correction_type == 'duplicate' and table_name not in SEG_TABLE_TO_PRODUCT_LINE:
+    if correction_type_value == 'duplicate_check' and table_name not in SEG_TABLE_TO_PRODUCT_LINE:
         from apps.dx.dx_layer2.retail_duplicate_edit import source_for_table, update_sku
         duplicate_context = source_for_table(table_name)
         if duplicate_context:
@@ -400,13 +405,13 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
     )
     price_edit_context = bool(
         retail_context
-        and correction_type in {'null', 'null_check'}
+        and correction_type_value == 'null_check'
         and column_name in PRICE_EDITABLE_COLUMNS
     )
     jiomart_row = None
     if seuk_product_line:
         product_line = seuk_product_line
-        if correction_type not in {'null', 'null_check', 'format'}:
+        if correction_type_value not in {'null_check', 'format_check'}:
             return {'error': 'SEUK 검수 유형이 올바르지 않습니다', 'status': 403}
         format_retailers = None
         if correction_type_value == 'format_check':
@@ -426,10 +431,10 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
             return {'error': 'SEIB 검수 대상 컬럼이 아닙니다', 'status': 403}
     elif seda_product_line:
         product_line = seda_product_line
-        if correction_type not in {'null', 'null_check', 'format'}:
+        if correction_type_value not in {'null_check', 'format_check'}:
             return {'error': 'SEDA는 NULL/형식 검증 값만 수정할 수 있습니다', 'status': 403}
-        seda_handler = seda_format_validation if correction_type == 'format' else seda_null_validation
-        seda_columns = seda_format_validation.get_format_columns if correction_type == 'format' else seda_null_validation.get_seda_null_columns
+        seda_handler = seda_format_validation if correction_type_value == 'format_check' else seda_null_validation
+        seda_columns = seda_format_validation.get_format_columns if correction_type_value == 'format_check' else seda_null_validation.get_seda_null_columns
         if column_name not in seda_columns(product_line) and not price_edit_context:
             return {'error': f'{column_name} 컬럼은 수정할 수 없습니다', 'status': 403}
     elif tse_context:
@@ -460,6 +465,10 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
     elif sea_context:
         table_name = sea_context['table_name']
         product_line = sea_context['product_line']
+        try:
+            sea_day = resolve_monitoring_date(crawl_date, 'SEA', sea_context['source_key'])['source_date']
+        except ValueError as exc:
+            return {'error': str(exc), 'status': 400}
     elif siel_context:
         table_name = siel_context['table_name']
         product_line = siel_context['product_line']
@@ -515,32 +524,30 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
         _select_seg_edit_record(
             cursor, seg_context, select_columns, row_id, crawl_date
         )
+    elif sea_context and sea_context['product_key'] == 'tv':
+        costco_layer2.select_tv_edit_record(cursor, column_name, row_id, sea_day)
     elif sea_context:
-        date_contract = resolve_monitoring_date(
-            crawl_date, 'SEA', sea_context['source_key']
-        )
         date_column = sea_context['date_column']
-        peer_accounts = "('bestbuy', 'costco', 'lowes')" if sea_context['product_key'] == 'ldy_dryer' else "('costco')"
+        peer_accounts = "('bestbuy', 'costco', 'homedepot', 'lowes')" if sea_context['product_key'] == 'ldy_dryer' else "('costco')"
         account = f"""COALESCE(NULLIF(TRIM(source.account_name), ''),
             (SELECT peer.account_name FROM {table_name} peer
              WHERE peer.batch_id = source.batch_id AND LOWER(TRIM(peer.account_name)) IN {peer_accounts}
              LIMIT 1))"""
         select_columns = f'source.{column_name}, {account}, source.item'
-        only_costco = None
-        costco_only = f"AND LOWER(TRIM({account})) = 'costco'" if table_name == 'public.tv_retail_com' else ''
+        costco_only = ''
         if sea_context['product_key'] == 'ldy_dryer':
-            costco_only = f"AND LOWER(TRIM({account})) IN ('bestbuy', 'costco', 'lowes')"
+            costco_only = f"AND LOWER(TRIM({account})) IN ('bestbuy', 'costco', 'homedepot', 'lowes')"
         cursor.execute(f"""
             SELECT {select_columns}
             FROM {table_name} source
             WHERE source.id = %s
-              AND {source_date_sql(date_column, 'source', only_costco, account_column=account, product=sea_context['product_key'])} = %s
+              AND {source_date_sql(date_column, 'source', account_column=account, product=sea_context['product_key'])} = %s
               AND (LOWER(TRIM({account})) = 'costco' OR {page_scope_sql('source', product=sea_context['product_key'])})
               {costco_only}
               AND source.batch_id = (
                   SELECT anchor.batch_id
                   FROM {table_name} anchor
-                  WHERE {source_date_sql(date_column, 'anchor', only_costco, product=sea_context['product_key'])} = %s
+                  WHERE {source_date_sql(date_column, 'anchor', product=sea_context['product_key'])} = %s
                     AND LOWER(TRIM(anchor.account_name)) =
                         LOWER(TRIM({account}))
                     AND {page_scope_sql('anchor', anchor=True, product=sea_context['product_key'])}
@@ -548,8 +555,8 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
                   LIMIT 1
               )
         """, (
-            row_id, date_contract['source_date'],
-            date_contract['source_date'],
+            row_id, sea_day,
+            sea_day,
         ))
     elif siel_context:
         _select_siel_edit_record(
@@ -558,7 +565,7 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
         siel_row = cursor.fetchone()
         is_jiomart = siel_row and str(siel_row[1] or '').strip().casefold() == 'jiomart'
         if not siel_row or is_jiomart:
-            if correction_type in {'null', 'null_check', 'format'}:
+            if correction_type_value in {'null_check', 'format_check'}:
                 from apps.dx.dx_layer2.null_validation.services import select_jiomart_review_record
                 jiomart_row = select_jiomart_review_record(
                     cursor, siel_context['source'], crawl_date, row_id, column_name,
@@ -577,6 +584,8 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
 
     old_value = row[0]
     retailer = row[1]
+    if sea_context and sea_context['product_key'] == 'tv' and not is_costco(retailer):
+        table_name = 'tv_retail_com'  # legacy TV correction-history key
     item_value = str(row[2]) if row[2] else ''
     batch_id = (row[3] if tse_context or sem_context or seg_context or seda_product_line
                 or seib_product_line or seuk_product_line or jiomart_row else None)
@@ -650,7 +659,7 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
         )
     else:
         editable_cols = get_editable_columns(product_line, editable_retailer)
-    if retail_context and correction_type in {'null', 'null_check'}:
+    if retail_context and correction_type_value == 'null_check':
         editable_cols = set(editable_cols) | PRICE_EDITABLE_COLUMNS
     if column_name not in editable_cols:
         return {'error': f'{column_name} 컬럼은 수정할 수 없습니다', 'status': 403}

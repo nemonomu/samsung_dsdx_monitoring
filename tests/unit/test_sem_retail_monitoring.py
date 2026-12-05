@@ -850,6 +850,7 @@ class SemRetailValidationTests(unittest.TestCase):
         )
         pending = validation['tables'][0]['retailers'][0]
         self.assertEqual('PENDING', pending['status'])
+        self.assertEqual((str(day), str(day)), (pending['inspection_date'], pending['source_date']))
         self.assertEqual(0, pending['reviewed_null_count'])
         self.assertEqual(0, pending['fields_detail']['sku'])
 

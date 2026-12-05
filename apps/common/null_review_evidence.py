@@ -10,6 +10,7 @@ import hashlib
 import json
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from unicodedata import normalize
 from zoneinfo import ZoneInfo
 
 
@@ -91,7 +92,7 @@ def _korean_time(value=None):
 
 
 def _text(value):
-    return '' if value is None else str(value).strip()
+    return '' if value is None else ' '.join(normalize('NFC', str(value)).split())
 
 
 def _table_name(value):
@@ -114,12 +115,8 @@ def uses_new_policy(inspection_date, country):
 
 
 def value_snapshot(value):
-    """Retain the exact missing representation, including empty vs SQL NULL.
-
-    String NULL, empty string, whitespace, numeric zero, and SQL NULL must not
-    accidentally become the same approval just because a UI renders them alike.
-    """
-    if value is None:
+    """Treat blank text and SQL NULL alike, preserving other values exactly."""
+    if value is None or (isinstance(value, str) and not value.strip()):
         return {'type': 'null', 'value': None}
     if isinstance(value, bool):
         return {'type': 'boolean', 'value': value}
@@ -159,7 +156,21 @@ def _as_dict(row):
             snapshot = json.loads(snapshot)
         except (TypeError, ValueError):
             snapshot = None
+    if isinstance(snapshot, dict) and snapshot.get('type') == 'string':
+        value = snapshot.get('value')
+        if isinstance(value, str) and not value.strip():
+            snapshot = value_snapshot(value)
     evidence['value_snapshot'] = snapshot
+    item, name = evidence.get('item'), evidence.get('product_name')
+    normalized = (_text(item), _text(name))
+    if (item, name) != normalized:
+        evidence['item'], evidence['product_name'] = normalized
+        if evidence.get('subject_key'):
+            evidence['subject_key'] = _subject_key(
+                dict(item=item, retailer_sku_name=name), evidence.get('column_name'),
+                table_name=evidence.get('table_name'), country=evidence.get('country'),
+                product_line=evidence.get('product_line'), retailer=evidence.get('retailer'),
+            )
     return evidence
 
 
@@ -355,7 +366,10 @@ def load_evidence(
                   subject_key = ANY(%s)
                   OR (inspection_date = %s AND record_id = ANY(%s)
                       AND (column_name = ANY(%s) OR reason = ANY(%s)))
-                  OR (item, product_name) IN (
+                  OR (
+                      BTRIM(regexp_replace(replace(normalize(item), chr(160), ' '), '[[:space:]]+', ' ', 'g')),
+                      BTRIM(regexp_replace(replace(normalize(product_name), chr(160), ' '), '[[:space:]]+', ' ', 'g'))
+                  ) IN (
                       SELECT * FROM UNNEST(%s::text[], %s::text[])
                   )
               )

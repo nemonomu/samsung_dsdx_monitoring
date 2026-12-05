@@ -291,9 +291,9 @@ def evaluate_seg_row(row, product_line=None, rule_key=None):
     if retailer == 'Amazon' and final_text in SEG_PRICE_STATUS_TEXTS:
         return errors
 
-    dryer_mediamarkt = product_line == 'seg_ldy_dryer' and retailer == 'Mediamarkt'
-    final_price = parse_seg_money(row.get('final_sku_price'), allow_dash=dryer_mediamarkt)
-    original_price = parse_seg_money(row.get('original_sku_price'), allow_dash=dryer_mediamarkt)
+    mediamarkt = retailer == 'Mediamarkt'
+    final_price = parse_seg_money(row.get('final_sku_price'), allow_dash=mediamarkt)
+    original_price = parse_seg_money(row.get('original_sku_price'), allow_dash=mediamarkt)
 
     if retailer == 'Expert':
         if final_price is not None and original_price is not None and final_price >= original_price:

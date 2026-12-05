@@ -182,12 +182,12 @@ class PageAbsenceCrossfieldTests(unittest.TestCase):
         def rows(*args, **kwargs):
             return ([] if kwargs.get('retailer') else [record]), mapping
         with patch.object(sem, '_latest_rows', side_effect=rows), patch.object(sem, '_failed_rules') as evaluate:
-            cursor = ScriptedCursor([{'fetchall': [original]}])
+            cursor = ScriptedCursor([{'fetchall': []}, {'fetchall': [original]}])
             summary = sem.get_sem_cross_field_summary(cursor, DAY, 'sem_ref')
             self.assertEqual(0, summary['total_checked'])
             self.assertEqual(0, summary['total_anomalies'])
             self.assertEqual(42, summary['page_exclusions'][0]['record_id'])
-            cursor = ScriptedCursor([{'fetchall': [original]}])
+            cursor = ScriptedCursor([{'fetchall': []}, {'fetchall': [original]}])
             detail = sem.get_sem_cross_field_rule_detail(cursor, DAY, 'sem_ref', 'sem_ref:final_original_price')
             self.assertEqual([], detail['anomalies'])
             evaluate.assert_not_called()

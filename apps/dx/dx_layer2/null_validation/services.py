@@ -1792,6 +1792,8 @@ def _get_tse_null_tables(cursor, target_date, runtime, tse_config, review_filter
                 'total_null_count': issue_count,
                 'status': get_status(issue_count),
                 'fields_detail': fields_detail,
+                'source_date': target_date_text,
+                'inspection_date': target_date_text,
                 'latest_batch_id': latest_batch_id,
                 **review_stats,
             })
@@ -1853,6 +1855,8 @@ def _get_tse_null_tables(cursor, target_date, runtime, tse_config, review_filter
                 'total_null_count': unassigned_total,
                 'status': get_status(unassigned_total),
                 'fields_detail': {'account_name': unassigned_total},
+                'source_date': target_date_text,
+                'inspection_date': target_date_text,
                 'latest_batch_id': (
                     unassigned_row[1] if unassigned_row else None
                 ),
@@ -1873,6 +1877,8 @@ def _get_tse_null_tables(cursor, target_date, runtime, tse_config, review_filter
                 'retailers': retailer_rows,
                 'fields': table_fields,
                 'auto_null_reviews': table_auto_logs,
+                'source_date': target_date_text,
+                'inspection_date': target_date_text,
             })
             add_review_totals(tables[-1], retailer_rows)
             total_issues += table_issues
@@ -2207,6 +2213,8 @@ def _get_tse_null_detail(
         **review_stats,
         'date_column': 'crawl_datetime',
         'date': target_date_text,
+        'inspection_date': target_date_text,
+        'source_date': target_date_text,
         'history_days': history_days,
         'latest_batch_only': not is_expanded,
         'retailer': display_name,
@@ -2222,6 +2230,8 @@ def _get_tse_unassigned_null_detail(
         return {
             'results': [], 'display_config': {}, 'query_config': {},
             'date': str(target_date),
+            'inspection_date': str(target_date),
+            'source_date': str(target_date),
         }
 
     history_days = min(max(int(days or 1), 1), 30)
@@ -2293,6 +2303,8 @@ def _get_tse_unassigned_null_detail(
         'normal_reviews': {},
         'date_column': 'crawl_datetime',
         'date': str(target_date),
+        'inspection_date': str(target_date),
+        'source_date': str(target_date),
         'history_days': history_days,
         'latest_batch_only': True,
         'retailer': TSE_UNASSIGNED_DISPLAY_NAME,

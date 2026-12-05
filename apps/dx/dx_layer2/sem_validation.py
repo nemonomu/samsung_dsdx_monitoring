@@ -718,6 +718,7 @@ def append_null_stats(cursor, target_date, validation, category=None, review_fil
                 'fields_detail': field_counts,
                 'status': 'OK' if issue_count == 0 else 'CRITICAL',
                 **_new_tv_card_state(product_line, retailer, rows),
+                **mapping,
                 **review_stats,
             })
         issue_count = sum(r['total_null_count'] for r in retailers)
@@ -845,6 +846,7 @@ def append_format_stats(cursor, target_date, validation, category=None):
                 'issue_count': issue_count,
                 'status': 'OK' if issue_count == 0 else 'CRITICAL',
                 **_new_tv_card_state(product_line, retailer, rows),
+                **mapping,
             })
         issue_count = sum(r['issue_count'] for r in retailers)
         validation['tables'].append({

@@ -365,6 +365,8 @@ class TseCrossfieldQueryAndSummaryTests(unittest.TestCase):
         self.assertEqual(result['failed_records'], 1)
         self.assertEqual(result['total_anomalies'], 1)
         self.assertEqual(result['retailers'][0]['retailer'], 'Homepro')
+        card = result['retailers'][0]
+        self.assertEqual(('2026-08-10', '2026-08-10'), (card['inspection_date'], card['source_date']))
         self.assertEqual(result['retailers'][0]['batch_id'], 'batch-new')
         self.assertEqual(result['retailers'][0]['rules'][0]['error_count'], 1)
         self.assertEqual(

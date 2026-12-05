@@ -193,9 +193,9 @@ class NullReviewStateTests(unittest.TestCase):
         row = captured_evidence(context)
         with patch.object(evidence, 'load_evidence', return_value=[row]):
             reviews, stats, _logs = null_review_state.review_state(
-                Mock(), date(2026, 9, 12), [current_record(id=41, sku='')],
+                Mock(), date(2026, 9, 12), [current_record(id=41, sku='NULL')],
                 ['sku'], {'41_sku': {'reason': 'legacy row'}}, **context,
-                is_null=lambda value, _field: value in (None, ''),
+                is_null=lambda value, _field: value in (None, '', 'NULL'),
             )
         self.assertNotIn('41_sku', reviews)
         self.assertEqual(0, stats['reviewed_null_count'])
@@ -244,13 +244,18 @@ class CountryNullIntegrationTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        from apps.dx.dx_layer2.common import context
+
+        sea, siel = sea_stubs(), siel_stubs()
+        for stubs in (sea, siel):
+            stubs['apps.dx.dx_layer2.common.context'] = context
         cls.sea = load_module(
             'apps/dx/dx_layer2/null_validation/services.py',
-            'new_null_sea_service_under_test', sea_stubs(),
+            'new_null_sea_service_under_test', sea,
         )
         cls.siel = load_module(
             'apps/dx/dx_layer2/null_validation/services.py',
-            'new_null_siel_service_under_test', siel_stubs(),
+            'new_null_siel_service_under_test', siel,
         )
         cls.tse = load_module(
             'apps/dx/dx_layer2/null_validation/services.py',
@@ -572,8 +577,11 @@ class CountryNullIntegrationTests(unittest.TestCase):
         with patch.object(self.tse, 'load_null_check_config', return_value={}), \
              patch.object(evidence, 'load_evidence',
                           side_effect=RuntimeError('evidence unavailable')):
-            with self.assertRaisesRegex(RuntimeError, 'evidence unavailable'):
-                self.tse.get_null_stats(cursor, DAY, include_youtube=False)
+            validation = {'tables': []}
+            self.tse._append_tse_null_stats(cursor, DAY, validation)
+        self.assertTrue(validation['load_error'])
+        self.assertEqual(['TSE'], validation['failed_sources'])
+        self.assertEqual([], validation['tables'])
         self.assertIn('ROLLBACK TO SAVEPOINT', cursor.calls[-2][0])
 
     def test_history_tv_master_fallback_keeps_non_product_exclusion(self):

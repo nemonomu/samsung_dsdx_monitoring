@@ -6,9 +6,24 @@ import re
 import json
 from django.http import JsonResponse
 from apps.common.db import dx_connection
+from apps.common.inspection_dates import MonitoringDateError
 from apps.common.response import safe_error
 from .services import VALID_TABLES_UPDATE
 from . import services
+
+
+def _parse_rule_id(table_name, value):
+    if value in (None, ''):
+        return None
+    if isinstance(value, str) and re.fullmatch(r'sem_[a-z_]+:[a-z_]+', value):
+        if services._is_sem_table(table_name):
+            return value
+        raise ValueError
+    if type(value) is int or isinstance(value, str) and value.isascii() and value.isdecimal():
+        rule_id = int(value)
+        if 0 < rule_id <= 2147483647:
+            return rule_id
+    raise ValueError
 
 
 def update_cell(request):
@@ -32,17 +47,13 @@ def update_cell(request):
     new_value = body.get('new_value')
     crawl_date = body.get('crawl_date')
     memo = body.get('memo', '') or None
-    rule_id = body.get('rule_id')
-    if rule_id not in (None, ''):
-        try:
-            rule_id = int(rule_id)
-            if rule_id <= 0:
-                raise ValueError
-        except (TypeError, ValueError):
-            return JsonResponse({'error': '잘못된 규칙 ID 형식'}, status=400)
+    try:
+        rule_id = _parse_rule_id(table_name, body.get('rule_id'))
+    except ValueError:
+        return JsonResponse({'error': '잘못된 규칙 ID 형식'}, status=400)
     correction_type = body.get('correction_type', 'cross_field')
     if correction_type not in ('cross_field', 'field_missing'):
-        correction_type = 'cross_field'
+        return JsonResponse({'error': 'Invalid correction_type'}, status=400)
 
     if not all([table_name, row_id, column_name]):
         return JsonResponse({'error': '필수 파라미터 누락'}, status=400)
@@ -62,6 +73,8 @@ def update_cell(request):
             if 'error' in result:
                 return JsonResponse({'error': result['error']}, status=result.get('status', 400))
             return JsonResponse(result)
+    except MonitoringDateError as e:
+        return JsonResponse({'error': str(e)}, status=400)
     except Exception as e:
         return safe_error(e)
 
@@ -94,17 +107,13 @@ def review(request):
     memo = body.get('memo', '')
     reason = body.get('reason', '')
     crawl_date = body.get('crawl_date')
-    rule_id = body.get('rule_id')
-    if rule_id not in (None, ''):
-        try:
-            rule_id = int(rule_id)
-            if rule_id <= 0:
-                raise ValueError
-        except (TypeError, ValueError):
-            return JsonResponse({'error': '잘못된 규칙 ID 형식'}, status=400)
+    try:
+        rule_id = _parse_rule_id(table_name, body.get('rule_id'))
+    except ValueError:
+        return JsonResponse({'error': '잘못된 규칙 ID 형식'}, status=400)
     correction_type = body.get('correction_type', 'cross_field')
     if correction_type not in ('cross_field', 'field_missing'):
-        correction_type = 'cross_field'
+        return JsonResponse({'error': 'Invalid correction_type'}, status=400)
 
     if not all([table_name, record_id, column_name, status]):
         return JsonResponse({'error': '필수 파라미터 누락'}, status=400)
@@ -128,5 +137,7 @@ def review(request):
             if 'error' in result:
                 return JsonResponse({'error': result['error']}, status=result.get('status', 400))
             return JsonResponse(result)
+    except MonitoringDateError as e:
+        return JsonResponse({'error': str(e)}, status=400)
     except Exception as e:
         return safe_error(e)

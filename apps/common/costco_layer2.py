@@ -1,7 +1,7 @@
 """Costco NULL, duplicate, and format validation policy."""
 from datetime import datetime, timezone
 from apps.common import sea_layer2
-from apps.common.source_dates import source_date_value
+from apps.common.source_dates import source_date_sql as raw_source_date_sql, source_date_value
 from apps.dx.dx_layer1.retail import costco, bestbuy_dryer, homedepot_dryer, lowes_dryer
 
 METRICS = ('star_rating', 'count_of_star_ratings', 'count_of_reviews')
@@ -58,6 +58,33 @@ def sources(registry, *, include_dryer=False, include_homedepot_dryer=False, inc
 
 def tv_source(registry):
     return {**registry['tv'], 'retailers': ('Costco',), 'latest_main_batch': True}
+
+
+def select_tv_edit_record(cursor, column, row_id, source_date, *, include_batch=False):
+    # Legacy TV validates the whole source day. Costco validates its latest batch.
+    account = """COALESCE(NULLIF(BTRIM(source.account_name), ''), (
+        SELECT peer.account_name FROM public.tv_retail_com peer
+        WHERE peer.batch_id = source.batch_id AND LOWER(BTRIM(peer.account_name)) = 'costco'
+        LIMIT 1))"""
+    retailer = f'LOWER(BTRIM({account}))'
+    costco_day = source_date_sql('crawl_datetime', 'source', 'Costco', product='tv')
+    anchor_day = source_date_sql('crawl_datetime', 'anchor', 'Costco', product='tv')
+    batch = 'source.batch_id, ' if include_batch else ''
+    cursor.execute(f"""
+        SELECT source.{column}, {batch}{account}, source.item
+        FROM public.tv_retail_com source
+        WHERE source.id = %s
+          AND (CASE WHEN {retailer} = 'costco' THEN {costco_day}
+                    ELSE {raw_source_date_sql('source.crawl_datetime')} END) = %s
+          AND ({retailer} IN ('amazon', 'bestbuy', 'walmart')
+            OR ({retailer} = 'costco'
+                AND source.batch_id IS NOT DISTINCT FROM (
+                    SELECT anchor.batch_id FROM public.tv_retail_com anchor
+                    WHERE LOWER(BTRIM(anchor.account_name)) = 'costco' AND {anchor_day} = %s
+                    ORDER BY anchor.id DESC LIMIT 1
+                ))
+        ) FOR UPDATE OF source
+    """, (row_id, source_date, source_date))
 
 
 def source_date_sql(column, alias='', retailer=None, account_column=None, product='', *, query_scope=False):

@@ -217,7 +217,58 @@ def _registered_tv_rules(cursor, source):
     return {key: rule_id for key, rule_id in cursor.fetchall() if key in sem_tv_rules.RULE_KEYS}
 
 
-def _tv_corrections(cursor, inspection_date, source, registered_rules):
+def legacy_rule_definitions(source):
+    retailers = source['retailers']
+    for rule in (*_RULES, *_HOMEDEPOT_RULES, *_COPPEL_RULES):
+        key, _, field1, field2, _ = rule
+        if rule in _HOMEDEPOT_RULES:
+            applicable = (SEM_HOMEDEPOT_RETAILER,) if SEM_HOMEDEPOT_RETAILER in retailers else ()
+        elif rule in _COPPEL_RULES:
+            applicable = (SEM_COPPEL_RETAILER,) if SEM_COPPEL_RETAILER in retailers else ()
+        else:
+            applicable = tuple(r for r in retailers if r != SEM_COPPEL_RETAILER
+                               or not any(field in _REVIEW_COLUMNS for field in (field1, field2)))
+        if applicable:
+            yield rule, applicable
+
+
+def _registered_legacy_rules(cursor, source):
+    if cursor is None:
+        return {}
+    from apps.common.db import dx_table
+
+    keys = [rule[0] for rule, _ in legacy_rule_definitions(source)]
+    cursor.execute(f"""
+        SELECT validation_type, id
+        FROM public.{dx_table('monitoring_validation_rules')}
+        WHERE rule_type = 'crossfield' AND is_active IS TRUE
+          AND section_code = %s AND table_name = %s
+          AND detail_code = %s || '_' || validation_type AND validation_type = ANY(%s)
+    """, (source['section_code'], source['table_name'], source['source_key'], keys))
+    return dict(cursor.fetchall())
+
+
+def resolve_edit_rule(cursor, source, retailer, rule_id, column):
+    if rule_id is None:
+        return None
+    alias = f"{source['source_key']}:"
+    if sem_tv_observation_retailer(source['source_key'], retailer):
+        if isinstance(rule_id, str) and rule_id.startswith(alias):
+            rule_id = _registered_tv_rules(cursor, source).get(rule_id[len(alias):])
+        return rule_id if can_review_tv_rule(cursor, source, retailer, rule_id, column) else None
+
+    registered = _registered_legacy_rules(cursor, source)
+    for rule, retailers in legacy_rule_definitions(source):
+        key, _, field1, field2, _ = rule
+        stored_id = registered.get(key)
+        if (stored_id is not None and rule_id in (stored_id, alias + key)
+                and any(r.casefold() == str(retailer).strip().casefold() for r in retailers)
+                and column in _rule_select_fields(field1, field2, key).split('|')):
+            return stored_id
+    return None
+
+
+def _normal_corrections(cursor, inspection_date, source, registered_rules):
     if not registered_rules:
         return {}
     cursor.execute("""
@@ -257,8 +308,10 @@ def _result(cursor, target_date, product_line, rule_id=None):
         retailer for retailer in _validation_retailers(key, mapping['source_date'])
         if sem_tv_observation_retailer(key, retailer)
     )
-    registered_rules = _registered_tv_rules(cursor, source) if new_tv_retailers else {}
-    corrections = _tv_corrections(cursor, target_date, source, registered_rules)
+    registered_rules = _registered_legacy_rules(cursor, source) if active_retailers else {}
+    if new_tv_retailers:
+        registered_rules.update(_registered_tv_rules(cursor, source))
+    corrections = _normal_corrections(cursor, target_date, source, registered_rules)
     definitions = _RULES + (
         _HOMEDEPOT_RULES if SEM_HOMEDEPOT_RETAILER in active_retailers else ()
     ) + (
@@ -323,7 +376,8 @@ def _result(cursor, target_date, product_line, rule_id=None):
         for row in retailer_rows:
             selected_key = definitions[0][0] if phase2_enabled() and rule_id is not None and definitions else None
             for rule_key in _failed_rules(row, retailer, key, selected_key):
-                if rule_key not in failures:
+                if (rule_key not in failures
+                        or (str(row['id']), registered_rules.get(rule_key)) in corrections):
                     continue
                 failures[rule_key].append(row)
                 failed_ids.add(row.get('id'))

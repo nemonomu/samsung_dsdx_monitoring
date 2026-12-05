@@ -50,6 +50,8 @@ def tse_columns_config(*, cursor=None):
 
 
 def common_stubs():
+    from apps.dx.dx_layer2.common import context
+
     return {
         **null_review_dependency_stubs(),
         'apps.dx.dx_layer2.sem_validation': sem_validation_stub(),
@@ -118,6 +120,8 @@ def common_stubs():
         'apps.dx.dx_layer2.common.context': module_stub(
             'apps.dx.dx_layer2.common.context',
             get_status=lambda count: 'OK' if count == 0 else 'CRITICAL',
+            append_stats_safely=context.append_stats_safely,
+            normalize_stats_error=context.normalize_stats_error,
         ),
     }
 
@@ -149,6 +153,8 @@ class TSELayer2NullTests(unittest.TestCase):
         self.assertEqual(1, issue_count)
         self.assertEqual('TSE TV', tables[0]['table_name'])
         self.assertEqual(300, tables[0]['retailers'][0]['total'])
+        card = tables[0]['retailers'][0]
+        self.assertEqual(('2026-08-10', '2026-08-10'), (card['inspection_date'], card['source_date']))
         self.assertEqual(
             {'country': 0, 'account_name': 0, 'sku': 1},
             tables[0]['retailers'][0]['fields_detail'],
