@@ -52,7 +52,7 @@ class Tests(unittest.TestCase):
             calls = []
             self.env['load_timeseries_rules'] = lambda **kwargs: [rule]
             self.env['_validate_table_name'] = lambda table: None
-            self.env['apply_tv_retail_am_filter'] = lambda query, *args: query
+            self.env['apply_tv_validation_scope'] = lambda query, *args, **kwargs: query
             self.env['_count_timeseries_anomalies'] = lambda *args: calls.append(args) or 0
             for refresh in ('0', '1'):
                 self.env['layer_stats'](SimpleNamespace(GET={'date': '2026-11-30', 'type': 'all',
@@ -125,7 +125,7 @@ class Tests(unittest.TestCase):
             if table != 'safe':
                 raise ValueError('invalid table')
         self.env['_validate_table_name'] = validate
-        self.env['apply_tv_retail_am_filter'] = lambda query, *args: query
+        self.env['apply_tv_validation_scope'] = lambda query, *args, **kwargs: query
         self.env['_count_timeseries_anomalies'] = lambda *args: 0
         self.cursor.fetchone = lambda: (10,)
         self.env['validate_all_category_specs'] = lambda target: [{

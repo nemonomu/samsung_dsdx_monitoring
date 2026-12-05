@@ -105,9 +105,44 @@ let dashboardTimeSeriesState = 'idle';
 let renderedLayer3Data = null;
 let renderedLayer3Parts = new Map();
 
-function loadCrossFieldStats(date, forceRefresh = false, product = 'all', signal = AbortSignal.timeout(60000)) {
-    return layer3FetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=${encodeURIComponent(product)}&section=cross_field`,
-        forceRefresh, {signal});
+async function loadCrossFieldStats(date, forceRefresh = false, product = 'all', signal = AbortSignal.timeout(60000)) {
+    const requestId = layer3StatsRequestId;
+    try {
+        return await layer3FetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=${encodeURIComponent(product)}&section=cross_field`,
+            forceRefresh, {signal});
+    } catch (error) {
+        if (product !== 'all' || requestId !== layer3StatsRequestId
+            || !(isReadDelay(error) || error?.status === 502)) throw error;
+        return loadCrossFieldProducts(date, forceRefresh, requestId);
+    }
+}
+
+async function loadCrossFieldProducts(date, forceRefresh, requestId) {
+    const products = LAYER3_CROSSFIELD_SIDEBAR_REGIONS.flatMap(region => region.detailCodes).concat('market');
+    const signal = AbortSignal.timeout(45000);
+    const failures = new Map();
+    const results = new Map();
+    const queue = [...products];
+    async function readProducts() {
+        while (queue.length && !signal.aborted && requestId === layer3StatsRequestId) {
+            const product = queue.shift();
+            try {
+                const result = await loadCrossFieldStats(date, forceRefresh, product, signal);
+                if (!Array.isArray(result.checks)) throw new Error('Cross-field results missing');
+                results.set(product, result.checks);
+            } catch (error) {
+                if (!signal.aborted && !isReadDelay(error) && error?.status !== 502) {
+                    failures.set(product, 'query_failed');
+                    console.error('Cross-field query:', error);
+                }
+            }
+        }
+    }
+    await Promise.all([readProducts(), readProducts()]);
+    return {checks: products.flatMap(product => results.get(product) || [{
+        category: SECTION_CATEGORY_MAP.cross_field, name: product, detail_code: product,
+        checked: 0, passed: 0, failed: 0, status: 'ERROR', error: failures.get(product) || 'timeout', load_error: true
+    }])};
 }
 
 function isCrossFieldDelay(check) {

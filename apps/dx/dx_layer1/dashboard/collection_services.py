@@ -119,7 +119,7 @@ def get_dday_collection_status(target_date, now=None, *, reuse_normal=False):
     with dx_connection(connect_timeout=3) as (connection, cursor):
         connection.autocommit = True
         cursor.execute('SET default_transaction_read_only = on')
-        cursor.execute("SET statement_timeout = '1500ms'")
+        cursor.execute("SET statement_timeout = '2000ms'")
         revisions = None
         if reuse_normal and getattr(settings, 'DX_DDAY_COLLECTION_REVISIONS', False):
             try:

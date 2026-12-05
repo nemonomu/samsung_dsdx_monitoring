@@ -128,10 +128,34 @@ assert.match(groupHeader, /부분 2/);
     assert.equal(requests.length, 5, 'no repeat of completed, timed-out, or genuine-error requests');
     assert.doesNotMatch(get('categories-container').innerHTML, /항목을 다시 조회하고 있습니다/);
     assert.match(get('categories-container').innerHTML, /크로스필드 다시 조회/);
+    await testGatewayRecovery();
     console.log('Cross-field isolation: targeted retries recover values, preserve other results and end at the shared deadline.');
 })().catch(error => {
     console.error(error);
     process.exitCode = 1;
 });
 
-
+async function testGatewayRecovery() {
+    const calls = [];
+    let active = 0;
+    let peak = 0;
+    sandbox.AbortSignal = AbortSignal;
+    sandbox.fetchAPI = async url => {
+        const type = new URL(url, 'http://localhost').searchParams.get('type');
+        calls.push(type);
+        if (type === 'all' || type === 'seg_tv') {
+            throw Object.assign(new Error('gateway unavailable'), {status: 502});
+        }
+        peak = Math.max(peak, ++active);
+        await new Promise(resolve => setImmediate(resolve));
+        active--;
+        return {checks: [{detail_code: type, status: 'OK'}]};
+    };
+    const products = Array.from(vm.runInContext('LAYER3_CROSSFIELD_SIDEBAR_REGIONS.flatMap(region => region.detailCodes)', sandbox));
+    products.push('market');
+    const response = await sandbox.loadCrossFieldStats('2026-12-03');
+    assert.deepEqual(calls, ['all', ...products]);
+    assert(peak <= 2);
+    assert.deepEqual(Array.from(response.checks, check => check.detail_code), products);
+    assert.deepEqual(Array.from(response.checks).filter(check => check.status === 'ERROR').map(check => check.detail_code), ['seg_tv']);
+}

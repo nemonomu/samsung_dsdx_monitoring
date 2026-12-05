@@ -30,6 +30,7 @@ class LoginRequiredMiddleware:
     # DX 페이지 패턴
     DX_URLS = [
         r'^/dx/',
+        r'^/layer[1-5](?:/|$)',  # DX compatibility routes
     ]
 
     # DS 페이지 패턴

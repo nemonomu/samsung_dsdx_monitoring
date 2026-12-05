@@ -14,7 +14,7 @@ from apps.common.db_timeout import cap_statement_timeout
 from apps.common.inspection_dates import resolve_monitoring_date
 from apps.common.monitoring_exclusions import DISABLED_SOURCE_TABLES
 from apps.common.response import log_error
-from apps.common.retail_validation import get_tv_validation_condition
+from apps.common.retail_validation import apply_tv_validation_scope, get_tv_validation_condition
 from apps.common.siel_retail import SIEL_SOURCE_CONFIG
 from apps.dx.dx_layer3.cross_field.seg_sources import SEG_SOURCE_CONFIG
 from apps.common.sem_retail import SEM_SOURCE_CONFIG
@@ -39,7 +39,6 @@ from .services import (
     validate_crossfield,
     get_crossfield_normal_counts,
     get_status,
-    apply_tv_retail_am_filter,
 )
 
 
@@ -224,7 +223,7 @@ def layer_stats(request):
                             if not stored_query:
                                 raise ValueError('시계열 검사 쿼리가 없습니다')
                             if stored_query:
-                                stored_query = apply_tv_retail_am_filter(stored_query, table_name, date_column)
+                                stored_query = apply_tv_validation_scope(stored_query, table_name, inline=True)
                                 count_sql = f"SELECT COUNT(*) FROM ({stored_query}) _sub"
                                 anomaly_count = _count_timeseries_anomalies(
                                     curr_cursor,
@@ -297,7 +296,7 @@ def layer_stats(request):
                         if not stored_query:
                             raise ValueError('시계열 검사 쿼리가 없습니다')
                         if stored_query:
-                            stored_query = apply_tv_retail_am_filter(stored_query, table_name, date_column)
+                            stored_query = apply_tv_validation_scope(stored_query, table_name, inline=True)
                             count_sql = f"SELECT COUNT(*) FROM ({stored_query}) _sub"
                             anomaly_count = _count_timeseries_anomalies(
                                 cursor,

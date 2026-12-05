@@ -127,12 +127,11 @@ class SeaAfternoonScheduleTests(unittest.TestCase):
             cursor.fetchone.return_value = (1, None, 'b1', 1, 0)
             repo.fetch_collection(cursor, source, DAY)
             sql, params = cursor.execute.call_args.args
-            for where in sql.split('WHERE ')[1:]:
-                condition = where.split('AND LOWER')[0]
-                self.assertIn(source_date_sql('source.' + source[3]), condition)
-                self.assertNotIn('AT TIME ZONE', condition)
-            self.assertEqual(('2026-10-26', source[0]) * 2, params)
-            self.assertIn('IS NOT DISTINCT FROM latest.batch_id', sql)
+            condition = sql.split('WHERE ', 1)[1].split('AND LOWER')[0]
+            self.assertIn(source_date_sql('source.' + source[3]), condition)
+            self.assertNotIn('AT TIME ZONE', condition)
+            self.assertEqual(('2026-10-26', source[0]), params)
+            self.assertIn('SELECT batch_id FROM candidates ORDER BY id DESC LIMIT 1', sql)
 
     def test_daily_schedule_metadata_and_previous_day_are_distinct(self):
         with patch.object(retail, '_matching_schedule_slots', return_value=[]), \

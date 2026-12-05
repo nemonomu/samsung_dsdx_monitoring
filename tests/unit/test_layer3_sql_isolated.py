@@ -72,10 +72,10 @@ class Layer3SQLTests(unittest.TestCase):
                          "(4,'a','Amazon','$300','u','2026-11-30',true)")
         self.cur.execute('INSERT INTO test_timeseries_rules VALUES (%s,%s,%s,%s,true)',
                          ('tv_retail_com', 'crawl_datetime', rule['query'], 'test'))
-        def scoped(query, table, _column):
-            return apply_tv_validation_scope(query, table).replace('public.tv_retail_com', 'pg_temp.tv_retail_com')
+        def scoped(query, table, **options):
+            return apply_tv_validation_scope(query, table, **options).replace('public.tv_retail_com', 'pg_temp.tv_retail_com')
         with patch.object(timeseries, '_RULES_TABLE', 'test_timeseries_rules'), \
-                patch.object(timeseries, 'apply_tv_retail_am_filter', side_effect=scoped):
+                patch.object(timeseries, 'apply_tv_validation_scope', side_effect=scoped):
             original = timeseries.get_time_series_detail(self.cur, date(2026, 11, 30), 'test')
             self.cur.execute('UPDATE test_timeseries_rules SET query=%s', (candidate,))
             updated = timeseries.get_time_series_detail(self.cur, date(2026, 11, 30), 'test')
@@ -118,7 +118,7 @@ class Layer3SQLTests(unittest.TestCase):
         self.cur.execute("INSERT INTO tv_retail_com VALUES (1,'same','Amazon','1','u','2026-11-01',false),(2,'same','Bestbuy','1','u','2026-11-01',false)")
         query="SELECT item, median_val FROM (VALUES ('same',1),('same',2),('orphan',3)) x(item,median_val) WHERE %s::date IS NOT NULL AND %s::date IS NOT NULL AND %s::date IS NOT NULL"
         self.cur.execute('INSERT INTO test_timeseries_rules VALUES (%s,%s,%s,%s,true)',('tv_retail_com','crawl_datetime',query,'test'))
-        with patch.object(timeseries,'_RULES_TABLE','test_timeseries_rules'), patch.object(timeseries,'apply_tv_retail_am_filter',side_effect=lambda q,*args:q):
+        with patch.object(timeseries,'_RULES_TABLE','test_timeseries_rules'), patch.object(timeseries,'apply_tv_validation_scope',side_effect=lambda q,*args,**kwargs:q):
             with patch.dict(os.environ, {'DX_PHASE2_OPTIMIZATIONS': '0'}):
                 baseline=timeseries.get_time_series_detail(self.cur,date(2026,11,1),'test')
             result=timeseries.get_time_series_detail(self.cur,date(2026,11,1),'test')

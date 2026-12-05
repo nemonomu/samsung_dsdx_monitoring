@@ -51,18 +51,18 @@ def fetch_collection(cursor, source, target_date, *, revision_only=False, with_r
               "MAX(source.batch_id), COUNT(source.main_rank), COUNT(source.bsr_rank)")
     projection = revision if revision_only else f"{counts}, {revision}" if with_revision else counts
     cursor.execute(f"""
-        WITH latest AS (
-            SELECT source.batch_id FROM {table} source
+        WITH candidates AS MATERIALIZED (
+            SELECT source.id, source.batch_id, source.{column}, source.main_rank, source.bsr_rank
+            FROM {table} source
             WHERE ({day}) = %s
               AND LOWER(TRIM(source.account_name)) = LOWER(%s)
-            ORDER BY source.id DESC LIMIT 1
         )
         SELECT {projection}
-        FROM {table} source JOIN latest
-          ON source.batch_id IS NOT DISTINCT FROM latest.batch_id
-        WHERE ({day}) = %s
-          AND LOWER(TRIM(source.account_name)) = LOWER(%s)
-    """, (str(target_date), retailer, str(target_date), retailer))
+        FROM candidates source
+        WHERE source.batch_id IS NOT DISTINCT FROM (
+            SELECT batch_id FROM candidates ORDER BY id DESC LIMIT 1
+        )
+    """, (str(target_date), retailer))
     values = cursor.fetchone()
     if revision_only:
         return values[0]

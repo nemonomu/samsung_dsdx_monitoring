@@ -94,8 +94,11 @@ class DdayRefreshTests(TestCase):
                 patch.object(seda, 'SEDA_SOURCE_CONFIG', {}), \
                 patch.object(sea, 'fetch_collection', side_effect=[QueryCanceled(), NORMAL]), \
                 self.assertLogs(sea.logger, level='WARNING') as logs:
-            db.return_value.__enter__.return_value = (Mock(), Mock())
+            cursor = Mock()
+            db.return_value.__enter__.return_value = (Mock(), cursor)
             rows = sea.get_dday_collection_status(target_date, now)['retailers']
+
+        cursor.execute.assert_any_call("SET statement_timeout = '2000ms'")
 
         self.assertEqual([(row['retailer'], row['status'], row['count']) for row in rows],
                          [('Bestbuy', 'error', None), ('Walmart', 'received', 280)])

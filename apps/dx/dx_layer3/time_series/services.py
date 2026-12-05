@@ -5,9 +5,8 @@
 from datetime import timedelta
 from apps.common.db import dx_table
 from apps.common.dx_performance import phase2_enabled
-from apps.common.retail_validation import get_tv_validation_condition
+from apps.common.retail_validation import apply_tv_validation_scope, get_tv_validation_condition
 from apps.dx.dx_layer3.dashboard.services import (
-    apply_tv_retail_am_filter,
     validate_table_name as _validate_table_name,
 )
 
@@ -29,7 +28,7 @@ def get_time_series_detail(cursor, target_date, detail_code, days=1):
         return {'error': '규칙을 찾을 수 없습니다.', 'status_code': 404}
 
     source_table, date_column, stored_query = rule
-    stored_query = apply_tv_retail_am_filter(stored_query, source_table, date_column)
+    stored_query = apply_tv_validation_scope(stored_query, source_table, inline=True)
     if source_table in {'hhp_retail_com', 'hhp_item_mst'}:
         return {'items': [], 'total': 0, 'anomaly_count': 0}
     _validate_table_name(source_table)

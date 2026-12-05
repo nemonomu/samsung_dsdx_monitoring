@@ -59,7 +59,6 @@ class Layer3DashboardTimeoutTests(unittest.TestCase):
             'get_crossfield_normal_counts': lambda *_args: {},
             'get_status': lambda *_args, **_kwargs: 'OK',
             'dashboard_error_reason': lambda _error: 'timeout',
-            'apply_tv_retail_am_filter': lambda query, *_args: query,
         }
         cls.api = load_module(
             'apps/dx/dx_layer3/dashboard/api.py',
@@ -90,6 +89,7 @@ class Layer3DashboardTimeoutTests(unittest.TestCase):
                 'apps.common.retail_validation': module_stub(
                     'apps.common.retail_validation',
                     get_tv_validation_condition=lambda: 'TRUE',
+                    apply_tv_validation_scope=lambda query, *_args, **_kwargs: query,
                 ),
                 'apps.common.siel_retail': module_stub(
                     'apps.common.siel_retail', SIEL_SOURCE_CONFIG={}

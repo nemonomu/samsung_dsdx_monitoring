@@ -21,7 +21,7 @@ def get_tv_validation_condition(alias=None):
     )
 
 
-def apply_tv_validation_scope(query, table_name, exclude_record_ids=False, exclude_costco=False):
+def apply_tv_validation_scope(query, table_name, exclude_record_ids=False, exclude_costco=False, *, inline=False):
     """Shadow tv_retail_com with a validation-only CTE.
 
     This works for both plain SELECT statements and existing WITH queries,
@@ -36,8 +36,9 @@ def apply_tv_validation_scope(query, table_name, exclude_record_ids=False, exclu
     record_filter = " AND id <> ALL(%s)" if exclude_record_ids else ""
     if exclude_costco:
         record_filter += " AND LOWER(TRIM(COALESCE(account_name, ''))) <> 'costco'"
+    materialization = "NOT MATERIALIZED " if inline else ""
     scope_cte = (
-        f"{TV_RETAIL_TABLE} AS ("
+        f"{TV_RETAIL_TABLE} AS {materialization}("
         f"SELECT * FROM public.{TV_RETAIL_TABLE} "
         f"WHERE {get_tv_validation_condition()}"
         f"{record_filter})"
