@@ -118,6 +118,8 @@ def normalize_check(check, country, inspection_date):
                     rows[-1]['batch_count'] = retailer['batch_count']
                 if 'bsr_applicable' in retailer:
                     rows[-1]['bsr_applicable'] = retailer['bsr_applicable']
+                if 'instance_deadline_passed' in retailer:
+                    rows[-1]['instance_deadline_passed'] = retailer['instance_deadline_passed']
                 if country == 'SEM' and product == 'LDY_DRYER':
                     rows[-1]['source_date_basis'] = 'db_original'
                 if country == 'SEA' and (name in ('Costco', 'HomeDepot') or lowes_dryer.matches(product, name)):

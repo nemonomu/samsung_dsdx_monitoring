@@ -22,6 +22,17 @@ PROVISIONAL = {'PENDING', 'COLLECTING', 'VERIFYING'}
 PRIORITY = ('OK', 'UNASSESSED', 'PENDING', 'COLLECTING', 'VERIFYING', 'INSUFFICIENT',
             'REVIEW', 'WARNING', 'VOLUME_HIGH', 'VOLUME_LOW', 'CRITICAL', 'ERROR')
 
+# Instance stop times are in KST on the inspection day (not the source date).
+INSTANCE_STOP = {
+    'SIEL': {'amazon': time(8, 30), 'jiomart': time(15, 30)},
+    'SEM': dict.fromkeys(('liverpool', 'homedepot', 'coppel', 'samsclub', 'walmart'), time(15, 30)),
+    'SEIB': dict.fromkeys(('mediamarkt', 'carrefour', 'eci'), time(6)),
+    'SEUK': dict.fromkeys(('currys', 'amazon', 'argos'), time(6)),
+    'SEG': {'otto': time(12), 'expert': time(12), 'mediamarkt': time(12), 'amazon': time(13)},
+    'SEA': {'bestbuy': time(17, 30), 'lowes': time(17, 30),
+            'homedepot': time(17), 'costco': time(17), 'amazon': time(10)},
+}
+
 # These launch paths publish a complete product scope in a single transaction.
 # Flipkart also has a per-item legacy path, so its mode needs producer evidence.
 ATOMIC = {
@@ -297,7 +308,9 @@ def apply_progress(cursor, country, result, inspection_date, now, *, defer=False
             day = date.fromisoformat(str(value))
             if day != live_day(country, now):
                 continue
-            rows = [r for r in slot.get('retailers', ()) if r.get('status') not in ('ERROR', 'UNASSESSED')
+            stops = INSTANCE_STOP.get(country, {})
+            rows = [r for r in slot.get('retailers', ()) if r.get('status') != 'ERROR'
+                    and (r.get('status') != 'UNASSESSED' or retailer_key(r['retailer']) in stops)
                     and not r.get('preview_mode') and not r.get('exclude_from_total')]
             if not rows:
                 continue
@@ -323,6 +336,9 @@ def apply_progress(cursor, country, result, inspection_date, now, *, defer=False
                 if count[0] is None:
                     continue
                 retailer = row['retailer']
+                stop = stops.get(retailer_key(retailer))
+                if stop is not None:
+                    row['instance_deadline_passed'] = now.time().replace(tzinfo=None) >= stop
                 entry = evidence.get(retailer_key(retailer))
                 launch = (row.get('active_from') or row.get('observation_start') or (entry and entry['launch']))
                 first_day = str(launch) == str(day)

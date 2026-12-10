@@ -19,6 +19,54 @@ NOW = datetime(2026, 12, 4, 12, tzinfo=progress.KST)
 
 
 class CollectionProgressTests(TestCase):
+    def test_bsr_alone_does_not_override_collection_progress(self):
+        for bsr, now, applicable, status, phase in (
+            (99, datetime(2026, 12, 4, 9, tzinfo=progress.KST), True, 'COLLECTING', 'collecting'),
+            (100, datetime(2026, 12, 4, 9, tzinfo=progress.KST), True, 'COLLECTING', 'collecting'),
+            (101, datetime(2026, 12, 4, 9, tzinfo=progress.KST), True, 'COLLECTING', 'collecting'),
+            (100, datetime(2026, 12, 4, 9, tzinfo=progress.KST), False, 'COLLECTING', 'collecting'),
+            (20, datetime(2026, 12, 4, 10, tzinfo=progress.KST), True, 'COLLECTING', 'collecting'),
+        ):
+            with self.subTest(bsr=bsr, now=now, applicable=applicable):
+                row = {'retailer': 'Amazon', 'status': 'COLLECTING', 'count': 150,
+                       'bsr_count': bsr, 'bsr_applicable': applicable}
+                source_day = progress.live_day('SEA', now)
+                result = {'check': {'status': 'COLLECTING', 'source_date': str(source_day),
+                                    'categories': [{'name': 'TV', 'retailers': [row]}]}}
+                with patch.object(progress, 'receipt_state', return_value='running'):
+                    progress.apply_progress(Mock(), 'SEA', result, DAY, now)
+                self.assertEqual((status, phase), (row['status'], row['collection_phase']))
+                self.assertEqual(now.hour >= 10, row['instance_deadline_passed'])
+
+    def test_completed_receipt_is_not_an_incomplete_collection(self):
+        now = NOW.replace(hour=10)
+        row = {'retailer': 'Amazon', 'status': 'COLLECTING', 'count': 150, 'bsr_count': 20}
+        result = {'check': {'status': 'COLLECTING', 'source_date': str(progress.live_day('SEA', now)),
+                            'categories': [{'name': 'TV', 'retailers': [row]}]}}
+        with patch.object(progress, 'receipt_state', return_value='committed'):
+            progress.apply_progress(Mock(), 'SEA', result, DAY, now)
+        self.assertEqual(('OK', 'complete'), (row['status'], row['collection_phase']))
+
+    def test_instance_stop_marks_missing_at_each_deadline(self):
+        for country, retailers in progress.INSTANCE_STOP.items():
+            for retailer, stop in retailers.items():
+                with self.subTest(country=country, retailer=retailer):
+                    at_stop = datetime.combine(DAY, stop, progress.KST)
+                    for now, count, bsr, expired in (
+                        (at_stop - timedelta(seconds=1), 150, 99, False),
+                        (at_stop, 0, 0, True),
+                        (at_stop, 150, 99, True),
+                        (at_stop, 150, 100, True),
+                    ):
+                        source_day = progress.live_day(country, now)
+                        row = {'retailer': retailer, 'status': 'COLLECTING', 'count': count, 'bsr_count': bsr}
+                        result = {'check': {'status': 'COLLECTING', 'source_date': str(source_day),
+                                            'categories': [{'name': 'TV', 'retailers': [row]}]}}
+                        with patch.object(progress, 'receipt_state', return_value='running'):
+                            progress.apply_progress(Mock(), country, result, DAY, now)
+                        self.assertEqual('COLLECTING', row['status'])
+                        self.assertEqual(expired, row['instance_deadline_passed'])
+
     def test_pending_to_running_to_completed_or_confirmed_missing(self):
         evidence = {'past': {}, 'count': 0}
         self.assertEqual(('PENDING', False), progress.live_decision(
@@ -97,18 +145,19 @@ class CollectionProgressTests(TestCase):
                              progress.live_decision(DAY, NOW, 0, mismatched, 'committed'))
 
     def test_positive_rows_keep_local_status_and_phase_without_receipt(self):
+        now = NOW.replace(hour=5)
         for country, retailer, before in (
             ('SEM', "Sam's Club", 'OK'), ('SIEL', 'Jiomart', 'COLLECTING'),
             ('SEIB', 'MediaMarkt', 'CRITICAL'), ('SEA', 'Amazon', 'REVIEW'),
         ):
             with self.subTest(country=country, status=before):
-                source_day = str(progress.live_day(country, NOW))
+                source_day = str(progress.live_day(country, now))
                 phase = 'collecting' if before == 'COLLECTING' else 'complete'
                 row = dict(retailer=retailer, status=before, collection_phase=phase, count=100)
                 result = {'check': {'status': before, 'source_date': source_day,
                                     'categories': [{'name': 'TV', 'retailers': [row]}]}}
                 with patch.object(progress, 'receipt_state', return_value=None):
-                    progress.apply_progress(Mock(), country, result, DAY, NOW)
+                    progress.apply_progress(Mock(), country, result, DAY, now)
                 self.assertEqual((before, phase), (row['status'], row['collection_phase']))
                 self.assertNotIn('collection_progress', row)
 
@@ -122,6 +171,7 @@ class CollectionProgressTests(TestCase):
             self.assertFalse(progress.live_column_complete(*lookup, previous_complete=True))
 
     def test_first_day_uses_only_peers_in_same_category_and_own_receipt_can_finish(self):
+        now = NOW.replace(hour=8)
         row = {'retailer': 'Jiomart', 'count': 0, 'status': 'CRITICAL', 'active_from': str(DAY)}
         peer = {'retailer': 'Amazon', 'count': 30, 'status': 'COLLECTING'}
         ref = {'retailer': 'Jiomart', 'count': 0, 'status': 'CRITICAL', 'active_from': str(DAY)}
@@ -138,21 +188,21 @@ class CollectionProgressTests(TestCase):
 
         with (patch.object(progress, 'read_evidence', side_effect=evidence),
               patch.object(progress, 'receipt_state', side_effect=receipt)):
-            progress.apply_progress(Mock(), 'SIEL', result, DAY, NOW)
+            progress.apply_progress(Mock(), 'SIEL', result, DAY, now)
         self.assertEqual(('PENDING', 'COLLECTING', 'VERIFYING'), (row['status'], peer['status'], ref['status']))
         self.assertEqual([], result['failed_items'])
 
         with (patch.object(progress, 'read_evidence', side_effect=evidence),
               patch.object(progress, 'receipt_state',
                            side_effect=lambda _, __, r, *_args, **_kwargs: 'committed' if r == 'Amazon' else None)):
-            progress.apply_progress(Mock(), 'SIEL', result, DAY, NOW)
+            progress.apply_progress(Mock(), 'SIEL', result, DAY, now)
         self.assertEqual('VERIFYING', row['status'])
         self.assertEqual([], result['failed_items'])
 
         with (patch.object(progress, 'read_evidence', side_effect=evidence),
               patch.object(progress, 'receipt_state',
                            side_effect=lambda _, __, r, *_args, **_kwargs: 'running' if r == 'Amazon' else 'committed')):
-            progress.apply_progress(Mock(), 'SIEL', result, DAY, NOW)
+            progress.apply_progress(Mock(), 'SIEL', result, DAY, now)
         self.assertEqual('CRITICAL', row['status'])
         self.assertEqual('complete', row['collection_phase'])
 

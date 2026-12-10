@@ -8,7 +8,7 @@
         if (!response.ok) throw new Error(data.error || '처리하지 못했습니다. 다시 조회해주세요.');
         return data;
     }
-    async function open(target) {
+    async function open(target, expected) {
         const dialog = document.createElement('dialog');
         dialog.className = 'l1-review-dialog';
         dialog.setAttribute('aria-label', '수집량 정상 확인');
@@ -20,6 +20,10 @@
         try {
             const data = await request(null, target);
             if (!dialog.open) return;
+            if (expected && (expected.batch_id !== data.batch_id ||
+                    expected.counts.some((count, i) => count !== data.counts[i]))) {
+                throw new Error('화면과 현재 수집 결과가 다릅니다. 새로고침 후 다시 확인해주세요.');
+            }
             const decided = ['confirm', 'reject'].includes(data.decision?.action);
             const history = data.history.length ? data.history : data.decision ? [data.decision] : [];
             dialog.querySelector('[data-body]').innerHTML = `<p>${esc(target.country)} · ${esc(target.retailer)} · ${esc(target.product)} · ${esc(target.metric.toUpperCase())}<br>검수일 ${esc(data.inspection_date)} · 수집일 ${esc(target.source_date)}<br>배치 ${esc(data.batch_id)}</p>

@@ -24,6 +24,7 @@ from .calculations import (
 )
 from .reviews import review_index, attach_review
 from .initial_bsr import load_samples
+from .instance_verdict import apply_instance_verdict
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +87,7 @@ def current_snapshot(country, inspection_date):
                         else 'preview' if row.get('preview_mode')
                         else 'complete' if row['complete'] else 'pending')
         row['rules'] = comparison_rules(row, country)
+        row.update(apply_instance_verdict(row, country))
     rows = [attach_review(row, country, row['product'], row['retailer'], row['slot'], reviews)
             for row in rows]
     return {'country': country, 'inspection_date': str(inspection_date),

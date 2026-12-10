@@ -38,9 +38,20 @@ def alert_basis(alerts):
     return sorted(result, key=lambda item: item[0])
 
 
-def legacy_review_basis(context, basis, current, *, confirmed=False):
-    if basis == current:
+def legacy_review_basis(context, basis, current, *, confirmed=False, deadline=False, previous_alerts=(), current_alerts=()):
+    def reasons(alerts, metric=None):
+        return sorted((str(a.get('metric')), str(a.get('baseline')), str(a.get('actual')),
+                       str(a.get('rule')), bool(a.get('exact')), str(a.get('reason') or ''))
+                      for a in alerts if a.get('metric') in ('main', 'bsr')
+                      and (metric is None or a.get('metric') == metric))
+
+    if basis == current and not (confirmed and deadline):
         return basis
+    if confirmed and deadline and basis and len(basis) == len(current):
+        converted = [(*entry[:5], 'VOLUME_LOW' if entry[5] in ('VOLUME_REVIEW', 'VOLUME_HIGH') else entry[5])
+                     for entry in basis]
+        if converted == current and reasons(previous_alerts) == reasons(current_alerts):
+            return current
     # Retiring Costco laundry's fixed BSR rule must not revoke an unchanged
     # MAIN decision from a legacy whole-row review. A confirmed BSR count also
     # stays confirmed when only its policy changes from fixed-100 to median.
@@ -50,6 +61,8 @@ def legacy_review_basis(context, basis, current, *, confirmed=False):
             and any(a[0] == 'bsr' and a[1] == 100 and a[3] == 'fixed_100' and a[4] for a in basis)):
         main = [a for a in basis if a[0] == 'main']
         matched = main if main == [a for a in current if a[0] == 'main'] else []
+        if deadline and reasons(previous_alerts, 'main') != reasons(current_alerts, 'main'):
+            matched = []
         if confirmed:
             old_bsr = [a for a in basis if a[0] == 'bsr' and a[1] == 100 and a[3] == 'fixed_100' and a[4]]
             matched += [a for a in current if a[0] == 'bsr' and a[3] == 'median_28d'
@@ -90,7 +103,9 @@ def matching_reviews(day, country, product, retailer, slot, index):
                 expected = [entry for entry in current_basis if entry[0] == metric]
             else:
                 basis = legacy_review_basis(c, alert_basis(parsed), current_basis,
-                                            confirmed=record.active and event.get('action') == 'confirm')
+                                            confirmed=record.active and event.get('action') == 'confirm',
+                                            deadline=day.get('instance_deadline_passed') is True,
+                                            previous_alerts=parsed, current_alerts=day.get('alerts', []))
                 expected = basis
             if not basis or basis != expected:
                 continue

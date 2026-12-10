@@ -31,6 +31,76 @@ function fixture(country='SIEL', product='TV', base='OK') {
 }
 function apply(f) {volume.decorate(f.data, f.payload, day, f.summaries); return f.row.status;}
 
+// Instance deadlines use existing count rules, regardless of producer receipts.
+for (const [main, bsr, expired, expected] of [
+    [300,100,false,'OK'], [300,100,true,'OK'], [200,100,false,'COLLECTING'],
+    [200,100,true,'VOLUME_LOW'], [300,99,true,'VOLUME_LOW'], [0,0,true,'CRITICAL']]) {
+    const f = fixture('SEA', 'TV', 'COLLECTING');
+    Object.assign(f.row, {main_count:main, bsr_count:bsr, actual:main, raw_count:main,
+        collection_phase:'collecting', collection_progress:'COLLECTING', instance_deadline_passed:expired});
+    assert.equal(apply(f), expected);
+}
+{
+    const f = fixture('SEA', 'TV', 'COLLECTING');
+    Object.assign(f.row, {main_count:300, bsr_count:100, collection_phase:'collecting',
+        collection_progress:'COLLECTING', instance_deadline_passed:true});
+    f.payload = null;
+    assert.equal(apply(f), 'INSUFFICIENT');
+}
+for (const [main, bsr, expired, expected] of [[300,100,false,'OK'],[299,100,true,'VOLUME_LOW'],[300,101,true,'VOLUME_LOW']]) {
+    const f = fixture('SEA', 'TV', 'COLLECTING');
+    Object.assign(f.row, {main_count:main, bsr_count:bsr, collection_phase:'collecting',
+        collection_progress:'COLLECTING', instance_deadline_passed:expired});
+    f.saved.observation_state = 'observing';
+    f.saved.rules = {};
+    assert.equal(apply(f), expected);
+}
+for (const [main, bsr, expected] of [[300,100,'OK'],[299,100,'VOLUME_LOW'],[300,99,'VOLUME_LOW']]) {
+    const f = fixture('SEA', 'TV', 'COLLECTING');
+    Object.assign(f.row, {main_count:main, bsr_count:bsr, collection_phase:'collecting',
+        collection_progress:'COLLECTING', instance_deadline_passed:true});
+    f.payload.snapshots[0].rows = [];
+    assert.equal(apply(f), expected, 'missing retailer history uses 300/100');
+    if (expected === 'VOLUME_LOW') {
+        assert(f.row.volume_alerts.length);
+        assert(context.L1.retailStatus.render(f.check, 0, types.SEA).includes('Retailer'));
+    }
+}
+{
+    const f = fixture('SEA', 'TV', 'COLLECTING');
+    Object.assign(f.row, {main_count:0, bsr_count:0, actual:0, raw_count:0, instance_deadline_passed:true});
+    f.check.inspection_date = '2026-10-01';
+    assert.equal(apply(f), 'VERIFYING', 'stale inspection dates must not become missing collections');
+}
+{
+    const f = fixture('SEA', 'TV', 'COLLECTING');
+    Object.assign(f.row, {main_count:150, bsr_count:80, fixed_observation_day:1,
+        collection_phase:'collecting', instance_deadline_passed:false});
+    assert.equal(apply(f), 'COLLECTING');
+}
+
+// A completed collection is still subject to rank checks, even during a wider collection window.
+{
+    const f = fixture('SIEL', 'TV', 'VERIFYING');
+    f.check.phase = 'collecting';
+    f.row.collection_phase = 'complete';
+    f.row.main_count = 99;
+    assert.equal(apply(f), 'VOLUME_LOW');
+    assert(f.row.volume_alerts.some(alert => alert.rule === 'main_lt_bsr'));
+}
+{
+    const f = fixture('SIEL', 'TV', 'CRITICAL');
+    Object.assign(f.row, {main_count:0, bsr_count:0, actual:0, raw_count:0,
+        fixed_observation_day:1, collection_phase:'complete', collection_progress:'CRITICAL', instance_deadline_passed:true});
+    assert.equal(apply(f), 'CRITICAL');
+}
+{
+    const f = fixture('SIEL', 'TV', 'CRITICAL');
+    Object.assign(f.row, {bsr_count:99, collection_phase:'complete', collection_progress:'CRITICAL'});
+    assert.equal(apply(f), 'CRITICAL');
+    assert.equal(f.data.summary.failed, 1);
+}
+
 for (const status of ['PENDING', 'COLLECTING', 'VERIFYING']) {
     const f = fixture('SEA', 'TV', 'CRITICAL');
     Object.assign(f.row, {retailer:'Amazon', main_count:0, bsr_count:0, actual:0, raw_count:0,

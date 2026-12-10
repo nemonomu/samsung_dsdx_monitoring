@@ -14,6 +14,7 @@
         delete item._reviewAutomatic;
         if (!Object.prototype.hasOwnProperty.call(item, '_volumeBaseStatus')) item._volumeBaseStatus = item.status;
         item.status = item._volumeBaseStatus;
+        if (Object.prototype.hasOwnProperty.call(item, '_volumeBasePhase')) item.collection_phase = item._volumeBasePhase;
         delete item._volumeCounts;
         delete item._volumeBatchId;
         delete item.volume_alerts;
@@ -124,6 +125,44 @@
                             row.observation_state = 'preview';
                             row.volume_comparison_state = 'preview';
                             row.verification_state = 'pending';
+                            return;
+                        }
+                        if (typeof row.instance_deadline_passed === 'boolean') {
+                            if (!Object.prototype.hasOwnProperty.call(row, '_volumeBasePhase')) row._volumeBasePhase = row.collection_phase;
+                            if (!datesMatch) {
+                                row.status = 'VERIFYING';
+                                row.verification_state = 'waiting';
+                                return;
+                            }
+                            const exactBsr = (country === 'SEA' && ((row.retailer === 'Costco' && product === 'REF') || (row.retailer === 'Bestbuy' && product === 'LDY_DRYER')))
+                                || (country === 'SEUK' && row.retailer === 'Currys') || (country === 'SEG' && row.retailer === 'Expert');
+                            const rules = saved?.observation_state === 'ready' ? saved.rules : null;
+                            const historyAvailable = datesMatch && snapshot && (!cat.source_date || cat.source_date === snapshot.source_date)
+                                && (!check.source_date || check.source_date === snapshot.source_date);
+                            const main = compare('main', counts.main, rules?.main)
+                                || (historyAvailable && Number.isInteger(counts.main) ? {status:counts.main === 300 ? 'OK' : 'VOLUME_LOW'} : null);
+                            const bsr = row.bsr_applicable === false ? {status:'OK'} : compare('bsr', counts.bsr,
+                                exactBsr ? {rule:'fixed_100', baseline:100, exact:true} : rules?.bsr)
+                                || (historyAvailable && Number.isInteger(counts.bsr) ? {status:counts.bsr === 100 ? 'OK' : 'VOLUME_LOW'} : null);
+                            const mismatch = row.bsr_applicable !== false && counts.main < counts.bsr;
+                            const known = datesMatch && main && bsr;
+                            const normal = known && received(row, country) && !mismatch && main.status === 'OK' && bsr.status === 'OK';
+                            if (normal || row.instance_deadline_passed) {
+                                row.volume_alerts = [main, bsr].filter(result => result && result.status !== 'OK').map((result) => {
+                                    const metric = result === main ? 'main' : 'bsr';
+                                    return {...result.alert, metric, status:'VOLUME_LOW', actual:counts[metric],
+                                        reason:result.alert?.reason || `${metric.toUpperCase()} 기준 ${metric === 'main' ? 300 : 100}건 / 수집 ${counts[metric]}건`};
+                                });
+                                if (mismatch) row.volume_alerts.push({metric:'main', status:'VOLUME_LOW', rule:'main_lt_bsr',
+                                    reason:`MAIN ${counts.main}건 / BSR ${counts.bsr}건 / MAIN이 BSR보다 적음`});
+                                row.status = normal ? 'OK' : !received(row, country) ? 'CRITICAL' : mismatch || (known && !normal) ? 'VOLUME_LOW' : 'INSUFFICIENT';
+                                row.collection_phase = 'complete';
+                                row.verification_state = row.status === 'INSUFFICIENT' ? 'waiting' : 'ready';
+                                if (row.status === 'INSUFFICIENT') row.verification_reason = '수집량 비교 기준을 확인할 수 없습니다.';
+                                return;
+                            }
+                            row.status = row.collection_phase === 'pending' ? 'PENDING' : 'COLLECTING';
+                            row.verification_state = received(row, country) ? 'waiting' : 'collecting';
                             return;
                         }
                         if (fixedObservation) {

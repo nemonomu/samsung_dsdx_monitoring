@@ -200,5 +200,40 @@ function record(item) {
             history:[{action:'cancel',at:'2026-11-17T01:00:00Z',memo:'recheck'}]});
         await refresh();assert(!review.reviewed(laundry,'main'),'later cancellation wins');
     }
+    // A deadline status change retains the exact previously confirmed v1 evidence.
+    date = '2026-12-10';
+    const legacyRow = {retailer:'Amazon', main_count:250, bsr_count:100, actual:250, batch_id:'old1', batch_count:1,
+        status:'VOLUME_REVIEW', volume_alerts:[{metric:'main',baseline:300,actual:250,rule:'median_28d',exact:false,
+            status:'VOLUME_REVIEW',reason:'MAIN review'}]};
+    const legacyCat = {name:'TV',source_date:'2026-12-09',retailers:[legacyRow]};
+    const legacyData = {checks:[{check_type:'retail',categories:[legacyCat]}]};
+    saved=[]; await review.load(date); review.decorate(legacyData,date);
+    const originalV1 = record(legacyRow);
+    saved=[originalV1]; await review.load(date);
+    legacyRow.status='VOLUME_LOW'; legacyRow.instance_deadline_passed=true;
+    legacyRow.volume_alerts[0].status='VOLUME_LOW'; legacyRow._reviewAutomatic=null;
+    review.decorate(legacyData,date);
+    assert(review.reviewed(legacyRow), 'unchanged v1 evidence remains confirmed after deadline');
+    assert.equal(JSON.stringify(legacyRow._reviewContext), JSON.stringify(originalV1.context), 'cancellation uses original v1 identity');
+    for (const [field, replacement] of [['main_count',249],['batch_id','changed'],['batch_count',2]]) {
+        const old=legacyRow[field]; legacyRow[field]=replacement; legacyRow._reviewAutomatic=null;
+        review.decorate(legacyData,date); assert(!review.reviewed(legacyRow), field+' must invalidate v1');
+        legacyRow[field]=old;
+    }
+    legacyRow.volume_alerts[0].baseline=301; legacyRow._reviewAutomatic=null;
+    review.decorate(legacyData,date); assert(!review.reviewed(legacyRow),'changed baseline must invalidate v1');
+    legacyRow.volume_alerts[0].baseline=300; legacyRow.volume_alerts[0].reason='changed threshold'; legacyRow._reviewAutomatic=null;
+    review.decorate(legacyData,date); assert(!review.reviewed(legacyRow),'changed reason must invalidate v1');
+    saved = []; await review.load(date);
+    const deadlineRow = {retailer:'Amazon', main_count:200, bsr_count:100, actual:200, batch_id:'a1',
+        instance_deadline_passed:true, status:'VOLUME_LOW', volume_alerts:[{metric:'main',status:'VOLUME_LOW',reason:'MAIN 부족'}]};
+    const deadlineData = {checks:[{check_type:'retail',status:'VOLUME_LOW',categories:[{name:'TV',source_date:date,retailers:[deadlineRow]}]}]};
+    review.decorate(deadlineData, date);
+    let target, expected;
+    sandbox.CollectionVolumeReview = {open:(t,e) => {target=t; expected=e;}};
+    review.open(deadlineRow._reviewTarget);
+    assert.equal(target.metric, 'main');
+    assert.deepEqual(Array.from(expected.counts).slice(0,3), [200,100,200]);
+    assert.equal(expected.batch_id, 'a1');
     console.log('Layer1 review scopes, tooltips, aggregates, cancellation and escaping passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -41,6 +41,25 @@
             && basis.some(a=>a[0]==='bsr' && a[1]===100 && a[3]==='fixed_100' && a[4]);
     }
 
+    function deadlineLegacyMatch(record, context) {
+        const old = record.context;
+        if (!record.active || record.history?.at(-1)?.action !== 'confirm' || old.version !== 1 || !context.batch_id
+            || !['date','source_date','country','product','slot','retailer','batch_id','counts']
+                .every(key => stable(old[key]) === stable(context[key]))) return false;
+        try {
+            const previousAlerts = JSON.parse(old.basis).alerts || [];
+            const currentAlerts = JSON.parse(context.basis).alerts || [];
+            const before = alertBasis(previousAlerts);
+            const current = alertBasis(currentAlerts);
+            const converted = before.map(item => item.map((value, i) => i === 5 && ['VOLUME_REVIEW','VOLUME_HIGH'].includes(value) ? 'VOLUME_LOW' : value));
+            const reasons = alerts => alerts.filter(a => ['main','bsr'].includes(a.metric))
+                .map(a => [a.metric,a.baseline,a.actual,a.rule,!!a.exact,a.reason || ''])
+                .sort((a,b) => stable(a).localeCompare(stable(b)));
+            return before.length > 0 && stable(converted) === stable(current)
+                && stable(reasons(previousAlerts)) === stable(reasons(currentAlerts));
+        } catch (_) { return false; }
+    }
+
     function attachMetricDecisions(row, context) {
         const candidates = records.filter(r=>['country','product','retailer','slot','source_date','batch_id'].every(k=>r.context[k]===context[k]));
         if (!candidates.some(r=>{
@@ -172,6 +191,11 @@
                         row._reviewContext = context;
                         row._normalReview = records.find(record => stable(record.context) === stable(context));
                         attachMetricDecisions(row, context);
+                        if (row.instance_deadline_passed === true && !row._normalReview && !row._metricDecisions) {
+                            row._normalReview = records.find(record => deadlineLegacyMatch(record, context));
+                            if (row._normalReview) row._reviewContext = row._normalReview.context;
+                        }
+                        if (typeof row.instance_deadline_passed === 'boolean' && !row._metricDecisions && !row._normalReview) row._metricDecisions = {};
                         row._reviewTarget = targets.push(row) - 1;
                     });
                     slot._reviewRows = rows;
@@ -271,7 +295,8 @@
         if (row._metricDecisions && window.CollectionVolumeReview) {
             const metrics=[...new Set((row.volume_alerts || []).map(a=>a.metric).filter(m=>['main','bsr'].includes(m)))];
             const launch = metric => CollectionVolumeReview.open({country:context.country,product:context.product,
-                retailer:context.retailer,slot:context.slot,source_date:context.source_date,metric});
+                retailer:context.retailer,slot:context.slot,source_date:context.source_date,metric},
+                {batch_id:context.batch_id, counts:context.counts});
             if (metrics.length===1) return launch(metrics[0]);
             const picker=document.createElement('dialog');
             picker.className='l1-review-dialog';
