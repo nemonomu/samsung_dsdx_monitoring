@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from collections import defaultdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -14,6 +15,8 @@ from threading import Lock
 
 HERE = Path(__file__).resolve().parent
 PORT = 18766
+VIEWER_PROFILE = 'dx-viewer-readonly'
+PRIVATE_SETTINGS = Path.home() / 'AppData' / 'Local' / 'DXInfra' / 'connection.json'
 login_lock = Lock()
 login_process = None
 os.environ['AWS_EC2_METADATA_DISABLED'] = 'true'
@@ -21,15 +24,56 @@ if (HERE / 'deps').is_dir():
     sys.path.insert(0, str(HERE / 'deps'))
 
 
-def status():
+def valid_connection_settings(settings):
+    if not isinstance(settings, dict):
+        return False
+    account = settings.get('account_id')
+    return isinstance(account, str) and re.fullmatch(r'[0-9]{12}', account) is not None
+
+
+def load_connection_settings():
+    try:
+        settings = json.loads(PRIVATE_SETTINGS.read_text(encoding='utf-8'))
+        return settings if valid_connection_settings(settings) else None
+    except (OSError, ValueError):
+        return None
+
+
+def save_connection_settings(settings):
+    if not valid_connection_settings(settings):
+        return {'ok': False, 'message': '계정 번호를 확인해 주세요.'}
+    # Store only the account number in this Windows user's local app-data folder.
+    # Never store passwords, access keys, or these values in the repository.
+    private = {'account_id': settings['account_id']}
+    temporary = None
+    try:
+        PRIVATE_SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=PRIVATE_SETTINGS.parent,
+                                         prefix='dx-connection-', suffix='.tmp', delete=False) as output:
+            temporary = Path(output.name)
+            json.dump(private, output)
+        os.replace(temporary, PRIVATE_SETTINGS)
+        return {'ok': True, 'message': '연결 설정을 이 PC에 저장했습니다. AWS 로그인을 눌러 주세요.'}
+    except OSError:
+        return {'ok': False, 'message': '이 PC에 연결 설정을 저장하지 못했습니다.'}
+    finally:
+        if temporary is not None:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+def status(*, single_read=False):
+    connection = load_connection_settings()
+    if connection is None:
+        return {'ok': False, 'code': 'CONNECTION_REQUIRED', 'message': '먼저 기존 서버가 있는 AWS 계정을 설정해 주세요.'}
+    account = connection['account_id']
+
     try:
         config = json.loads((HERE / 'config.json').read_text(encoding='utf-8'))
     except (OSError, ValueError):
-        return {'ok': False, 'code': 'SETUP_REQUIRED', 'message': '로컬 AWS 설정 파일을 읽을 수 없습니다.'}
-
-    account = str(config.get('expected_account_id', '')).strip()
-    if not re.fullmatch(r'\d{12}', account):
-        return {'ok': False, 'code': 'SETUP_REQUIRED', 'message': 'AWS 계정 번호가 설정되지 않았습니다. 로컬 설정을 먼저 확인해 주세요.'}
+        return {'ok': False, 'code': 'SETUP_REQUIRED', 'message': '서버 목록 설정 파일을 읽을 수 없습니다.'}
 
     grouped = defaultdict(list)
     for target in config.get('targets', []):
@@ -40,6 +84,11 @@ def status():
         grouped[region].append(name)
     if not grouped:
         return {'ok': False, 'code': 'SETUP_REQUIRED', 'message': '조회할 AWS 서버가 설정되지 않았습니다.'}
+    if single_read:
+        # One explicitly approved diagnostic targets only the known Spain region.
+        if 'eu-south-2' not in grouped:
+            return {'ok': False, 'code': 'DIAGNOSTIC_TARGET_MISSING', 'message': '한 번만 확인할 스페인 서버가 설정되지 않았습니다.'}
+        grouped = {'eu-south-2': grouped['eu-south-2']}
 
     try:
         import boto3
@@ -71,20 +120,30 @@ def status():
         core.set_config_variable('config_file', str(aws_home / 'config'))
         core.set_config_variable('credentials_file', str(aws_home / 'credentials'))
         # Use a dedicated profile; never switch this PC's default AWS profile.
-        session = boto3.Session(botocore_session=core, profile_name='dx-local-readonly')
+        session = boto3.Session(botocore_session=core, profile_name=VIEWER_PROFILE)
         if session.get_credentials() is None:
             return {'ok': False, 'code': 'LOGIN_REQUIRED', 'message': '이 PC에 AWS 로그인 정보가 없습니다.'}
-        options = Config(connect_timeout=4, read_timeout=8, retries={'max_attempts': 1})
-        actual_account = session.client('sts', region_name='us-east-1', config=options).get_caller_identity()['Account']
-        if actual_account != account:
-            return {'ok': False, 'code': 'ACCOUNT_MISMATCH', 'message': '로그인된 AWS 계정이 설정한 계정과 다릅니다.'}
+        retries = {'total_max_attempts': 1} if single_read else {'max_attempts': 1}
+        options = Config(connect_timeout=4, read_timeout=8, retries=retries)
+        sts = session.client('sts', region_name='us-east-1', config=options)
+        identity = sts.get_caller_identity()
+        if identity.get('Account') != account:
+            return {'ok': False, 'code': 'ACCOUNT_MISMATCH', 'message': '기존 DX 서버가 있는 AWS 계정으로 다시 로그인해 주세요.'}
+        # Do not expose identity details. EC2 calls below are read-only even
+        # when the user explicitly chooses an existing broader AWS login.
 
         results = {}
         for region, names in grouped.items():
             matches = {name: [] for name in names}
             client = session.client('ec2', region_name=region, config=options)
-            paginator = client.get_paginator('describe_instances')
-            for page in paginator.paginate(Filters=[{'Name': 'tag:Name', 'Values': names}]):
+            filters = [{'Name': 'tag:Name', 'Values': names}]
+            if single_read:
+                pages = [client.describe_instances(Filters=filters, MaxResults=1000)]
+            else:
+                pages = client.get_paginator('describe_instances').paginate(Filters=filters)
+            incomplete = False
+            for page in pages:
+                incomplete = bool(page.get('NextToken')) if single_read else False
                 for reservation in page.get('Reservations', []):
                     for instance in reservation.get('Instances', []):
                         name = next((tag.get('Value') for tag in instance.get('Tags', [])
@@ -93,9 +152,10 @@ def status():
                             matches[name].append(instance.get('State', {}).get('Name', 'unknown'))
             for name, states in matches.items():
                 # Never choose arbitrarily if multiple EC2 instances share a name.
-                results[name] = {'state': states[0] if len(states) == 1 else
-                                 ('not_found' if not states else 'ambiguous'), 'region': region}
-        return {'ok': True, 'servers': results}
+                results[name] = {'state': ('not_checked' if incomplete and len(states) < 2 else
+                                           states[0] if len(states) == 1 else
+                                           'not_found' if not states else 'ambiguous'), 'region': region}
+        return {'ok': True, 'servers': results, 'complete': not incomplete}
     except LoginInsufficientPermissions:
         return {'ok': False, 'code': 'LOGIN_PERMISSION', 'message': 'AWS 로그인에 필요한 권한이 없습니다. 읽기 전용 로그인 권한을 확인해 주세요.'}
     except MissingDependencyException:
@@ -120,18 +180,42 @@ def status():
 
 
 class Handler(BaseHTTPRequestHandler):
+    def send_json(self, result):
+        content = json.dumps(result, ensure_ascii=False).encode('utf-8')
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(content)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.end_headers()
+        self.wfile.write(content)
+
     def do_POST(self):
         global login_process
-        # Only the local page can initiate the official interactive login.
+        # Only the local page can save settings or initiate interactive login.
         origin = self.headers.get('Origin')
         fetch_site = self.headers.get('Sec-Fetch-Site')
         host = self.headers.get('Host')
-        if (self.path != '/api/login' or host not in (f'127.0.0.1:{PORT}', f'localhost:{PORT}') or
-                (origin and origin != f'http://{host}') or
+        if (self.path not in ('/api/login', '/api/connection-settings') or
+                host not in (f'127.0.0.1:{PORT}', f'localhost:{PORT}') or
+                origin != f'http://{host}' or
                 (fetch_site and fetch_site not in ('same-origin', 'none')) or
-                not self.headers.get('Content-Type', '').startswith('application/json')):
+                self.headers.get('Content-Type', '').split(';', 1)[0].strip().lower() != 'application/json'):
             self.send_error(403)
             return
+
+        if self.path == '/api/connection-settings':
+            try:
+                length = int(self.headers.get('Content-Length', '0'))
+                if not 0 < length <= 4096:
+                    raise ValueError
+                settings = json.loads(self.rfile.read(length).decode('utf-8'))
+            except (ValueError, UnicodeError):
+                self.send_json({'ok': False, 'message': '연결 설정을 확인해 주세요.'})
+                return
+            self.send_json(save_connection_settings(settings))
+            return
+
         cli = Path.home() / 'AppData' / 'Local' / 'Programs' / 'Amazon' / 'AWSCLIV2' / 'aws.exe'
         if not cli.is_file():
             result = {'ok': False, 'message': '이 PC에서 AWS CLI를 찾을 수 없습니다.'}
@@ -155,19 +239,13 @@ class Handler(BaseHTTPRequestHandler):
             except OSError as error:
                 code = getattr(error, 'winerror', None) or error.errno
                 result = {'ok': False, 'message': 'AWS 로그인 프로그램을 열지 못했습니다. 실행 오류 코드: ' + str(code or '확인 불가')}
-        content = json.dumps(result, ensure_ascii=False).encode('utf-8')
-        self.send_response(200)
-        self.send_header('Content-Type', 'application/json; charset=utf-8')
-        self.send_header('Content-Length', str(len(content)))
-        self.send_header('Cache-Control', 'no-store')
-        self.end_headers()
-        self.wfile.write(content)
+        self.send_json(result)
 
     def do_GET(self):
         if self.headers.get('Host') not in (f'127.0.0.1:{PORT}', f'localhost:{PORT}'):
             self.send_error(403)
             return
-        if self.path in ('/api/status', '/api/login-progress') and self.headers.get('Sec-Fetch-Site', 'same-origin') not in ('same-origin', 'none'):
+        if self.path in ('/api/status', '/api/login-progress', '/api/connection-settings') and self.headers.get('Sec-Fetch-Site', 'same-origin') not in ('same-origin', 'none'):
             self.send_error(403)
             return
         if self.path == '/' or self.path.startswith('/?'):
@@ -181,6 +259,9 @@ class Handler(BaseHTTPRequestHandler):
                 result = None if login_process is None else login_process.poll()
             progress = 'not_started' if login_process is None else 'waiting' if result is None else 'complete' if result == 0 else 'failed'
             content = json.dumps({'progress': progress}).encode('utf-8')
+            content_type = 'application/json; charset=utf-8'
+        elif self.path == '/api/connection-settings':
+            content = json.dumps({'configured': load_connection_settings() is not None}).encode('utf-8')
             content_type = 'application/json; charset=utf-8'
         else:
             self.send_error(404)

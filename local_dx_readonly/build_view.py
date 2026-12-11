@@ -38,6 +38,7 @@ replace_once('</style>', '''
 .status-button:disabled{opacity:.6;cursor:default}
 .hero{background:linear-gradient(112deg,#19335a 0%,#1b5260 100%)}
 .login-button{border:0;background:#137b73;color:#fff;padding:9px 15px;border-radius:7px;cursor:pointer;font-weight:700}
+.connection-settings-button{border:0;background:transparent;color:#41647b;padding:9px 12px;cursor:pointer;font-weight:600}
 .schedule-button{border:0;background:#edf5fb;color:#285c7c;padding:5px 10px;border-radius:6px;cursor:pointer;margin-left:8px;font-size:12px;font-weight:600}
 .auto-label{display:flex;align-items:center;gap:5px;font-size:12px;color:#53667a;margin-right:8px}
 .schedule-dialog{width:min(440px,calc(100vw - 36px));border:0;border-radius:14px;padding:24px;box-shadow:0 20px 60px #0f172a40}
@@ -62,7 +63,7 @@ html, count = re.subn(r'<div class="notice">.*?</div><div class="box">',
 if count != 1:
     raise RuntimeError('안내 영역을 찾을 수 없습니다.')
 replace_once('<div class="legend"><span class="badge running">● 실행 중</span> 표시 예시</div>',
-             '<div class="legend"><button class="login-button" id="aws-login" type="button">AWS 로그인</button></div>')
+             '<div class="legend"><button class="connection-settings-button" id="connection-settings" type="button">연결 설정</button><button class="login-button" id="aws-login" type="button">AWS 로그인</button></div>')
 replace_once('<td><span class="badge">확인 전</span></td><td>\'+btn',
              '<td>\'+statusBadge(x)+\'</td><td>\'+btn')
 html, count = re.subn(r"btn=x\.cloud===.*?;return '<tr>",
@@ -102,10 +103,22 @@ replace_once('</dialog><script>', '''</dialog>
   <p id="schedule-error" class="schedule-error" role="alert"></p>
   <div class="schedule-actions"><button class="secondary" id="schedule-reset" type="button">원래대로</button><button class="secondary" id="schedule-cancel" type="button">취소</button><button class="primary" type="submit">저장</button></div>
  </form>
+</dialog>
+<dialog id="connection-dialog" class="schedule-dialog" aria-labelledby="connection-title">
+ <h3 id="connection-title">AWS 조회 연결 설정</h3>
+ <p>DX 서버가 있는 AWS 계정 번호를 입력해 주세요.</p>
+ <p class="schedule-warning">계정 번호는 이 PC에 저장됩니다. 아이디와 비밀번호는 AWS 공식 로그인 창에 직접 입력해 주세요.</p>
+ <form id="connection-form" autocomplete="off">
+  <label>AWS 계정 번호<input id="aws-account" type="password" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" autocomplete="off" spellcheck="false" required></label>
+  <p>이 화면은 서버 상태만 조회합니다.</p>
+  <p id="connection-error" class="schedule-error" role="alert"></p>
+  <div class="schedule-actions"><button class="secondary" id="connection-cancel" type="button">취소</button><button class="primary" id="connection-save" type="submit">저장</button></div>
+ </form>
 </dialog><script>''')
 
 frontend = '''
 let realStates = {};
+let loginAfterSettings = false;
 const scheduleStorageKey = 'dx-local-schedule-v1';
 let schedules = {};
 let editedRow = null;
@@ -148,11 +161,24 @@ function drawPreservingOpen() {
   draw();
   document.querySelectorAll('details.retailer').forEach(item => {item.open = opened.includes(item.dataset.key);});
 }
+function clearConnectedStatus() {
+  realStates = {};
+  ['summary-total','summary-running','summary-stopped'].forEach(id => { $(id).textContent='—'; });
+  $('summary-scope').textContent='연결된 DX 서버 기준';
+  drawPreservingOpen();
+}
+function openConnectionSettings(startLogin) {
+  loginAfterSettings = startLogin;
+  $('connection-form').reset();
+  $('connection-error').textContent='';
+  $('connection-save').textContent=startLogin ? '저장하고 로그인' : '저장';
+  $('connection-dialog').showModal();
+}
 async function showConnectedStatus() {
   try {
     const response=await fetch('/api/status',{cache:'no-store'});
     const data=await response.json();
-    if(!data.ok){ $('connection-message').textContent=data.message; return data; }
+    if(!data.ok){ clearConnectedStatus(); $('connection-message').textContent=data.message; return data; }
     realStates=data.servers;
     const values=Object.values(realStates);
     const matched=values.filter(item=>['running','stopped','pending','stopping'].includes(item.state));
@@ -160,11 +186,10 @@ async function showConnectedStatus() {
     $('summary-running').textContent=String(matched.filter(item=>item.state==='running').length);
     $('summary-stopped').textContent=String(matched.filter(item=>item.state==='stopped').length);
     $('summary-scope').textContent='등록 대상 '+values.length+'대 중 확인';
-    $('connection-label').textContent='연결됨';
     $('connection-message').textContent='AWS 로그인 후 등록된 DX 서버의 상태를 확인했습니다. 등록되지 않은 서버는 집계되지 않습니다.';
     drawPreservingOpen();
     return data;
-  } catch(error) { $('connection-message').textContent='AWS에 연결된 서버 상태를 가져오지 못했습니다.'; return {ok:false,code:'READ_FAILED'}; }
+  } catch(error) { clearConnectedStatus(); $('connection-message').textContent='AWS에 연결된 서버 상태를 가져오지 못했습니다.'; return {ok:false,code:'READ_FAILED'}; }
 }
 async function waitForLogin() {
   for(let i=0;i<180;i++){
@@ -183,14 +208,18 @@ async function openAwsLogin() {
   const button = $('aws-login');
   button.disabled = true;
   try {
+    const configResponse = await fetch('/api/connection-settings',{cache:'no-store'});
+    if(!configResponse.ok) throw new Error('local settings unavailable');
+    const settings = await configResponse.json();
+    if(!settings.configured){ openConnectionSettings(true); return; }
     $('connection-message').textContent = '기존 AWS 로그인 세션을 확인하고 있습니다.';
     const existing = await showConnectedStatus();
-    if(existing.ok || existing.code !== 'LOGIN_REQUIRED') return;
+    if(existing.ok || !['LOGIN_REQUIRED','ACCOUNT_MISMATCH'].includes(existing.code)) return;
     const response = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
     if(!response.ok){ $('connection-message').textContent='AWS 로그인 요청이 차단됐습니다. 로컬 화면을 다시 열어 주세요. (오류 '+response.status+')'; return; }
     const data = await response.json();
     $('connection-message').textContent = data.message;
-    if(data.ok) waitForLogin();
+    if(data.ok) await waitForLogin();
   } catch (error) { $('connection-message').textContent = '이 PC의 로컬 프로그램에 연결하지 못했습니다. 화면을 다시 열어 주세요.'; }
   finally { button.disabled = false; }
 }
@@ -202,6 +231,29 @@ replace_once("$('close').onclick=()=>$('dialog').close();", 'const allCountries 
 replace_once("$('close').onclick=()=>$('dialog').close();draw();",
              """$('close').onclick=()=>$('dialog').close();
 $('aws-login').onclick=openAwsLogin;
+$('connection-settings').onclick=()=>openConnectionSettings(false);
+$('connection-cancel').onclick=()=>{ $('connection-form').reset(); $('connection-dialog').close(); };
+$('connection-dialog').addEventListener('close',()=>$('connection-form').reset());
+$('connection-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=$('connection-save');
+  button.disabled=true;
+  $('connection-error').textContent='';
+  try {
+    const response=await fetch('/api/connection-settings',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({account_id:$('aws-account').value.trim()})});
+    if(!response.ok) throw new Error('local settings unavailable');
+    const data=await response.json();
+    if(!data.ok){ $('connection-error').textContent=data.message; return; }
+    const shouldLogin=loginAfterSettings;
+    $('connection-form').reset();
+    $('connection-dialog').close();
+    clearConnectedStatus();
+    $('connection-message').textContent=data.message;
+    if(shouldLogin) await openAwsLogin();
+  } catch(error){ $('connection-error').textContent='로컬 프로그램에 연결하지 못했습니다. 로컬 화면을 다시 열어 주세요.'; }
+  finally { button.disabled=false; }
+});
 $('list').addEventListener('click', event => { const button=event.target.closest('button[data-edit-index]'); if(button) { const row=rows[Number(button.dataset.editIndex)]; if(row && row.cloud==='AWS' && row.server) openSchedule(row); } });
 $('schedule-cancel').onclick=()=>$('schedule-dialog').close();
 $('schedule-reset').onclick=()=>{ if(!editedRow)return; delete schedules[scheduleKey(editedRow)]; if(saveSchedules()){$('schedule-dialog').close();drawPreservingOpen();} };

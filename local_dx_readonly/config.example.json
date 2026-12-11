@@ -1,5 +1,4 @@
 {
-  "expected_account_id": "",
   "targets": [
     {"name": "dx_seib_mmkt_tv,ref", "region": "eu-south-2"},
     {"name": "seib_ldy,dryer (Carrefour)", "region": "eu-south-2"},
