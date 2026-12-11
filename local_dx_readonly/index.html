@@ -1,0 +1,1379 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DX 인프라 · 리테일러별 서버 시안</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f8fafc;color:#1e293b;font:14px/1.6 'Segoe UI','Malgun Gothic',sans-serif}header{height:64px;background:#fff;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;padding:0 24px}.brand{font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px}.logo{display:grid;place-items:center;width:36px;height:36px;background:linear-gradient(135deg,#1a365d,#0d9488);color:white;border-radius:8px}.nav{display:flex;gap:25px;align-items:center;color:#64748b;font-size:13px}.active{background:#1a365d;color:#fff;border-radius:6px;padding:8px 14px}.layout{display:flex;min-height:calc(100vh - 64px)}aside{width:218px;background:#fff;border-right:1px solid #e2e8f0;padding:22px 12px;flex-shrink:0}aside h3{font-size:13px;margin:0 12px 18px}.side{display:block;width:100%;border:0;background:transparent;text-align:left;padding:10px 13px;border-radius:7px;color:#64748b;cursor:pointer}.side.on{background:#eaf1f8;color:#1a365d;font-weight:700}.side-label{font-size:11px;color:#94a3b8;margin:24px 14px 7px}main{padding:24px 28px;max-width:1600px;min-width:0;flex:1}.hero{background:#1a365d;color:#fff;border-radius:12px;padding:25px 30px;display:flex;align-items:center;gap:20px}.icon{width:58px;height:58px;border-radius:14px;background:#ffffff2a;display:grid;place-items:center;font-size:24px}.hero h1{font-size:23px;margin:0}.hero p{font-size:13px;opacity:.86;margin:4px 0 0}.mock{margin-left:auto;background:#ffffff25;padding:6px 10px;border-radius:6px;font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}.stat{padding:17px 20px;background:#fff;border:1px solid #e2e8f0;border-radius:12px}.stat small{font-size:12px;color:#64748b}.stat strong{font-size:25px;display:block}.stat p{font-size:11px;color:#94a3b8;margin:0}.notice{font-size:12px;color:#526378;background:#eef3f8;border-radius:8px;padding:12px 15px;margin-bottom:20px}.box{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden}.heading{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid #e2e8f0}.heading h2{font-size:15px;margin:0}.heading small{color:#94a3b8}.filters{display:flex;gap:10px;flex-wrap:wrap;padding:16px 20px}.filters input,.filters select{border:1px solid #dbe4ed;border-radius:6px;color:#475569;background:#fff;padding:9px 11px;font:inherit;font-size:12px}.filters input{min-width:210px;flex:1}.region{background:#f1f5f9;padding:10px 20px;font-weight:700;border-top:1px solid #e2e8f0}.region small{font-weight:400;color:#94a3b8}.retailer{border-top:1px solid #edf1f5}.retailer summary{list-style:none;cursor:pointer;display:flex;align-items:center;padding:15px 20px;gap:12px}.retailer summary::-webkit-details-marker{display:none}.arrow{color:#94a3b8;font-size:12px}.retailer[open] .arrow{transform:rotate(90deg)}.retailer-name{font-weight:700;min-width:130px}.meta{font-size:12px;color:#94a3b8;flex:1}.products{padding:2px 20px 18px 42px;overflow:auto}table{width:100%;border-collapse:collapse;min-width:700px}th{font-size:11px;color:#94a3b8;background:#f8fafc;text-align:left;padding:10px 12px}td{font-size:12px;padding:11px 12px;border-bottom:1px solid #edf1f5;vertical-align:middle}.product{font-weight:700;color:#334155}.sub{display:block;color:#94a3b8;font-size:11px}.badge{font-size:11px;border-radius:20px;padding:4px 8px;white-space:nowrap;background:#f1f5f9;color:#64748b}.running{background:#dcfce7;color:#15803d}.gcp{background:#eff6ff;color:#1d4ed8}.warn{color:#a16207;background:#fef3c7}.btn{border:0;border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit;font-size:11px;font-weight:600}.start{background:#dcfce7;color:#15803d}.connect{background:#eef5ff;color:#1d4e78;margin-left:4px}.btn:disabled{opacity:.4;cursor:not-allowed}.foot{font-size:12px;color:#64748b;line-height:1.8;margin:15px 4px}.legend{display:flex;gap:10px;align-items:center;font-size:11px;color:#94a3b8}.empty{text-align:center;padding:40px;color:#94a3b8}dialog{border:0;border-radius:12px;padding:24px;max-width:460px;width:90%;box-shadow:0 25px 80px #0f172a55;color:#1e293b}dialog::backdrop{background:#18283e80}dialog h3{margin:0 0 10px}dialog p{font-size:13px;line-height:1.7;color:#64748b}.close{background:#1a365d;color:#fff;float:right;padding:9px 16px}@media(max-width:900px){aside,.nav{display:none}.stats{grid-template-columns:1fr 1fr}main{padding:16px}.retailer-name{min-width:80px}.meta{font-size:11px}.products{padding-left:20px}}@media(max-width:500px){.stats{grid-template-columns:1fr}.hero{padding:18px}.hero h1{font-size:18px}.mock{display:none}}
+
+.readonly-notice{background:#edf6ff;border:1px solid #cce1f6;color:#194c79;padding:14px 16px;border-radius:9px;margin-bottom:18px}
+.status-button{border:0;background:#2563eb;color:#fff;padding:8px 14px;border-radius:7px;cursor:pointer;font-weight:600}
+.status-button:disabled{opacity:.6;cursor:default}
+.hero{background:linear-gradient(112deg,#19335a 0%,#1b5260 100%)}
+.login-button{border:0;background:#137b73;color:#fff;padding:9px 15px;border-radius:7px;cursor:pointer;font-weight:700}
+.schedule-button{border:0;background:#edf5fb;color:#285c7c;padding:5px 10px;border-radius:6px;cursor:pointer;margin-left:8px;font-size:12px;font-weight:600}
+.auto-label{display:flex;align-items:center;gap:5px;font-size:12px;color:#53667a;margin-right:8px}
+.schedule-dialog{width:min(440px,calc(100vw - 36px));border:0;border-radius:14px;padding:24px;box-shadow:0 20px 60px #0f172a40}
+.schedule-dialog::backdrop{background:#0f172a66}
+.schedule-dialog h3{margin:0 0 8px;color:#17395a;font-size:19px}
+.schedule-dialog p{color:#52677e;font-size:13px;margin:8px 0 16px}
+.schedule-dialog label{display:block;color:#405872;font-size:13px;font-weight:600;margin-top:12px}
+.schedule-dialog input,.schedule-dialog select{display:block;width:100%;padding:9px;margin-top:5px;border:1px solid #cbd5e1;border-radius:7px;font:inherit}
+.schedule-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.schedule-actions button{border:0;border-radius:7px;padding:9px 14px;cursor:pointer;font-weight:600}
+.schedule-actions .primary{background:#137b73;color:white}.schedule-actions .secondary{background:#eef3f8;color:#31526d}
+.schedule-warning{border-radius:8px;background:#eff8f7;padding:10px 12px}
+.schedule-error{color:#b42318!important;margin:8px 0 0!important;min-height:18px}
+.readonly-state{display:inline-block;border-radius:999px;padding:3px 9px;background:#edf2f7;color:#53667a;font-size:12px;font-weight:600}
+.readonly-state.running{background:#dcfce7;color:#16803d}.readonly-state.stopped{background:#fee2e2;color:#b42318}
+.stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:1100px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.edit-view[hidden],#monitor-view[hidden]{display:none}.edit-heading{display:flex;justify-content:space-between;align-items:center;margin:0 0 16px}.edit-heading h2{margin:0;color:#17395a}.edit-heading p,.edit-card p{margin:4px 0 14px;color:#687d91;font-size:13px}.edit-alert{background:#edf8f6;color:#17665e;border:1px solid #bce1da;padding:13px 15px;border-radius:9px;margin-bottom:14px}.edit-card{background:#fff;border:1px solid #e1e8f0;border-radius:10px;padding:20px;margin-bottom:14px}.edit-card h3{margin:0 0 10px;color:#183d57}.edit-card small{display:block;margin-top:10px;color:#738599}.edit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:end}.edit-grid label,.edit-inline label{display:block;font-size:12px;font-weight:600;color:#405a72}.edit-grid input,.edit-grid select,.edit-inline input{display:block;width:100%;margin-top:5px;padding:9px;border:1px solid #d4dee8;border-radius:6px;background:#fff;font:inherit}.edit-inline{display:flex;align-items:end;gap:10px}.edit-inline label{flex:1}.edit-primary,.edit-neutral{border:0;border-radius:6px;padding:10px 14px;cursor:pointer;font-weight:600}.edit-primary{background:#167d73;color:white}.edit-neutral{background:#edf3f7;color:#31556c}.edit-actions{display:flex;gap:6px}.edit-message{color:#17786c!important}.edit-table{width:100%;border-collapse:collapse;font-size:12px}.edit-table td,.edit-table th{text-align:left;border-bottom:1px solid #e8eef4;padding:9px}.edit-table th{color:#718399;background:#f6f9fb}.edit-row-btn{border:0;background:#edf4f8;color:#315b75;padding:6px 9px;border-radius:5px;cursor:pointer;margin-right:4px}.edit-row-btn.remove{color:#aa3939;background:#fff0f0}.edit-side-label{padding:10px 14px 2px;color:#93a6b8;font-size:11px;font-weight:600}.edit-side{width:100%;border:0;text-align:left;background:#edf5f6;color:#196b65;border-radius:7px;padding:10px 14px;cursor:pointer;font-weight:700;margin:6px 0}.edit-side.on{background:#d4eeea}.legend .login-button{background:#147c72}.stat strong.stat-running{color:#16803d}.stat strong.stat-stopped{color:#b42318}
+</style></head><body><header><div class="brand"><span class="logo">◇</span>Trusted Data</div><div class="nav"><span>DX 대시보드</span><span class="active">인프라</span><span>Layer 1</span><span>Layer 2</span><span>Layer 3</span><span>Layer 4</span><span>데이터 관리</span><span>Document</span></div><span style="font-size:12px;color:#94a3b8">내 PC 전용</span></header><div class="layout"><aside><h3>인프라 모니터링</h3><button class="side on" data-area="전체">▤　리테일러별 서버</button><div class="side-label">지역별 보기</div><button class="side" data-area="SEA">🇺🇸　SEA · 미국</button><button class="side" data-area="SEDA">🇧🇷　SEDA · 브라질</button><button class="side" data-area="SIEL">🇮🇳　SIEL · 인도</button><button class="side" data-area="SEG">🇩🇪　SEG · 독일</button><button class="side" data-area="SEM">🇲🇽　SEM · 멕시코</button><button class="side" data-area="TSE">🇹🇭　TSE · 태국</button><button class="side" data-area="SEIB">🇪🇸　SEIB · 스페인</button><button class="side" data-area="SEUK">🇬🇧　SEUK · 영국</button></aside><main><div class="hero"><div class="icon">▤</div><div><h1>인프라 모니터링</h1><p>리테일러별 서버와 제품군, 시작·중지 시간을 확인합니다</p></div><span class="mock">내 PC 전용</span></div><div id="monitor-view"><div class="stats">
+    <div class="stat"><small>AWS 전체 서버</small><strong id="summary-total">—</strong><p id="summary-scope">연결된 DX 서버 기준</p></div>
+    <div class="stat"><small>AWS 실행 중</small><strong id="summary-running" class="stat-running">—</strong><p>로그인 후 확인</p></div>
+    <div class="stat"><small>AWS 중지됨</small><strong id="summary-stopped" class="stat-stopped">—</strong><p>로그인 후 확인</p></div>
+    <div class="stat"><small>GCP 실행 중</small><strong class="stat-running">—</strong><p>아직 연결하지 않음</p></div>
+    <div class="stat"><small>GCP 중지됨</small><strong class="stat-stopped">—</strong><p>아직 연결하지 않음</p></div>
+    </div><div class="readonly-notice" id="connection-message" role="status">AWS 로그인은 공식 로그인 창에서 직접 진행합니다. 시간 편집은 이 PC에만 저장됩니다.</div><div class="box"><div class="heading"><h2>리테일러별 서버</h2><div class="legend"><button class="login-button" id="aws-login" type="button">AWS 로그인</button></div></div><div class="filters"><input id="search" placeholder="리테일러 또는 서버 이름 검색" aria-label="리테일러 검색"><select id="product" aria-label="제품군"><option value="">전체 제품군</option><option value="TV">TV</option><option value="REF">REF · 냉장고</option><option value="LDY">LDY · 세탁기</option><option value="DRYER">DRYER · 건조기</option></select></div><div id="list"></div></div><p class="foot">• 이 화면과 수정한 시간은 현재 PC의 이 브라우저에만 저장됩니다.<br>• 시간 편집은 실제 AWS EventBridge 일정을 변경하지 않습니다.<br>• 실제 AWS 서버의 시작·중지 및 접속 기능은 연결되어 있지 않습니다.</p></div><section id="edit-view" class="edit-view" hidden>
+  <div class="edit-heading"><div><h2>편집 모드</h2><p>변경 내용은 이 PC의 브라우저에만 저장됩니다.</p></div><button type="button" id="back-monitor" class="edit-neutral">모니터링으로 돌아가기</button></div>
+  <div class="edit-alert">이곳에서 이름이나 시간을 바꿔도 실제 AWS 서버와 EventBridge 일정은 변경되지 않습니다.</div>
+  <section class="edit-card"><h3>화면 이름</h3><form id="title-form" class="edit-inline"><label>모니터링 화면 이름<input id="title-input" maxlength="60" required></label><button class="edit-primary" type="submit">이름 저장</button></form></section>
+  <section class="edit-card"><h3>대륙 · 국가 관리</h3><p>기존 국가를 선택해 수정하거나 새 국가를 추가하세요.</p><form id="geo-form" class="edit-grid"><label>편집할 국가<select id="geo-select"></select></label><label>대륙<select id="geo-continent"><option>북미</option><option>남미</option><option>유럽</option><option>아시아</option><option>오세아니아</option><option>아프리카</option><option>기타</option></select></label><label>국가 선택<select id="geo-country-select" required></select></label><label>국가 이름<input id="geo-country" maxlength="60" required placeholder="예: 브라질"></label><label>국가 코드<input id="geo-country-code" maxlength="2" pattern="[A-Za-z]{2}" required readonly placeholder="BR"></label><label>지역 코드<input id="geo-code" maxlength="16" pattern="[A-Za-z0-9_-]+" required placeholder="예: SEDA"></label><div class="edit-actions"><button id="geo-save" type="submit" class="edit-primary">국가 추가</button><button id="geo-delete" type="button" class="edit-neutral">국가 삭제</button></div></form><small>국가 코드는 BR처럼 두 글자이며 지역 코드와 별도입니다. 삭제는 이 화면에만 반영됩니다.</small></section>
+  <section class="edit-card"><h3>리테일러 관리</h3><form id="retailer-rename-form" class="edit-grid"><label>국가<select id="rename-region"></select></label><label>리테일러<select id="rename-current"></select></label><label>리테일러 이름<input id="rename-value" maxlength="60" placeholder="추가하거나 변경할 이름"></label><div class="edit-actions"><button id="retailer-add" type="button" class="edit-primary">추가</button><button type="submit" class="edit-neutral">이름 변경</button><button id="retailer-delete" type="button" class="edit-neutral">삭제</button></div></form><small>삭제해도 이 PC 화면의 표시만 바뀌며 실제 AWS와 GCP에는 반영되지 않습니다.</small></section>
+  <section class="edit-card"><h3>제품 · 서버 · 시간 관리</h3><p>리테일러별 제품과 서버를 추가하거나 아래 목록에서 수정·삭제하세요.</p><form id="record-form" class="edit-grid"><label>국가<select id="record-region"></select></label><label>리테일러<input id="record-retailer" maxlength="60" required placeholder="예: Amazon"></label><label>제품군<select id="record-product"><option>TV</option><option>REF</option><option>LDY</option><option>DRYER</option></select></label><label>서버 종류<select id="record-cloud"><option>AWS</option><option>GCP</option></select></label><label>서버 이름<input id="record-server" maxlength="120" placeholder="미확인 시 비워두기"></label><label>시작 시간<input id="record-start" type="time"></label><label>중지 시간<input id="record-stop" type="time"></label><div class="edit-actions"><button id="record-save" class="edit-primary" type="submit">서버 항목 추가</button><button class="edit-neutral" id="record-cancel" type="button">새 항목</button></div></form><small>같은 서버를 함께 사용하는 항목은 표시 시간이 함께 바뀝니다. GCP는 화면 편집만 가능하며 연결되지 않습니다.</small><p id="editor-message" role="status" class="edit-message"></p><div id="editor-records"></div></section>
+</section>
+</main></div><dialog id="dialog"><h3>서버 제어 예시</h3><p id="msg"></p><p>실제 AWS 연결 전의 내 PC 전용입니다. 버튼을 눌러도 서버에는 요청이 전송되지 않습니다.</p><button class="btn close" id="close">확인</button></dialog>
+<dialog id="schedule-dialog" class="schedule-dialog" aria-labelledby="schedule-title">
+ <h3 id="schedule-title">시작·중지 시간 편집</h3>
+ <p id="schedule-target"></p>
+ <p class="schedule-warning">내 PC 화면에만 저장됩니다. AWS EventBridge의 실제 일정은 변경되지 않습니다.</p>
+ <form id="schedule-form">
+  <label>시작 시간<input id="schedule-start" type="time" required></label>
+  <label>중지 시간<input id="schedule-stop" type="time" required></label>
+  <label>시간 기준 (선택)<select id="schedule-zone"><option value="">선택 안 함</option><option value="Asia/Seoul">한국 시간 (KST)</option><option value="UTC">UTC</option><option value="local">서버 현지 시간</option></select></label>
+  <p id="schedule-error" class="schedule-error" role="alert"></p>
+  <div class="schedule-actions"><button class="secondary" id="schedule-reset" type="button">원래대로</button><button class="secondary" id="schedule-cancel" type="button">취소</button><button class="primary" type="submit">저장</button></div>
+ </form>
+</dialog><script>
+// name, region, retailer, product, cloud, server, schedule, shared, source
+const rows=[];function add(region,retailer,products,cloud,server,time,shared){for(const product of products.split(','))rows.push({region,retailer,product,cloud,server,time,shared})}
+add('SEA','Amazon','TV','AWS','SEA_AMZN_TV','05:50 ~ 10:00','');add('SEA','Bestbuy','TV,REF,LDY','AWS','sea_bby_lowes','13:55 ~ 17:30','Bestbuy · Lowes');add('SEA','Bestbuy','DRYER','AWS','sea_bby_lowes','13:55 ~ 17:30','Bestbuy · Lowes');add('SEA','Lowes','REF,LDY','AWS','sea_bby_lowes','13:55 ~ 17:30','Bestbuy · Lowes');add('SEA','Lowes','DRYER','AWS','sea_bby_lowes','13:55 ~ 17:30','Bestbuy · Lowes');add('SEA','Walmart','TV','AWS','dx_sea_wmart_tv','13:55 ~ 17:45','');add('SEA','Costco','TV,REF,LDY,DRYER','AWS','dx_sea_homedepot, costco','12:55 ~ 17:00','HomeDepot · Costco');add('SEA','HomeDepot','REF,LDY,DRYER','AWS','dx_sea_homedepot, costco','12:55 ~ 17:00','HomeDepot · Costco');
+add('SEDA','Magalu','TV,REF,LDY','GCP','dx-seda-magalu-v2','','기존 Magalu 서버와 제품별 연결 확인 필요');add('SEDA','Casas Bahia','TV,REF,LDY','GCP','dx-seda-casas-bahia-cj','','제품별 서버 연결 확인 필요');
+add('SIEL','Amazon','TV','AWS','DX_SIEL_AMZN_TV','05:25 ~ 08:30','');add('SIEL','Amazon','REF','AWS','DX_SIEL_AMZN_REF','05:25 ~ 08:30','');add('SIEL','Amazon','LDY','AWS','DX_SIEL_AMZN_LDY','05:25 ~ 08:30','');add('SIEL','Flipkart','TV','GCP','dx-siel-fpkt-tv','','TV · REF · LDY 공용');add('SIEL','Flipkart','REF,LDY','GCP','dx-siel-fpkt-tv','','TV · REF · LDY 공용');add('SIEL','Jiomart','TV,REF,LDY','AWS','dx_siel_amzn_JIOMART','08:50 ~ 15:30','');
+add('SEG','Amazon','TV','AWS','DX_SEG_AMZN_TV_REF','07:55 ~ 13:00','Amazon TV / REF');add('SEG','Amazon','REF','AWS','DX_SEG_AMZN_TV_REF','07:55 ~ 13:00','Amazon TV / REF');add('SEG','OTTO','TV,REF,LDY,DRYER','AWS','DX_SEG_OTTO_MMKT','06:55 ~ 12:00','OTTO · MediaMarkt');add('SEG','MediaMarkt','TV,REF,LDY,DRYER','AWS','DX_SEG_OTTO_MMKT','06:55 ~ 12:00','OTTO · MediaMarkt');add('SEG','Expert','TV,REF,LDY,DRYER','AWS','DX_SEG_EXPERT','06:55 ~ 12:00','');
+add('SEM','Liverpool','TV,REF,LDY,DRYER','AWS','dx_sem_Liverpool','08:50 ~ 15:30','Liverpool · HomeDepot');add('SEM','HomeDepot','REF,LDY,DRYER','AWS','dx_sem_Liverpool','08:50 ~ 15:30','Liverpool · HomeDepot');add('SEM','Walmart','TV','AWS','dx_sem_Coppel','08:50 ~ 15:30',"Coppel · Sam’s Club · Walmart");add('SEM',"Sam’s Club",'TV','AWS','dx_sem_Coppel','08:50 ~ 15:30',"Coppel · Sam’s Club · Walmart");add('SEM','Coppel','REF,LDY,DRYER','AWS','dx_sem_Coppel','08:50 ~ 15:30',"Coppel · Sam’s Club · Walmart");
+add('TSE','Homepro','TV,REF,LDY','AWS','TSE_HOMEPRO','08:50 ~ 11:30','');
+add('SEIB','MediaMarkt','TV,REF','AWS','dx_seib_mmkt_tv,ref','00:50 ~ 06:00','TV · REF · LDY · DRYER 공용');add('SEIB','MediaMarkt','LDY,DRYER','AWS','dx_seib_mmkt_tv,ref','00:50 ~ 06:00','TV · REF · LDY · DRYER 공용');add('SEIB','Carrefour','TV','AWS','seib_ldy,dryer (Carrefour)','00:50 ~ 06:00','TV · LDY · DRYER 공용');add('SEIB','Carrefour','LDY,DRYER','AWS','seib_ldy,dryer (Carrefour)','00:50 ~ 06:00','TV · LDY · DRYER 공용');add('SEIB','ECI','REF,LDY,DRYER','AWS','DX_SEIB_ECI','00:50 ~ 06:00','');
+add('SEUK','Currys','TV,REF,LDY,DRYER','AWS','dx_seuk_ao_currys','00:50 ~ 06:00','AO · Currys / 일정 연결 확인 필요');add('SEUK','AO','REF,LDY,DRYER','AWS','dx_seuk_ao_currys','00:50 ~ 06:00','AO · Currys / 일정 연결 확인 필요');add('SEUK','Amazon','TV','AWS','dx_seuk_amazon_argos','00:50 ~ 06:00','Amazon · Argos');add('SEUK','Argos','TV','AWS','dx_seuk_amazon_argos','00:50 ~ 06:00','Amazon · Argos');
+const regions={SEA:'🇺🇸 SEA · 미국',SEDA:'🇧🇷 SEDA · 브라질',SIEL:'🇮🇳 SIEL · 인도',SEG:'🇩🇪 SEG · 독일',SEM:'🇲🇽 SEM · 멕시코',TSE:'🇹🇭 TSE · 태국',SEIB:'🇪🇸 SEIB · 스페인',SEUK:'🇬🇧 SEUK · 영국'};const products={TV:'TV',REF:'REF · 냉장고',LDY:'LDY · 세탁기',DRYER:'DRYER · 건조기'};let area='전체';const $=id=>document.getElementById(id);const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let realStates = {};
+const scheduleStorageKey = 'dx-local-schedule-v1';
+let schedules = {};
+let editedRow = null;
+try { schedules = JSON.parse(localStorage.getItem(scheduleStorageKey) || '{}') || {}; } catch (error) { schedules = {}; }
+function scheduleKey(row) { return JSON.stringify([row.region, row.cloud, row.server]); }
+function scheduleCell(row) {
+  const value = row.server ? schedules[scheduleKey(row)] : null;
+  const time = value && value.start && value.stop ? value.start+' ~ '+value.stop : row.time;
+  const label = time ? esc(time) : '<span class="sub">일정 없음</span>';
+  return label;
+}
+function openSchedule(row) {
+  editedRow = row;
+  const value = schedules[scheduleKey(row)] || {};
+  const existing = (row.time || '').match(/(\d{2}:\d{2})\s*~\s*(\d{2}:\d{2})/);
+  $('schedule-target').textContent = row.retailer+' · '+row.server+' (공유 서버의 표시 시간은 함께 변경됩니다)';
+  $('schedule-start').value = value.start || (existing ? existing[1] : '');
+  $('schedule-stop').value = value.stop || (existing ? existing[2] : '');
+  $('schedule-zone').value = value.zone || '';
+  $('schedule-error').textContent = '';
+  $('schedule-dialog').showModal();
+}
+function saveSchedules() {
+  try { localStorage.setItem(scheduleStorageKey, JSON.stringify(schedules)); return true; }
+  catch (error) { $('schedule-error').textContent = '이 브라우저에 시간을 저장하지 못했습니다.'; return false; }
+}
+function statusBadge(row) {
+  if (row.cloud === 'GCP') return '<span class="readonly-state">적용 전</span>';
+  if (!row.server) return '<span class="readonly-state">서버 확인 필요</span>';
+  const entry = realStates[row.server];
+  if (!entry) return '<span class="readonly-state">확인 전</span>';
+  const labels = {running:'● 실행 중', stopped:'● 중지됨', pending:'● 시작 중', stopping:'● 중지 중',
+                  terminated:'종료됨', 'shutting-down':'종료 중', not_found:'서버를 찾지 못함',
+                  ambiguous:'이름 중복 확인 필요', unknown:'상태 확인 필요'};
+  const state = entry.state;
+  return '<span class="readonly-state '+(state === 'running' ? 'running' : state === 'stopped' ? 'stopped' : '')+'">'+esc(labels[state] || '상태 확인 필요')+'</span>';
+}
+function drawPreservingOpen() {
+  const opened = [...document.querySelectorAll('details.retailer[open]')].map(item => item.dataset.key);
+  draw();
+  document.querySelectorAll('details.retailer').forEach(item => {item.open = opened.includes(item.dataset.key);});
+}
+async function showConnectedStatus() {
+  try {
+    const response=await fetch('/api/status',{cache:'no-store'});
+    const data=await response.json();
+    if(!data.ok){ $('connection-message').textContent=data.message; return data; }
+    realStates=data.servers;
+    const values=Object.values(realStates);
+    const matched=values.filter(item=>['running','stopped','pending','stopping'].includes(item.state));
+    $('summary-total').textContent=String(matched.length);
+    $('summary-running').textContent=String(matched.filter(item=>item.state==='running').length);
+    $('summary-stopped').textContent=String(matched.filter(item=>item.state==='stopped').length);
+    $('summary-scope').textContent='등록 대상 '+values.length+'대 중 확인';
+    $('connection-label').textContent='연결됨';
+    $('connection-message').textContent='AWS 로그인 후 등록된 DX 서버의 상태를 확인했습니다. 등록되지 않은 서버는 집계되지 않습니다.';
+    drawPreservingOpen();
+    return data;
+  } catch(error) { $('connection-message').textContent='AWS에 연결된 서버 상태를 가져오지 못했습니다.'; return {ok:false,code:'READ_FAILED'}; }
+}
+async function waitForLogin() {
+  for(let i=0;i<180;i++){
+    await new Promise(resolve=>setTimeout(resolve,2000));
+    try {
+      const response=await fetch('/api/login-progress',{cache:'no-store'});
+      const data=await response.json();
+      if(data.progress==='complete'){ await showConnectedStatus(); return; }
+      if(data.progress==='failed'){ $('connection-message').textContent='AWS 로그인이 완료되지 않았습니다. 로그인 창을 확인해 주세요.'; return; }
+      if(data.progress==='not_started'){ $('connection-message').textContent='로그인 프로그램이 시작되지 않았습니다. 화면을 다시 열어 주세요.'; return; }
+    } catch(error){ $('connection-message').textContent='AWS 로그인 진행 상태를 확인하지 못했습니다.'; return; }
+  }
+  $('connection-message').textContent='AWS 로그인 대기 시간이 지났습니다. 필요한 경우 다시 로그인해 주세요.';
+}
+async function openAwsLogin() {
+  const button = $('aws-login');
+  button.disabled = true;
+  try {
+    $('connection-message').textContent = '기존 AWS 로그인 세션을 확인하고 있습니다.';
+    const existing = await showConnectedStatus();
+    if(existing.ok || existing.code !== 'LOGIN_REQUIRED') return;
+    const response = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+    if(!response.ok){ $('connection-message').textContent='AWS 로그인 요청이 차단됐습니다. 로컬 화면을 다시 열어 주세요. (오류 '+response.status+')'; return; }
+    const data = await response.json();
+    $('connection-message').textContent = data.message;
+    if(data.ok) waitForLogin();
+  } catch (error) { $('connection-message').textContent = '이 PC의 로컬 프로그램에 연결하지 못했습니다. 화면을 다시 열어 주세요.'; }
+  finally { button.disabled = false; }
+}
+
+function draw(){let q=$('search').value.trim().toLowerCase(),product=$('product').value;let keys=[...new Set(rows.map(x=>x.region+'|'+x.retailer))];let cards=keys.map(key=>{let all=rows.filter(x=>x.region+'|'+x.retailer===key);if(area!=='전체'&&all[0].region!==area)return null;if(q&&!all.some(x=>(x.region+' '+x.retailer+' '+x.server).toLowerCase().includes(q)))return null;let filtered=all.filter(x=>!product||x.product===product);return filtered.length?{all,filtered}:null}).filter(Boolean);$('list').innerHTML=cards.length?Object.keys(regions).map(region=>{let group=cards.filter(c=>c.all[0].region===region);if(!group.length)return '';return '<div class="region">'+esc(regions[region])+' <small> · '+group.length+'개 리테일러</small></div>'+group.map(c=>{let first=c.all[0];return '<details class="retailer" data-key="'+esc(region+'|'+first.retailer)+'"'+(area!=='전체'||q||product||(first.region==='SEA'&&first.retailer==='Amazon')?' open':'')+'><summary><span class="arrow">▶</span><span class="retailer-name">'+esc(first.retailer)+'</span><span class="meta">'+c.all.map(x=>x.product).join(' · ')+'</span><span class="badge">서버 상태 확인 전</span></summary><div class="products"><table><thead><tr><th>제품군</th><th>서버</th><th>시작 ~ 중지</th><th>현재 상태</th><th>제어</th></tr></thead><tbody>'+c.filtered.map(x=>{let label=x.server?esc(x.server):'서버 확인 필요',info=x.shared?'<span class="sub">공유 또는 연결 확인: '+esc(x.shared)+'</span>':'',badge=x.cloud==='GCP'?'<span class="badge gcp">GCP</span>':x.cloud==='AWS'?'<span class="badge">AWS</span>':'<span class="badge warn">확인 필요</span>',btn='<button class="btn" disabled>읽기 전용</button>';return '<tr><td class="product">'+products[x.product]+'</td><td>'+label+' '+badge+info+'</td><td>'+scheduleCell(x)+'</td><td>'+statusBadge(x)+'</td><td>'+btn+'</td></tr>'}).join('')+'</tbody></table></div></details>'}).join('')}).join(''):'<div class="empty">검색 결과가 없습니다.</div>'}document.querySelectorAll('.side').forEach(b=>b.onclick=()=>{area=b.dataset.area;document.querySelectorAll('.side').forEach(x=>x.classList.toggle('on',x===b));draw()});['search','product'].forEach(id=>$(id).addEventListener('input',draw));$('list').onclick=e=>{let b=e.target.closest('button[data-server]');if(b){$('msg').textContent=b.dataset.server+' 서버의 '+b.dataset.action+' 기능을 보여주는 예시입니다.';$('dialog').showModal()}};const allCountries = [
+  {
+    "code": "GH",
+    "name": "가나"
+  },
+  {
+    "code": "GA",
+    "name": "가봉"
+  },
+  {
+    "code": "GY",
+    "name": "가이아나"
+  },
+  {
+    "code": "GM",
+    "name": "감비아"
+  },
+  {
+    "code": "GG",
+    "name": "건지"
+  },
+  {
+    "code": "GP",
+    "name": "과들루프"
+  },
+  {
+    "code": "GT",
+    "name": "과테말라"
+  },
+  {
+    "code": "GU",
+    "name": "괌"
+  },
+  {
+    "code": "GD",
+    "name": "그레나다"
+  },
+  {
+    "code": "GR",
+    "name": "그리스"
+  },
+  {
+    "code": "GL",
+    "name": "그린란드"
+  },
+  {
+    "code": "GN",
+    "name": "기니"
+  },
+  {
+    "code": "GW",
+    "name": "기니비사우"
+  },
+  {
+    "code": "NA",
+    "name": "나미비아"
+  },
+  {
+    "code": "NR",
+    "name": "나우루"
+  },
+  {
+    "code": "NG",
+    "name": "나이지리아"
+  },
+  {
+    "code": "AQ",
+    "name": "남극 대륙"
+  },
+  {
+    "code": "SS",
+    "name": "남수단"
+  },
+  {
+    "code": "ZA",
+    "name": "남아프리카"
+  },
+  {
+    "code": "NL",
+    "name": "네덜란드"
+  },
+  {
+    "code": "BQ",
+    "name": "네덜란드령 카리브"
+  },
+  {
+    "code": "NP",
+    "name": "네팔"
+  },
+  {
+    "code": "NO",
+    "name": "노르웨이"
+  },
+  {
+    "code": "NF",
+    "name": "노퍽섬"
+  },
+  {
+    "code": "NZ",
+    "name": "뉴질랜드"
+  },
+  {
+    "code": "NC",
+    "name": "뉴칼레도니아"
+  },
+  {
+    "code": "NU",
+    "name": "니우에"
+  },
+  {
+    "code": "NE",
+    "name": "니제르"
+  },
+  {
+    "code": "NI",
+    "name": "니카라과"
+  },
+  {
+    "code": "TW",
+    "name": "대만"
+  },
+  {
+    "code": "KR",
+    "name": "대한민국"
+  },
+  {
+    "code": "DK",
+    "name": "덴마크"
+  },
+  {
+    "code": "DM",
+    "name": "도미니카"
+  },
+  {
+    "code": "DO",
+    "name": "도미니카 공화국"
+  },
+  {
+    "code": "DE",
+    "name": "독일"
+  },
+  {
+    "code": "TL",
+    "name": "동티모르"
+  },
+  {
+    "code": "LA",
+    "name": "라오스"
+  },
+  {
+    "code": "LR",
+    "name": "라이베리아"
+  },
+  {
+    "code": "LV",
+    "name": "라트비아"
+  },
+  {
+    "code": "RU",
+    "name": "러시아"
+  },
+  {
+    "code": "LB",
+    "name": "레바논"
+  },
+  {
+    "code": "LS",
+    "name": "레소토"
+  },
+  {
+    "code": "RE",
+    "name": "레위니옹"
+  },
+  {
+    "code": "RO",
+    "name": "루마니아"
+  },
+  {
+    "code": "LU",
+    "name": "룩셈부르크"
+  },
+  {
+    "code": "RW",
+    "name": "르완다"
+  },
+  {
+    "code": "LY",
+    "name": "리비아"
+  },
+  {
+    "code": "LT",
+    "name": "리투아니아"
+  },
+  {
+    "code": "LI",
+    "name": "리히텐슈타인"
+  },
+  {
+    "code": "MG",
+    "name": "마다가스카르"
+  },
+  {
+    "code": "MQ",
+    "name": "마르티니크"
+  },
+  {
+    "code": "MH",
+    "name": "마셜 제도"
+  },
+  {
+    "code": "YT",
+    "name": "마요트"
+  },
+  {
+    "code": "MO",
+    "name": "마카오(중국 특별행정구)"
+  },
+  {
+    "code": "MW",
+    "name": "말라위"
+  },
+  {
+    "code": "MY",
+    "name": "말레이시아"
+  },
+  {
+    "code": "ML",
+    "name": "말리"
+  },
+  {
+    "code": "IM",
+    "name": "맨섬"
+  },
+  {
+    "code": "MX",
+    "name": "멕시코"
+  },
+  {
+    "code": "MC",
+    "name": "모나코"
+  },
+  {
+    "code": "MA",
+    "name": "모로코"
+  },
+  {
+    "code": "MU",
+    "name": "모리셔스"
+  },
+  {
+    "code": "MR",
+    "name": "모리타니"
+  },
+  {
+    "code": "MZ",
+    "name": "모잠비크"
+  },
+  {
+    "code": "ME",
+    "name": "몬테네그로"
+  },
+  {
+    "code": "MS",
+    "name": "몬트세라트"
+  },
+  {
+    "code": "MD",
+    "name": "몰도바"
+  },
+  {
+    "code": "MV",
+    "name": "몰디브"
+  },
+  {
+    "code": "MT",
+    "name": "몰타"
+  },
+  {
+    "code": "MN",
+    "name": "몽골"
+  },
+  {
+    "code": "US",
+    "name": "미국"
+  },
+  {
+    "code": "VI",
+    "name": "미국령 버진아일랜드"
+  },
+  {
+    "code": "UM",
+    "name": "미국령 해외 제도"
+  },
+  {
+    "code": "MM",
+    "name": "미얀마"
+  },
+  {
+    "code": "FM",
+    "name": "미크로네시아"
+  },
+  {
+    "code": "VU",
+    "name": "바누아투"
+  },
+  {
+    "code": "BH",
+    "name": "바레인"
+  },
+  {
+    "code": "BB",
+    "name": "바베이도스"
+  },
+  {
+    "code": "VA",
+    "name": "바티칸 시국"
+  },
+  {
+    "code": "BS",
+    "name": "바하마"
+  },
+  {
+    "code": "BD",
+    "name": "방글라데시"
+  },
+  {
+    "code": "BM",
+    "name": "버뮤다"
+  },
+  {
+    "code": "BJ",
+    "name": "베냉"
+  },
+  {
+    "code": "VE",
+    "name": "베네수엘라"
+  },
+  {
+    "code": "VN",
+    "name": "베트남"
+  },
+  {
+    "code": "BE",
+    "name": "벨기에"
+  },
+  {
+    "code": "BY",
+    "name": "벨라루스"
+  },
+  {
+    "code": "BZ",
+    "name": "벨리즈"
+  },
+  {
+    "code": "BA",
+    "name": "보스니아 헤르체고비나"
+  },
+  {
+    "code": "BW",
+    "name": "보츠와나"
+  },
+  {
+    "code": "BO",
+    "name": "볼리비아"
+  },
+  {
+    "code": "BI",
+    "name": "부룬디"
+  },
+  {
+    "code": "BF",
+    "name": "부르키나파소"
+  },
+  {
+    "code": "BV",
+    "name": "부베섬"
+  },
+  {
+    "code": "BT",
+    "name": "부탄"
+  },
+  {
+    "code": "MP",
+    "name": "북마리아나제도"
+  },
+  {
+    "code": "MK",
+    "name": "북마케도니아"
+  },
+  {
+    "code": "KP",
+    "name": "북한"
+  },
+  {
+    "code": "BG",
+    "name": "불가리아"
+  },
+  {
+    "code": "BR",
+    "name": "브라질"
+  },
+  {
+    "code": "BN",
+    "name": "브루나이"
+  },
+  {
+    "code": "WS",
+    "name": "사모아"
+  },
+  {
+    "code": "SA",
+    "name": "사우디아라비아"
+  },
+  {
+    "code": "GS",
+    "name": "사우스조지아 사우스샌드위치 제도"
+  },
+  {
+    "code": "SM",
+    "name": "산마리노"
+  },
+  {
+    "code": "ST",
+    "name": "상투메 프린시페"
+  },
+  {
+    "code": "MF",
+    "name": "생마르탱"
+  },
+  {
+    "code": "BL",
+    "name": "생바르텔레미"
+  },
+  {
+    "code": "PM",
+    "name": "생피에르 미클롱"
+  },
+  {
+    "code": "EH",
+    "name": "서사하라"
+  },
+  {
+    "code": "SN",
+    "name": "세네갈"
+  },
+  {
+    "code": "RS",
+    "name": "세르비아"
+  },
+  {
+    "code": "SC",
+    "name": "세이셸"
+  },
+  {
+    "code": "LC",
+    "name": "세인트루시아"
+  },
+  {
+    "code": "VC",
+    "name": "세인트빈센트그레나딘"
+  },
+  {
+    "code": "KN",
+    "name": "세인트키츠 네비스"
+  },
+  {
+    "code": "SH",
+    "name": "세인트헬레나"
+  },
+  {
+    "code": "SO",
+    "name": "소말리아"
+  },
+  {
+    "code": "SB",
+    "name": "솔로몬 제도"
+  },
+  {
+    "code": "SD",
+    "name": "수단"
+  },
+  {
+    "code": "SR",
+    "name": "수리남"
+  },
+  {
+    "code": "LK",
+    "name": "스리랑카"
+  },
+  {
+    "code": "SJ",
+    "name": "스발바르제도-얀마웬섬"
+  },
+  {
+    "code": "SE",
+    "name": "스웨덴"
+  },
+  {
+    "code": "CH",
+    "name": "스위스"
+  },
+  {
+    "code": "ES",
+    "name": "스페인"
+  },
+  {
+    "code": "SK",
+    "name": "슬로바키아"
+  },
+  {
+    "code": "SI",
+    "name": "슬로베니아"
+  },
+  {
+    "code": "SY",
+    "name": "시리아"
+  },
+  {
+    "code": "SL",
+    "name": "시에라리온"
+  },
+  {
+    "code": "SX",
+    "name": "신트마르턴"
+  },
+  {
+    "code": "SG",
+    "name": "싱가포르"
+  },
+  {
+    "code": "AE",
+    "name": "아랍에미리트"
+  },
+  {
+    "code": "AW",
+    "name": "아루바"
+  },
+  {
+    "code": "AM",
+    "name": "아르메니아"
+  },
+  {
+    "code": "AR",
+    "name": "아르헨티나"
+  },
+  {
+    "code": "AS",
+    "name": "아메리칸 사모아"
+  },
+  {
+    "code": "IS",
+    "name": "아이슬란드"
+  },
+  {
+    "code": "HT",
+    "name": "아이티"
+  },
+  {
+    "code": "IE",
+    "name": "아일랜드"
+  },
+  {
+    "code": "AZ",
+    "name": "아제르바이잔"
+  },
+  {
+    "code": "AF",
+    "name": "아프가니스탄"
+  },
+  {
+    "code": "AD",
+    "name": "안도라"
+  },
+  {
+    "code": "AL",
+    "name": "알바니아"
+  },
+  {
+    "code": "DZ",
+    "name": "알제리"
+  },
+  {
+    "code": "AO",
+    "name": "앙골라"
+  },
+  {
+    "code": "AG",
+    "name": "앤티가 바부다"
+  },
+  {
+    "code": "AI",
+    "name": "앵귈라"
+  },
+  {
+    "code": "ER",
+    "name": "에리트리아"
+  },
+  {
+    "code": "SZ",
+    "name": "에스와티니"
+  },
+  {
+    "code": "EE",
+    "name": "에스토니아"
+  },
+  {
+    "code": "EC",
+    "name": "에콰도르"
+  },
+  {
+    "code": "ET",
+    "name": "에티오피아"
+  },
+  {
+    "code": "SV",
+    "name": "엘살바도르"
+  },
+  {
+    "code": "GB",
+    "name": "영국"
+  },
+  {
+    "code": "VG",
+    "name": "영국령 버진아일랜드"
+  },
+  {
+    "code": "IO",
+    "name": "영국령 인도양 지역"
+  },
+  {
+    "code": "YE",
+    "name": "예멘"
+  },
+  {
+    "code": "OM",
+    "name": "오만"
+  },
+  {
+    "code": "AU",
+    "name": "오스트레일리아"
+  },
+  {
+    "code": "AT",
+    "name": "오스트리아"
+  },
+  {
+    "code": "HN",
+    "name": "온두라스"
+  },
+  {
+    "code": "AX",
+    "name": "올란드 제도"
+  },
+  {
+    "code": "WF",
+    "name": "왈리스-푸투나 제도"
+  },
+  {
+    "code": "JO",
+    "name": "요르단"
+  },
+  {
+    "code": "UG",
+    "name": "우간다"
+  },
+  {
+    "code": "UY",
+    "name": "우루과이"
+  },
+  {
+    "code": "UZ",
+    "name": "우즈베키스탄"
+  },
+  {
+    "code": "UA",
+    "name": "우크라이나"
+  },
+  {
+    "code": "IQ",
+    "name": "이라크"
+  },
+  {
+    "code": "IR",
+    "name": "이란"
+  },
+  {
+    "code": "IL",
+    "name": "이스라엘"
+  },
+  {
+    "code": "EG",
+    "name": "이집트"
+  },
+  {
+    "code": "IT",
+    "name": "이탈리아"
+  },
+  {
+    "code": "IN",
+    "name": "인도"
+  },
+  {
+    "code": "ID",
+    "name": "인도네시아"
+  },
+  {
+    "code": "JP",
+    "name": "일본"
+  },
+  {
+    "code": "JM",
+    "name": "자메이카"
+  },
+  {
+    "code": "ZM",
+    "name": "잠비아"
+  },
+  {
+    "code": "JE",
+    "name": "저지"
+  },
+  {
+    "code": "GQ",
+    "name": "적도 기니"
+  },
+  {
+    "code": "GE",
+    "name": "조지아"
+  },
+  {
+    "code": "CN",
+    "name": "중국"
+  },
+  {
+    "code": "CF",
+    "name": "중앙 아프리카 공화국"
+  },
+  {
+    "code": "DJ",
+    "name": "지부티"
+  },
+  {
+    "code": "GI",
+    "name": "지브롤터"
+  },
+  {
+    "code": "ZW",
+    "name": "짐바브웨"
+  },
+  {
+    "code": "TD",
+    "name": "차드"
+  },
+  {
+    "code": "CZ",
+    "name": "체코"
+  },
+  {
+    "code": "CL",
+    "name": "칠레"
+  },
+  {
+    "code": "CM",
+    "name": "카메룬"
+  },
+  {
+    "code": "CV",
+    "name": "카보베르데"
+  },
+  {
+    "code": "KZ",
+    "name": "카자흐스탄"
+  },
+  {
+    "code": "QA",
+    "name": "카타르"
+  },
+  {
+    "code": "KH",
+    "name": "캄보디아"
+  },
+  {
+    "code": "CA",
+    "name": "캐나다"
+  },
+  {
+    "code": "KE",
+    "name": "케냐"
+  },
+  {
+    "code": "KY",
+    "name": "케이맨 제도"
+  },
+  {
+    "code": "KM",
+    "name": "코모로"
+  },
+  {
+    "code": "CR",
+    "name": "코스타리카"
+  },
+  {
+    "code": "CC",
+    "name": "코코스 제도"
+  },
+  {
+    "code": "CI",
+    "name": "코트디부아르"
+  },
+  {
+    "code": "CO",
+    "name": "콜롬비아"
+  },
+  {
+    "code": "CG",
+    "name": "콩고-브라자빌"
+  },
+  {
+    "code": "CD",
+    "name": "콩고-킨샤사"
+  },
+  {
+    "code": "CU",
+    "name": "쿠바"
+  },
+  {
+    "code": "KW",
+    "name": "쿠웨이트"
+  },
+  {
+    "code": "CK",
+    "name": "쿡 제도"
+  },
+  {
+    "code": "CW",
+    "name": "퀴라소"
+  },
+  {
+    "code": "HR",
+    "name": "크로아티아"
+  },
+  {
+    "code": "CX",
+    "name": "크리스마스섬"
+  },
+  {
+    "code": "KG",
+    "name": "키르기스스탄"
+  },
+  {
+    "code": "KI",
+    "name": "키리바시"
+  },
+  {
+    "code": "CY",
+    "name": "키프로스"
+  },
+  {
+    "code": "TJ",
+    "name": "타지키스탄"
+  },
+  {
+    "code": "TZ",
+    "name": "탄자니아"
+  },
+  {
+    "code": "TH",
+    "name": "태국"
+  },
+  {
+    "code": "TC",
+    "name": "터크스 케이커스 제도"
+  },
+  {
+    "code": "TG",
+    "name": "토고"
+  },
+  {
+    "code": "TK",
+    "name": "토켈라우"
+  },
+  {
+    "code": "TO",
+    "name": "통가"
+  },
+  {
+    "code": "TM",
+    "name": "투르크메니스탄"
+  },
+  {
+    "code": "TV",
+    "name": "투발루"
+  },
+  {
+    "code": "TN",
+    "name": "튀니지"
+  },
+  {
+    "code": "TR",
+    "name": "튀르키예"
+  },
+  {
+    "code": "TT",
+    "name": "트리니다드 토바고"
+  },
+  {
+    "code": "PA",
+    "name": "파나마"
+  },
+  {
+    "code": "PY",
+    "name": "파라과이"
+  },
+  {
+    "code": "PK",
+    "name": "파키스탄"
+  },
+  {
+    "code": "PG",
+    "name": "파푸아뉴기니"
+  },
+  {
+    "code": "PW",
+    "name": "팔라우"
+  },
+  {
+    "code": "PS",
+    "name": "팔레스타인 지구"
+  },
+  {
+    "code": "FO",
+    "name": "페로 제도"
+  },
+  {
+    "code": "PE",
+    "name": "페루"
+  },
+  {
+    "code": "PT",
+    "name": "포르투갈"
+  },
+  {
+    "code": "FK",
+    "name": "포클랜드 제도"
+  },
+  {
+    "code": "PL",
+    "name": "폴란드"
+  },
+  {
+    "code": "PR",
+    "name": "푸에르토리코"
+  },
+  {
+    "code": "FR",
+    "name": "프랑스"
+  },
+  {
+    "code": "GF",
+    "name": "프랑스령 기아나"
+  },
+  {
+    "code": "TF",
+    "name": "프랑스령 남방 지역"
+  },
+  {
+    "code": "PF",
+    "name": "프랑스령 폴리네시아"
+  },
+  {
+    "code": "FJ",
+    "name": "피지"
+  },
+  {
+    "code": "FI",
+    "name": "핀란드"
+  },
+  {
+    "code": "PH",
+    "name": "필리핀"
+  },
+  {
+    "code": "PN",
+    "name": "핏케언 제도"
+  },
+  {
+    "code": "HM",
+    "name": "허드 맥도널드 제도"
+  },
+  {
+    "code": "HU",
+    "name": "헝가리"
+  },
+  {
+    "code": "HK",
+    "name": "홍콩(중국 특별행정구)"
+  }
+]
+;
+const catalogStorageKey = 'dx-local-infrastructure-v1';
+let regionMeta = {
+  SEA:{continent:'북미',country:'미국',countryCode:'US'}, SEDA:{continent:'남미',country:'브라질',countryCode:'BR'},
+  SIEL:{continent:'아시아',country:'인도',countryCode:'IN'}, SEG:{continent:'유럽',country:'독일',countryCode:'DE'},
+  SEM:{continent:'북미',country:'멕시코',countryCode:'MX'}, TSE:{continent:'아시아',country:'태국',countryCode:'TH'},
+  SEIB:{continent:'유럽',country:'스페인',countryCode:'ES'}, SEUK:{continent:'유럽',country:'영국',countryCode:'GB'}
+};
+const defaultCountryCodes = Object.fromEntries(Object.entries(regionMeta).map(([key,value])=>[key,value.countryCode]));
+const originalLabels = {...regions};
+let dashboardTitle = '인프라 모니터링';
+let editMode = false;
+let editingIndex = null;
+
+function restoreLocalCatalog() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(catalogStorageKey) || 'null');
+    if (!saved || !Array.isArray(saved.rows) || !saved.regions || typeof saved.regions !== 'object') return;
+    const safeRegions = {};
+    Object.entries(saved.regions).forEach(([code, item]) => {
+      if (/^[A-Z0-9_-]{1,16}$/.test(code) && item && typeof item.country === 'string' && typeof item.continent === 'string') safeRegions[code] = {...item,countryCode:item.countryCode || defaultCountryCodes[code] || ''};
+    });
+    if (!Object.keys(safeRegions).length) return;
+    const safeRows = saved.rows.filter(row => row && safeRegions[row.region] &&
+      typeof row.retailer === 'string' && ['TV','REF','LDY','DRYER','미설정'].includes(row.product) &&
+      ['AWS','GCP',''].includes(row.cloud) && typeof row.server === 'string' && typeof row.time === 'string');
+    // Update only the original aliases; preserve any names the user edited.
+    safeRows.forEach(row => {
+      let replacement = '', note = '';
+      if(row.region==='SEDA' && row.retailer==='Casas Bahia' && row.server==='casasbahia') {
+        replacement='dx-seda-casas-bahia-cj'; note='제품별 서버 연결 확인 필요';
+      } else if(row.region==='SEDA' && row.retailer==='Magalu' && row.server==='magalu / magalu v2') {
+        replacement='dx-seda-magalu-v2'; note='기존 Magalu 서버와 제품별 연결 확인 필요';
+      } else if(row.region==='SIEL' && row.retailer==='Flipkart' && row.product==='TV' && row.server==='fpkt-tv') {
+        replacement='dx-siel-fpkt-tv'; note='TV · REF · LDY 공용';
+      } else if(row.region==='SIEL' && row.retailer==='Flipkart' && ['REF','LDY'].includes(row.product) && row.cloud==='GCP' && !row.server) {
+        replacement='dx-siel-fpkt-tv'; note='TV · REF · LDY 공용';
+      } else if(row.region==='SEIB' && row.retailer==='MediaMarkt' && ['LDY','DRYER'].includes(row.product) && row.cloud==='AWS' && !row.server) {
+        replacement='dx_seib_mmkt_tv,ref'; note='TV · REF · LDY · DRYER 공용';
+        if(!row.time) row.time='00:50 ~ 06:00';
+      } else if(row.region==='SEIB' && row.retailer==='Carrefour' && row.product==='TV' && row.cloud==='AWS' && !row.server) {
+        replacement='seib_ldy,dryer (Carrefour)'; note='TV · LDY · DRYER 공용';
+        if(!row.time) row.time='00:50 ~ 06:00';
+      }
+      if(replacement){
+        const oldKey=scheduleKey(row), newKey=scheduleKey({...row,server:replacement});
+        if(schedules[oldKey] && !schedules[newKey]) schedules[newKey]=schedules[oldKey];
+        row.server=replacement; row.shared=note;
+      }
+      if(row.region==='SIEL' && row.retailer==='Flipkart' && row.product==='TV' && row.server==='dx-siel-fpkt-tv' && !row.shared) row.shared='TV · REF · LDY 공용';
+      if(row.region==='SEIB' && row.retailer==='MediaMarkt' && row.server==='dx_seib_mmkt_tv,ref' && row.shared==='MediaMarkt TV / REF · 일정 연결 확인 필요') row.shared='TV · REF · LDY · DRYER 공용';
+      if(row.region==='SEIB' && row.retailer==='Carrefour' && row.server==='seib_ldy,dryer (Carrefour)' && row.shared==='Carrefour LDY / DRYER · 일정 연결 확인 필요') row.shared='TV · LDY · DRYER 공용';
+    });
+    try { localStorage.setItem(scheduleStorageKey,JSON.stringify(schedules)); } catch(error) {}
+    regionMeta = safeRegions;
+    rows.splice(0, rows.length, ...safeRows);
+    if (typeof saved.title === 'string' && saved.title.trim()) dashboardTitle = saved.title;
+  } catch (error) { /* Keep the original, local-only view. */ }
+}
+function synchronizeRegions() {
+  Object.keys(regions).forEach(code => delete regions[code]);
+  Object.entries(regionMeta).forEach(([code, info]) => {
+    regions[code] = (info.countryCode ? info.countryCode+' ' : '') + code+' · '+info.country;
+  });
+}
+function saveLocalCatalog(message) {
+  try {
+    localStorage.setItem(catalogStorageKey, JSON.stringify({title:dashboardTitle, regions:regionMeta, rows}));
+    synchronizeRegions();
+    document.querySelector('.hero h1').textContent = dashboardTitle;
+    renderSide(); refreshEditor(); draw();
+    $('editor-message').textContent = message;
+    return true;
+  } catch (error) { $('editor-message').textContent = '이 브라우저에 저장하지 못했습니다.'; return false; }
+}
+function showMonitor(code) {
+  editMode = false; area = code || '전체';
+  $('monitor-view').hidden = false; $('edit-view').hidden = true;
+  renderSide(); draw();
+}
+function showEditor() {
+  editMode = true;
+  $('monitor-view').hidden = true; $('edit-view').hidden = false;
+  $('title-input').value = dashboardTitle;
+  renderSide(); refreshEditor();
+}
+function renderSide() {
+  const aside = document.querySelector('aside');
+  const continents = ['북미','남미','유럽','아시아','오세아니아','아프리카','기타'];
+  let content = '<h3>'+esc(dashboardTitle)+'</h3><button class="side '+(!editMode && area==='전체'?'on':'')+'" data-nav="전체">▤　전체 보기</button><button class="edit-side '+(editMode?'on':'')+'" id="open-editor">⚙　편집 모드</button>';
+  continents.forEach(continent => {
+    const codes = Object.keys(regionMeta).filter(code => regionMeta[code].continent === continent);
+    if (!codes.length) return;
+    content += '<div class="edit-side-label">'+esc(continent)+'</div>';
+    codes.forEach(code => { content += '<button class="side '+(!editMode && area===code?'on':'')+'" data-nav="'+esc(code)+'">'+esc(regions[code])+'</button>'; });
+  });
+  aside.innerHTML = content;
+  aside.querySelectorAll('[data-nav]').forEach(button => { button.onclick = () => showMonitor(button.dataset.nav); });
+  $('open-editor').onclick = showEditor;
+}
+function refreshEditor() {
+  const codes = Object.keys(regionMeta);
+  const options = codes.map(code => '<option value="'+esc(code)+'">'+esc(regions[code])+'</option>').join('');
+  ['rename-region','record-region'].forEach(id => {
+    const previous = $(id).value; $(id).innerHTML = options;
+    if (codes.includes(previous)) $(id).value = previous;
+  });
+  const geo = $('geo-select').value;
+  $('geo-select').innerHTML = '<option value="">새 국가 추가</option>'+options;
+  if (codes.includes(geo)) $('geo-select').value = geo;
+  refreshRetailers(); renderRecords();
+}
+function refreshRetailers() {
+  const region = $('rename-region').value;
+  const names = [...new Set(rows.filter(row => row.region===region).map(row => row.retailer))];
+  $('rename-current').innerHTML = names.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join('');
+}
+function renderRecords() {
+  const region = $('record-region').value;
+  const selected = rows.map((row,index)=>({row,index})).filter(item=>item.row.region===region && item.row.product!=='미설정');
+  if (!selected.length) { $('editor-records').innerHTML='<p>이 국가에 등록된 제품·서버 항목이 없습니다.</p>'; return; }
+  $('editor-records').innerHTML = '<table class="edit-table"><thead><tr><th>리테일러</th><th>제품군</th><th>서버 종류</th><th>서버</th><th>시작 ~ 중지</th><th>관리</th></tr></thead><tbody>'+selected.map(({row,index})=>{
+    const saved = row.server ? schedules[scheduleKey(row)] : null;
+    const time = saved && saved.start && saved.stop ? saved.start+' ~ '+saved.stop : row.time;
+    return '<tr><td>'+esc(row.retailer)+'</td><td>'+esc(row.product)+'</td><td>'+esc(row.cloud)+'</td><td>'+esc(row.server || '미확인')+'</td><td>'+esc(time || '미입력')+'</td><td><button type="button" class="edit-row-btn" data-row-edit="'+index+'">수정</button><button type="button" class="edit-row-btn remove" data-row-delete="'+index+'">삭제</button></td></tr>';
+  }).join('')+'</tbody></table>';
+}
+function resetRecord() {
+  editingIndex = null;
+  $('record-retailer').value = ''; $('record-server').value = '';
+  $('record-start').value = ''; $('record-stop').value = ''; $('record-product').value = 'TV'; $('record-cloud').value='AWS'; $('record-save').textContent='서버 항목 추가';
+}
+function initEditor() {
+  restoreLocalCatalog(); synchronizeRegions();
+  products['미설정']='제품군 설정 필요';
+  $('geo-country-select').innerHTML='<option value="">국가 선택</option>'+allCountries.map(item=>'<option value="'+esc(item.code)+'">'+esc(item.name)+' ('+esc(item.code)+')</option>').join('');
+  document.querySelector('.hero h1').textContent = dashboardTitle;
+  renderSide(); refreshEditor(); draw();
+  $('back-monitor').onclick = () => showMonitor('전체');
+  $('title-form').onsubmit = event => { event.preventDefault(); dashboardTitle=$('title-input').value.trim(); if(dashboardTitle) saveLocalCatalog('화면 이름을 이 PC에 저장했습니다.'); };
+  $('geo-select').onchange = () => {
+    const code=$('geo-select').value, info=regionMeta[code];
+    $('geo-code').value=code; $('geo-code').readOnly=!!code;
+    $('geo-country').value=info ? info.country : '';
+    $('geo-country-code').value=info ? info.countryCode : '';
+    $('geo-country-select').value=info ? info.countryCode : '';
+    $('geo-save').textContent=info ? '변경 저장' : '국가 추가';
+    $('geo-continent').value=info ? info.continent : '북미';
+  };
+  $('geo-country-select').onchange = () => {
+    const country=allCountries.find(item=>item.code===$('geo-country-select').value);
+    $('geo-country-code').value=country ? country.code : '';
+    $('geo-country').value=country ? country.name : '';
+  };
+  $('geo-form').onsubmit = event => {
+    event.preventDefault(); const selected=$('geo-select').value, code=$('geo-code').value.trim().toUpperCase();
+    const country=$('geo-country').value.trim(), continent=$('geo-continent').value, countryCode=$('geo-country-code').value;
+    if(!/^[A-Z0-9_-]{1,16}$/.test(code) || !country || !allCountries.some(item=>item.code===countryCode)) { $('editor-message').textContent='국가와 지역 코드를 확인해 주세요.'; return; }
+    if(!selected && regionMeta[code]) { $('editor-message').textContent='이미 사용 중인 지역 코드입니다.'; return; }
+    regionMeta[code]={country,continent,countryCode}; saveLocalCatalog('국가 정보를 이 PC에 저장했습니다.'); $('geo-select').value=code; $('geo-code').readOnly=true; $('geo-save').textContent='변경 저장';
+  };
+  $('geo-delete').onclick=()=>{
+    const code=$('geo-select').value;
+    if(!code){$('editor-message').textContent='삭제할 국가를 먼저 선택해 주세요.';return;}
+    if(Object.keys(regionMeta).length<=1){$('editor-message').textContent='마지막 국가는 삭제할 수 없습니다.';return;}
+    if(!confirm('이 PC 화면에서 선택한 국가와 해당 리테일러를 삭제할까요? 실제 AWS·GCP에는 영향을 주지 않습니다.'))return;
+    delete regionMeta[code]; for(let i=rows.length-1;i>=0;i--)if(rows[i].region===code)rows.splice(i,1);
+    $('geo-code').value=''; $('geo-country').value=''; $('geo-country-code').value=''; $('geo-country-select').value=''; $('geo-code').readOnly=false;
+    saveLocalCatalog('국가를 이 PC 화면에서 삭제했습니다.');
+  };
+  $('rename-region').onchange = refreshRetailers;
+  $('retailer-rename-form').onsubmit = event => {
+    event.preventDefault(); const region=$('rename-region').value, previous=$('rename-current').value, name=$('rename-value').value.trim();
+    if(!previous || !name) return;
+    if(rows.some(row=>row.region===region && row.retailer===name && name!==previous)){ $('editor-message').textContent='같은 국가에 이미 있는 리테일러 이름입니다.'; return; }
+    rows.forEach(row=>{if(row.region===region && row.retailer===previous) row.retailer=name;});
+    $('rename-value').value=''; saveLocalCatalog('리테일러 이름을 이 PC에 저장했습니다.');
+  };
+  $('retailer-add').onclick=()=>{
+    const region=$('rename-region').value, name=$('rename-value').value.trim();
+    if(!region || !name){$('editor-message').textContent='국가와 추가할 리테일러 이름을 입력해 주세요.';return;}
+    if(rows.some(row=>row.region===region && row.retailer===name)){$('editor-message').textContent='이미 등록된 리테일러입니다.';return;}
+    rows.push({region,retailer:name,product:'미설정',cloud:'',server:'',time:'',shared:''});
+    $('rename-value').value=''; saveLocalCatalog('리테일러를 추가했습니다. 제품·서버를 등록해 주세요.');
+  };
+  $('retailer-delete').onclick=()=>{
+    const region=$('rename-region').value, name=$('rename-current').value;
+    if(!name){$('editor-message').textContent='삭제할 리테일러를 선택해 주세요.';return;}
+    if(!confirm('이 PC 화면에서 선택한 리테일러와 모든 제품을 삭제할까요? 실제 AWS·GCP에는 영향을 주지 않습니다.'))return;
+    for(let i=rows.length-1;i>=0;i--)if(rows[i].region===region && rows[i].retailer===name)rows.splice(i,1);
+    saveLocalCatalog('리테일러를 이 PC 화면에서 삭제했습니다.');
+  };
+  $('record-region').onchange = () => { resetRecord(); renderRecords(); };
+  $('record-cancel').onclick = resetRecord;
+  $('record-form').onsubmit = event => {
+    event.preventDefault(); const region=$('record-region').value, retailer=$('record-retailer').value.trim(), product=$('record-product').value;
+    const server=$('record-server').value.trim(), start=$('record-start').value, stop=$('record-stop').value, cloud=$('record-cloud').value;
+    if(!region || !retailer || (start && !stop) || (!start && stop) || (start && start===stop)) { $('editor-message').textContent='리테일러와 서로 다른 시작·중지 시간을 확인해 주세요.'; return; }
+    if(rows.some((row,index)=>index!==editingIndex && row.region===region && row.retailer===retailer && row.product===product && row.cloud===cloud)) { $('editor-message').textContent='같은 리테일러와 제품군이 이미 있습니다. 목록에서 수정해 주세요.'; return; }
+    const entry={region,retailer,product,cloud,server,time:start ? start+' ~ '+stop : '',shared:''};
+    if(editingIndex===null) rows.push(entry); else rows[editingIndex]=entry;
+    for(let i=rows.length-1;i>=0;i--)if(rows[i].region===region && rows[i].retailer===retailer && rows[i].product==='미설정')rows.splice(i,1);
+    if(server) { if(start && stop) schedules[scheduleKey(entry)]={start,stop,zone:''}; else delete schedules[scheduleKey(entry)]; try {localStorage.setItem(scheduleStorageKey,JSON.stringify(schedules));} catch(error) {$('editor-message').textContent='시간을 저장하지 못했습니다.';return;} }
+    resetRecord(); saveLocalCatalog('서버와 표시 시간을 이 PC에 저장했습니다.');
+  };
+  $('editor-records').onclick = event => {
+    const edit=event.target.closest('[data-row-edit]'), remove=event.target.closest('[data-row-delete]');
+    const index=Number((edit || remove)?.dataset.rowEdit ?? (edit || remove)?.dataset.rowDelete);
+    if ((!edit && !remove) || !Number.isInteger(index) || !rows[index]) return;
+    if(remove) { if(confirm('이 PC 화면에서만 해당 항목을 삭제할까요?')) { rows.splice(index,1); resetRecord(); saveLocalCatalog('항목을 이 PC 화면에서 삭제했습니다.'); } return; }
+    const row=rows[index]; editingIndex=index; $('record-region').value=row.region; $('record-retailer').value=row.retailer;
+    $('record-product').value=row.product; $('record-server').value=row.server; $('record-cloud').value=row.cloud; $('record-save').textContent='변경 저장';
+    const saved=row.server ? schedules[scheduleKey(row)] : null, match=(row.time || '').match(/(\d{2}:\d{2})\s*~\s*(\d{2}:\d{2})/);
+    $('record-start').value=saved?.start || (match ? match[1] : ''); $('record-stop').value=saved?.stop || (match ? match[2] : '');
+    $('record-form').scrollIntoView({behavior:'smooth',block:'center'});
+  };
+}
+
+$('close').onclick=()=>$('dialog').close();
+$('aws-login').onclick=openAwsLogin;
+$('list').addEventListener('click', event => { const button=event.target.closest('button[data-edit-index]'); if(button) { const row=rows[Number(button.dataset.editIndex)]; if(row && row.cloud==='AWS' && row.server) openSchedule(row); } });
+$('schedule-cancel').onclick=()=>$('schedule-dialog').close();
+$('schedule-reset').onclick=()=>{ if(!editedRow)return; delete schedules[scheduleKey(editedRow)]; if(saveSchedules()){$('schedule-dialog').close();drawPreservingOpen();} };
+$('schedule-form').addEventListener('submit',event=>{ event.preventDefault(); if(!editedRow)return; const start=$('schedule-start').value,stop=$('schedule-stop').value; if(!start||!stop||start===stop){$('schedule-error').textContent='서로 다른 시작 시간과 중지 시간을 입력해 주세요.';return;} schedules[scheduleKey(editedRow)]={start,stop,zone:$('schedule-zone').value}; if(saveSchedules()){$('schedule-dialog').close();drawPreservingOpen();} });
+draw();initEditor();
+</script></body></html>

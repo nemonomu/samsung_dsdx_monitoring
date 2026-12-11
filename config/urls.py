@@ -21,6 +21,7 @@ urlpatterns = [
     path('ds/layer4/', include('apps.ds.ds_layer4.urls')),
 
     # DX apps
+    path('dx/infra/', include('apps.dx.dx_infra.urls', namespace='dx_infra')),
     path('dx/', include('apps.dx.dx_dashboard.urls', namespace='dx_dashboard')),
     path('dx/layer1/', include('apps.dx.dx_layer1.urls', namespace='dx_layer1')),
     path('dx/layer2/', include('apps.dx.dx_layer2.urls', namespace='dx_layer2')),

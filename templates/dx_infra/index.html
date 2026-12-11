@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}DX 인프라 가짜 서버 테스트{% endblock %}
+{% block extra_css %}
+<style>
+.di-page{max-width:1450px;margin:0 auto;padding:24px}.di-hero{background:#1a365d;color:#fff;border-radius:12px;padding:25px 30px}.di-hero h1{font-size:24px;margin:0}.di-hero p{margin:5px 0 0;opacity:.9}.di-notice{margin:18px 0;padding:14px 18px;background:#fff6dd;color:#765800;border-radius:8px;font-size:13px}.di-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden}.di-head{padding:18px 20px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center}.di-head h2{font-size:16px;margin:0}.di-filters{display:flex;gap:10px;padding:16px 20px;flex-wrap:wrap}.di-filters input,.di-filters select{padding:9px 11px;border:1px solid #dbe4ed;border-radius:6px;font:inherit;font-size:13px}.di-filters input{flex:1;min-width:200px}.di-region{background:#f1f5f9;padding:10px 20px;font-weight:700;border-top:1px solid #e2e8f0}.di-retailer{border-top:1px solid #edf1f5}.di-retailer summary{cursor:pointer;padding:14px 20px;font-weight:600}.di-retailer summary small{font-weight:400;color:#64748b;margin-left:8px}.di-scroll{overflow:auto;padding:0 20px 16px}.di-table{width:100%;border-collapse:collapse;min-width:690px}.di-table th,.di-table td{text-align:left;padding:10px 12px;border-bottom:1px solid #edf1f5;font-size:12px}.di-table th{color:#94a3b8;background:#f8fafc}.di-badge{padding:4px 9px;border-radius:20px;background:#fee2e2;color:#b91c1c;font-weight:600}.di-badge.running{background:#dcfce7;color:#15803d}.di-btn{border:0;padding:7px 11px;border-radius:6px;cursor:pointer;font:inherit;font-size:12px;font-weight:600}.di-start{background:#dcfce7;color:#15803d}.di-stop{background:#fee2e2;color:#b91c1c}.di-btn:disabled{opacity:.4;cursor:not-allowed}.di-error{color:#b91c1c;padding:0 20px 12px}.di-help{font-size:12px;color:#64748b;margin:15px 0}.di-empty{padding:24px;color:#64748b}.di-actions{white-space:nowrap}.di-actions button+button{margin-left:5px}
+.di-edit{background:#eff6ff;color:#1d4e78;margin-left:6px}.di-dialog{border:0;border-radius:12px;padding:24px;max-width:460px;width:90%;color:#1e293b;box-shadow:0 24px 80px #0f172a55}.di-dialog::backdrop{background:#17283e88}.di-dialog h2{font-size:18px;margin:0 0 12px}.di-dialog p{font-size:13px;color:#64748b;margin:8px 0}.di-time-fields{display:flex;gap:14px;margin:16px 0}.di-time-fields label{flex:1;font-size:13px;font-weight:600}.di-time-fields input{display:block;width:100%;margin-top:5px;padding:9px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}.di-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.di-save{background:#1a365d;color:#fff}.di-dialog-error{color:#b91c1c!important;min-height:1.5em}
+</style>
+{% endblock %}
+{% block content %}
+<div class="di-page">
+  <form hidden>{% csrf_token %}</form>
+  <div class="di-hero"><h1>DX 인프라 테스트</h1><p>리테일러·제품군별 가짜 서버 시작과 중지</p></div>
+  <div class="di-notice"><strong>가짜 서버 전용 화면입니다.</strong> 실제 AWS에 연결하거나 운영 서버를 제어하지 않습니다. 서버 이름과 연결 관계는 테스트용 예시입니다.</div>
+  <div class="di-card">
+    <div class="di-head"><h2>리테일러별 가짜 서버</h2><button class="di-btn" type="button" id="refresh">새로고침</button></div>
+    <div class="di-filters"><input id="search" aria-label="리테일러 검색" placeholder="리테일러 또는 지역 검색"><select id="region" aria-label="지역 선택"><option value="">전체 지역</option></select><select id="product" aria-label="제품군 선택"><option value="">전체 제품군</option><option>TV</option><option>REF</option><option>LDY</option><option>DRYER</option></select><label><input type="checkbox" id="fail"> 실패 상황 테스트</label></div>
+    <p id="message" class="di-error" role="status"></p><div id="list"><div class="di-empty">가짜 서버를 불러오는 중입니다.</div></div>
+  </div>
+  <p class="di-help">TV · REF(냉장고) · LDY(세탁기) · DRYER(건조기). Bestbuy와 Lowes는 공유 서버 예시입니다.<br>상태와 편집한 시간은 현재 프로그램에만 임시로 저장되며, 프로그램을 다시 시작하면 초기화됩니다. 저장된 시간에 자동 시작·중지되지는 않으며 실제 AWS도 바뀌지 않습니다.</p>
+  <dialog id="schedule-dialog" class="di-dialog" aria-labelledby="schedule-title">
+    <h2 id="schedule-title">시작·중지 시간 수정</h2>
+    <p id="schedule-server"></p><p id="schedule-shared"></p>
+    <p>가짜 화면에만 표시되며 자동으로 실행되지 않습니다. 실제 AWS 일정은 변경되지 않습니다.</p>
+    <form id="schedule-form">
+      <div class="di-time-fields"><label>시작 시간<input id="schedule-start" type="time" required></label><label>중지 시간<input id="schedule-stop" type="time" required></label></div>
+      <p>중지 시간이 시작 시간보다 빠르면 다음 날 중지로 표시합니다.</p>
+      <p id="schedule-error" class="di-dialog-error" role="alert"></p>
+      <div class="di-dialog-actions"><button type="button" id="schedule-cancel" class="di-btn">취소</button><button type="submit" id="schedule-save" class="di-btn di-save">저장</button></div>
+    </form>
+  </dialog>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(() => {
+ const $=id=>document.getElementById(id), list=$('list'), message=$('message');
+ const csrf=()=>document.cookie.split('; ').find(x=>x.startsWith('csrftoken='))?.split('=').slice(1).join('=')||'';
+ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let catalog=[],states={},schedules={},busy=false,open=new Set(),editingId=null;
+ function render(){
+  const query=$('search').value.trim().toLowerCase(),region=$('region').value,product=$('product').value;
+  const filtered=catalog.filter(x=>(!region||x.region===region)&&(!product||x.product===product)&&(!query||[x.region,x.country,x.retailer,x.server_name].join(' ').toLowerCase().includes(query)));
+  const regions=[...new Set(filtered.map(x=>x.region))];
+  list.innerHTML=regions.length?regions.map(r=>{const rr=filtered.filter(x=>x.region===r),names=[...new Set(rr.map(x=>x.retailer))];return '<div class="di-region">'+esc(r)+' · '+esc(rr[0].country)+'</div>'+names.map(name=>{const items=rr.filter(x=>x.retailer===name),key=r+'|'+name;return '<details class="di-retailer" data-group="'+esc(key)+'"'+(open.has(key)||query||product?' open':'')+'><summary>'+esc(name)+'<small>'+items.map(x=>esc(x.product)).join(' · ')+'</small></summary><div class="di-scroll"><table class="di-table"><thead><tr><th>제품군</th><th>가짜 서버</th><th>시작 · 중지 시간</th><th>상태</th><th>제어</th></tr></thead><tbody>'+items.map(x=>{const running=states[x.server_id]==='running',s=schedules[x.server_id],time=s?esc(s.start)+' ~ '+esc(s.stop)+(s.next_day?' (다음 날)':''):'설정 안 됨';return '<tr><td>'+esc(x.product)+'</td><td>'+esc(x.server_name)+'</td><td>'+time+' <button type="button" class="di-btn di-edit" data-edit-id="'+esc(x.server_id)+'"'+(busy?' disabled':'')+'>시간 수정</button></td><td><span class="di-badge'+(running?' running':'')+'">'+(running?'● 실행 중':'● 중지됨')+'</span></td><td class="di-actions"><button class="di-btn di-start" data-id="'+esc(x.server_id)+'" data-action="start"'+(running||busy?' disabled':'')+'>시작</button><button class="di-btn di-stop" data-id="'+esc(x.server_id)+'" data-action="stop"'+(!running||busy?' disabled':'')+'>중지</button></td></tr>'}).join('')+'</tbody></table></div></details>'}).join('')}).join(''):'<div class="di-empty">검색 결과가 없습니다.</div>';
+  list.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)open.add(d.dataset.group);else open.delete(d.dataset.group)}));
+ }
+ async function load(){try{const response=await fetch('{% url "dx_infra:status" %}',{cache:'no-store'});const data=await response.json();if(!response.ok||!data.success||!data.simulation)throw new Error(data.message||'가짜 서버를 불러오지 못했습니다.');catalog=data.catalog;states=data.states;schedules=data.schedules;const select=$('region'),prior=select.value;select.innerHTML='<option value="">전체 지역</option>'+[...new Map(catalog.map(x=>[x.region,x.country])).entries()].map(([r,c])=>'<option value="'+esc(r)+'">'+esc(r)+' · '+esc(c)+'</option>').join('');select.value=prior;render()}catch(e){catalog=[];states={};schedules={};render();message.textContent=e.message}}
+ async function send(id,action){if(busy)return;const affected=[...new Set(catalog.filter(x=>x.server_id===id).map(x=>x.retailer))];const label=action==='start'?'시작':'중지';if(!window.confirm('가짜 서버를 '+label+'하시겠습니까?\n함께 바뀌는 리테일러: '+affected.join(', ')))return;busy=true;message.textContent='';render();try{const response=await fetch('{% url "dx_infra:action" %}',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({server_id:id,action,simulate_failure:$('fail').checked})});const data=await response.json();if(!response.ok||!data.success||!data.simulation)throw new Error(data.message||'가짜 서버 요청에 실패했습니다.');states[data.server_id]=data.state;message.textContent='가짜 서버 '+label+' 완료';}catch(e){message.textContent=e.message||'가짜 서버 요청에 실패했습니다.'}finally{busy=false;render()}}
+ function editSchedule(id){if(busy)return;const entries=catalog.filter(x=>x.server_id===id);if(!entries.length)return;editingId=id;const names=[...new Set(entries.map(x=>x.retailer))],s=schedules[id];$('schedule-server').textContent=entries[0].server_name;$('schedule-shared').textContent='이 가짜 서버에 함께 적용: '+names.join(', ');$('schedule-start').value=s?s.start:'';$('schedule-stop').value=s?s.stop:'';$('schedule-error').textContent='';$('schedule-dialog').showModal()}
+ async function saveSchedule(e){e.preventDefault();if(!editingId||busy)return;busy=true;$('schedule-save').disabled=true;$('schedule-error').textContent='';try{const response=await fetch('{% url "dx_infra:schedule" %}',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({server_id:editingId,start:$('schedule-start').value,stop:$('schedule-stop').value})});const data=await response.json();if(!response.ok||!data.success||!data.simulation)throw new Error(data.message||'시간을 저장하지 못했습니다.');schedules[data.server_id]=data.schedule;$('schedule-dialog').close();message.textContent='가짜 서버 시간 저장 완료 · 실제 AWS에는 반영되지 않았습니다.';}catch(err){$('schedule-error').textContent=err.message||'시간을 저장하지 못했습니다.'}finally{busy=false;$('schedule-save').disabled=false;render()}}
+ list.addEventListener('click',e=>{const edit=e.target.closest('button[data-edit-id]');if(edit){editSchedule(edit.dataset.editId);return}const b=e.target.closest('button[data-id]');if(b)send(b.dataset.id,b.dataset.action)});$('schedule-form').addEventListener('submit',saveSchedule);$('schedule-cancel').addEventListener('click',()=>$('schedule-dialog').close());['search','region','product'].forEach(id=>$(id).addEventListener('input',render));$('refresh').addEventListener('click',load);load();
+})();
+</script>
+{% endblock %}
