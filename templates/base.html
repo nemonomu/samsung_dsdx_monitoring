@@ -35,7 +35,7 @@
                 {% if '/dx/' in request.path %}
                     <!-- DX Navigation -->
                     <a href="/dx/" class="nav-link {% if request.path == '/dx/' %}active{% endif %}">DX 대시보드</a>
-                    {% if user.is_staff %}<a href="/dx/infra/" class="nav-link {% if '/dx/infra/' in request.path %}active{% endif %}">인프라</a>{% endif %}
+                    <a href="/dx/infra/" class="nav-link {% if '/dx/infra/' in request.path %}active{% endif %}">인프라</a>
                     <a href="/dx/layer1/" class="nav-link {% if '/dx/layer1/' in request.path %}active{% endif %}">Layer 1</a>
                     <a href="/dx/layer2/" class="nav-link {% if '/dx/layer2/' in request.path %}active{% endif %}">Layer 2</a>
                     <a href="/dx/layer3/" class="nav-link {% if '/dx/layer3/' in request.path %}active{% endif %}">Layer 3</a>

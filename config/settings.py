@@ -11,6 +11,10 @@ from .config import DB_CONFIG, DB_CONFIG_V2, SERVER_CONFIG
 
 load_dotenv()
 
+# Only the website uses its runtime cloud identities. No default account or project.
+DX_INFRA_AWS_ACCOUNT_ID = os.getenv('DX_INFRA_AWS_ACCOUNT_ID', '').strip()
+DX_INFRA_GCP_PROJECT = os.getenv('DX_INFRA_GCP_PROJECT', '').strip()
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 DX_MONITORING_CACHE_TTL_BY_LAYER = {
     layer: int(os.getenv(f'DX_LAYER{layer}_CACHE_TTL_SECONDS', '60'))

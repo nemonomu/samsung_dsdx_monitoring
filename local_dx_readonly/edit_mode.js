@@ -6,7 +6,16 @@ let regionMeta = {
   SEIB:{continent:'유럽',country:'스페인',countryCode:'ES'}, SEUK:{continent:'유럽',country:'영국',countryCode:'GB'}
 };
 const defaultCountryCodes = Object.fromEntries(Object.entries(regionMeta).map(([key,value])=>[key,value.countryCode]));
-const originalLabels = {...regions};
+const regions = {};
+const correctedAwsNames = {
+  'SEA|SEA_AMZN_TV':'2. dx_SEA_AMZN_TV',
+  'SEA|sea_bby_lowes':'1. dx_SEA_BBY_LOWES',
+  'SEA|dx_sea_wmart_tv':'3. DX_SEA_WMART_TV_DS_BBY',
+  'SEA|dx_sea_homedepot, costco':'dx_homedepot_costco',
+  'SIEL|dx_siel_amzn_JIOMART':'DX_SIEL_JIOMART',
+  'SEM|dx_sem_Liverpool':'Liverpool,HomeDepot',
+  'SEM|dx_sem_Coppel':'dx_Coppel'
+};
 let dashboardTitle = '인프라 모니터링';
 let editMode = false;
 let editingIndex = null;
@@ -23,32 +32,38 @@ function restoreLocalCatalog() {
     const safeRows = saved.rows.filter(row => row && safeRegions[row.region] &&
       typeof row.retailer === 'string' && ['TV','REF','LDY','DRYER','미설정'].includes(row.product) &&
       ['AWS','GCP',''].includes(row.cloud) && typeof row.server === 'string' && typeof row.time === 'string');
+    // Also cover catalogs saved before ECI TV was added, without undoing later edits.
+    if (!saved.catalogVersion) {
+      const isEci = row => row.region === 'SEIB' && row.retailer === 'ECI';
+      const index = safeRows.findIndex(row => isEci(row) && row.cloud === 'AWS' && row.server === 'DX_SEIB_ECI');
+      if (index >= 0 && !safeRows.some(row => isEci(row) && row.product === 'TV')) {
+        safeRows.splice(index, 0, {...safeRows[index], product:'TV'});
+      }
+    }
     // Update only the original aliases; preserve any names the user edited.
     safeRows.forEach(row => {
-      let replacement = '', note = '';
+      let replacement = row.cloud==='AWS' ? (correctedAwsNames[row.region+'|'+row.server] || '') : '';
+
       if(row.region==='SEDA' && row.retailer==='Casas Bahia' && row.server==='casasbahia') {
-        replacement='dx-seda-casas-bahia-cj'; note='제품별 서버 연결 확인 필요';
+        replacement='dx-seda-casas-bahia-cj';
       } else if(row.region==='SEDA' && row.retailer==='Magalu' && row.server==='magalu / magalu v2') {
-        replacement='dx-seda-magalu-v2'; note='기존 Magalu 서버와 제품별 연결 확인 필요';
+        replacement='dx-seda-magalu-v2';
       } else if(row.region==='SIEL' && row.retailer==='Flipkart' && row.product==='TV' && row.server==='fpkt-tv') {
-        replacement='dx-siel-fpkt-tv'; note='TV · REF · LDY 공용';
+        replacement='dx-siel-fpkt-tv';
       } else if(row.region==='SIEL' && row.retailer==='Flipkart' && ['REF','LDY'].includes(row.product) && row.cloud==='GCP' && !row.server) {
-        replacement='dx-siel-fpkt-tv'; note='TV · REF · LDY 공용';
+        replacement='dx-siel-fpkt-tv';
       } else if(row.region==='SEIB' && row.retailer==='MediaMarkt' && ['LDY','DRYER'].includes(row.product) && row.cloud==='AWS' && !row.server) {
-        replacement='dx_seib_mmkt_tv,ref'; note='TV · REF · LDY · DRYER 공용';
+        replacement='dx_seib_mmkt_tv,ref';
         if(!row.time) row.time='00:50 ~ 06:00';
       } else if(row.region==='SEIB' && row.retailer==='Carrefour' && row.product==='TV' && row.cloud==='AWS' && !row.server) {
-        replacement='seib_ldy,dryer (Carrefour)'; note='TV · LDY · DRYER 공용';
+        replacement='seib_ldy,dryer (Carrefour)';
         if(!row.time) row.time='00:50 ~ 06:00';
       }
       if(replacement){
         const oldKey=scheduleKey(row), newKey=scheduleKey({...row,server:replacement});
         if(schedules[oldKey] && !schedules[newKey]) schedules[newKey]=schedules[oldKey];
-        row.server=replacement; row.shared=note;
+        row.server=replacement;
       }
-      if(row.region==='SIEL' && row.retailer==='Flipkart' && row.product==='TV' && row.server==='dx-siel-fpkt-tv' && !row.shared) row.shared='TV · REF · LDY 공용';
-      if(row.region==='SEIB' && row.retailer==='MediaMarkt' && row.server==='dx_seib_mmkt_tv,ref' && row.shared==='MediaMarkt TV / REF · 일정 연결 확인 필요') row.shared='TV · REF · LDY · DRYER 공용';
-      if(row.region==='SEIB' && row.retailer==='Carrefour' && row.server==='seib_ldy,dryer (Carrefour)' && row.shared==='Carrefour LDY / DRYER · 일정 연결 확인 필요') row.shared='TV · LDY · DRYER 공용';
     });
     try { localStorage.setItem(scheduleStorageKey,JSON.stringify(schedules)); } catch(error) {}
     regionMeta = safeRegions;
@@ -64,8 +79,9 @@ function synchronizeRegions() {
 }
 function saveLocalCatalog(message) {
   try {
-    localStorage.setItem(catalogStorageKey, JSON.stringify({title:dashboardTitle, regions:regionMeta, rows}));
+    localStorage.setItem(catalogStorageKey, JSON.stringify({catalogVersion:2, title:dashboardTitle, regions:regionMeta, rows}));
     synchronizeRegions();
+    if (!regionMeta[area]) area = '전체';
     document.querySelector('.hero h1').textContent = dashboardTitle;
     renderSide(); refreshEditor(); draw();
     $('editor-message').textContent = message;
@@ -73,29 +89,46 @@ function saveLocalCatalog(message) {
   } catch (error) { $('editor-message').textContent = '이 브라우저에 저장하지 못했습니다.'; return false; }
 }
 function showMonitor(code) {
-  editMode = false; area = code || '전체';
-  $('monitor-view').hidden = false; $('edit-view').hidden = true;
-  renderSide(); draw();
+  editMode = false;
+  area = code && regionMeta[code] ? code : '전체';
+  $('monitor-view').hidden = false;
+  $('edit-view').hidden = true;
+  $('open-editor').hidden = false;
+  renderSide();
+  draw();
 }
 function showEditor() {
   editMode = true;
   $('monitor-view').hidden = true; $('edit-view').hidden = false;
+  $('open-editor').hidden = true;
   $('title-input').value = dashboardTitle;
-  renderSide(); refreshEditor();
+  refreshEditor();
+  if (regionMeta[area]) {
+    ['geo-select', 'rename-region', 'record-region'].forEach(id => { $(id).value=area; $(id).onchange(); });
+  }
+  renderSide();
+}
+const continents = ['북미','남미','아시아','유럽','오세아니아','아프리카','기타'];
+function orderedRegions() {
+  return continents.flatMap(part => Object.keys(regionMeta).filter(code => regionMeta[code].continent === part));
 }
 function renderSide() {
-  const aside = document.querySelector('aside');
-  const continents = ['북미','남미','유럽','아시아','오세아니아','아프리카','기타'];
-  let content = '<h3>'+esc(dashboardTitle)+'</h3><button class="side '+(!editMode && area==='전체'?'on':'')+'" data-nav="전체">▤　전체 보기</button><button class="edit-side '+(editMode?'on':'')+'" id="open-editor">⚙　편집 모드</button>';
-  continents.forEach(continent => {
-    const codes = Object.keys(regionMeta).filter(code => regionMeta[code].continent === continent);
-    if (!codes.length) return;
-    content += '<div class="edit-side-label">'+esc(continent)+'</div>';
-    codes.forEach(code => { content += '<button class="side '+(!editMode && area===code?'on':'')+'" data-nav="'+esc(code)+'">'+esc(regions[code])+'</button>'; });
+  const aside=$('dx-areas');
+  let content = '<button type="button" aria-current="'+(!editMode && area==='전체')+'" data-nav="전체">'+icon('globe')+'전체 지역</button>';
+  let options = '<option value="전체">전체 지역</option>';
+  let part = '';
+  orderedRegions().forEach(code => {
+    const meta=regionMeta[code];
+    if (part!==meta.continent) {
+      part=meta.continent;
+      content+='<div class="continent">'+esc(part)+'</div>';
+    }
+    content+='<button type="button" aria-current="'+(!editMode && area===code)+'" data-nav="'+esc(code)+'"><span class="iso">'+esc(meta.countryCode)+'</span>'+esc(meta.country)+'<span class="unit">'+esc(code)+'</span></button>';
+    options+='<option value="'+esc(code)+'">'+esc(meta.countryCode+' · '+meta.country)+'</option>';
   });
-  aside.innerHTML = content;
-  aside.querySelectorAll('[data-nav]').forEach(button => { button.onclick = () => showMonitor(button.dataset.nav); });
-  $('open-editor').onclick = showEditor;
+  aside.innerHTML=content;
+  $('dx-area').innerHTML=options;
+  $('dx-area').value=area;
 }
 function refreshEditor() {
   const codes = Object.keys(regionMeta);
@@ -131,11 +164,18 @@ function resetRecord() {
 }
 function initEditor() {
   restoreLocalCatalog(); synchronizeRegions();
-  products['미설정']='제품군 설정 필요';
+
   $('geo-country-select').innerHTML='<option value="">국가 선택</option>'+allCountries.map(item=>'<option value="'+esc(item.code)+'">'+esc(item.name)+' ('+esc(item.code)+')</option>').join('');
   document.querySelector('.hero h1').textContent = dashboardTitle;
   renderSide(); refreshEditor(); draw();
-  $('back-monitor').onclick = () => showMonitor('전체');
+  if ($('back-monitor')) $('back-monitor').onclick = event => { event.preventDefault(); if(editMode) showMonitor(area); };
+  $('editor-close').onclick = () => showMonitor(area);
+  $('open-editor').onclick = showEditor;
+  $('dx-areas').onclick = event => {
+    const button = event.target.closest('[data-nav]');
+    if (button) selectArea(button.dataset.nav);
+  };
+  $('dx-area').onchange = () => selectArea($('dx-area').value);
   $('title-form').onsubmit = event => { event.preventDefault(); dashboardTitle=$('title-input').value.trim(); if(dashboardTitle) saveLocalCatalog('화면 이름을 이 PC에 저장했습니다.'); };
   $('geo-select').onchange = () => {
     const code=$('geo-select').value, info=regionMeta[code];
@@ -179,7 +219,7 @@ function initEditor() {
     const region=$('rename-region').value, name=$('rename-value').value.trim();
     if(!region || !name){$('editor-message').textContent='국가와 추가할 리테일러 이름을 입력해 주세요.';return;}
     if(rows.some(row=>row.region===region && row.retailer===name)){$('editor-message').textContent='이미 등록된 리테일러입니다.';return;}
-    rows.push({region,retailer:name,product:'미설정',cloud:'',server:'',time:'',shared:''});
+    rows.push({region,retailer:name,product:'미설정',cloud:'',server:'',time:''});
     $('rename-value').value=''; saveLocalCatalog('리테일러를 추가했습니다. 제품·서버를 등록해 주세요.');
   };
   $('retailer-delete').onclick=()=>{
@@ -196,7 +236,7 @@ function initEditor() {
     const server=$('record-server').value.trim(), start=$('record-start').value, stop=$('record-stop').value, cloud=$('record-cloud').value;
     if(!region || !retailer || (start && !stop) || (!start && stop) || (start && start===stop)) { $('editor-message').textContent='리테일러와 서로 다른 시작·중지 시간을 확인해 주세요.'; return; }
     if(rows.some((row,index)=>index!==editingIndex && row.region===region && row.retailer===retailer && row.product===product && row.cloud===cloud)) { $('editor-message').textContent='같은 리테일러와 제품군이 이미 있습니다. 목록에서 수정해 주세요.'; return; }
-    const entry={region,retailer,product,cloud,server,time:start ? start+' ~ '+stop : '',shared:''};
+    const entry={region,retailer,product,cloud,server,time:start ? start+' ~ '+stop : ''};
     if(editingIndex===null) rows.push(entry); else rows[editingIndex]=entry;
     for(let i=rows.length-1;i>=0;i--)if(rows[i].region===region && rows[i].retailer===retailer && rows[i].product==='미설정')rows.splice(i,1);
     if(server) { if(start && stop) schedules[scheduleKey(entry)]={start,stop,zone:''}; else delete schedules[scheduleKey(entry)]; try {localStorage.setItem(scheduleStorageKey,JSON.stringify(schedules));} catch(error) {$('editor-message').textContent='시간을 저장하지 못했습니다.';return;} }

@@ -1,0 +1,21 @@
+{
+  "[\"SEA\",\"2. dx_SEA_AMZN_TV\"]": "us-east-2",
+  "[\"SEA\",\"1. dx_SEA_BBY_LOWES\"]": "us-east-2",
+  "[\"SEA\",\"3. DX_SEA_WMART_TV_DS_BBY\"]": "us-east-2",
+  "[\"SEA\",\"dx_homedepot_costco\"]": "us-west-1",
+  "[\"SIEL\",\"DX_SIEL_AMZN_TV\"]": "ap-south-1",
+  "[\"SIEL\",\"DX_SIEL_AMZN_REF\"]": "ap-south-1",
+  "[\"SIEL\",\"DX_SIEL_AMZN_LDY\"]": "ap-south-1",
+  "[\"SIEL\",\"DX_SIEL_JIOMART\"]": "ap-south-1",
+  "[\"SEG\",\"DX_SEG_AMZN_TV_REF\"]": "eu-central-1",
+  "[\"SEG\",\"DX_SEG_OTTO_MMKT\"]": "eu-central-1",
+  "[\"SEG\",\"DX_SEG_EXPERT\"]": "eu-central-1",
+  "[\"SEM\",\"Liverpool,HomeDepot\"]": "mx-central-1",
+  "[\"SEM\",\"dx_Coppel\"]": "mx-central-1",
+  "[\"TSE\",\"TSE_HOMEPRO\"]": "ap-southeast-7",
+  "[\"SEIB\",\"dx_seib_mmkt_tv,ref\"]": "eu-south-2",
+  "[\"SEIB\",\"seib_ldy,dryer (Carrefour)\"]": "eu-south-2",
+  "[\"SEIB\",\"DX_SEIB_ECI\"]": "eu-south-2",
+  "[\"SEUK\",\"dx_seuk_ao_currys\"]": "eu-west-2",
+  "[\"SEUK\",\"dx_seuk_amazon_argos\"]": "eu-west-2"
+}

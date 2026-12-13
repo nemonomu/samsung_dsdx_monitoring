@@ -1,10 +1,9 @@
 from django.urls import path
-from . import views
+from . import cloud_views
 
 app_name = 'dx_infra'
 urlpatterns = [
-    path('', views.index, name='index'),
-    path('api/status/', views.status, name='status'),
-    path('api/action/', views.action, name='action'),
-    path('api/schedule/', views.schedule, name='schedule'),
+    path('', cloud_views.index, name='index'),
+    path('api/session/', cloud_views.session, name='session'),
+    path('api/<str:provider>/<str:operation>/', cloud_views.cloud_request, name='cloud'),
 ]

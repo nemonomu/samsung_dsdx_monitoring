@@ -56,7 +56,7 @@ account_urls = ([path('admin/', dummy, name='admin_dashboard'), path('logout/', 
 urls.urlpatterns = [
     path('static/<path:path>', serve, {'document_root': str(ROOT / 'static')}),
     path('accounts/', include(account_urls, namespace='accounts')),
-    path('dx/infra/', include(('apps.dx.dx_infra.urls', 'dx_infra'), namespace='dx_infra')),
+    path('dx/infra/', include(('apps.dx.dx_infra.simulation_urls', 'dx_infra'), namespace='dx_infra')),
 ]
 sys.modules[urls.__name__] = urls
 

@@ -22,6 +22,7 @@ django.setup()
 from django.http import HttpResponse
 from django.test import Client, RequestFactory, override_settings
 from django.urls import include, path
+from apps.accounts.middleware import LoginRequiredMiddleware
 from apps.dx.dx_infra import services, views
 
 
@@ -33,7 +34,7 @@ account_urls = ([path('login/', dummy, name='login'), path('logout/', dummy, nam
                  path('admin/', dummy, name='admin_dashboard'),
                  path('session/', dummy, name='session_status')], 'accounts')
 urlpatterns = [path('accounts/', include(account_urls, namespace='accounts')),
-               path('dx/infra/', include(('apps.dx.dx_infra.urls', 'dx_infra'), namespace='dx_infra'))]
+               path('dx/infra/', include(('apps.dx.dx_infra.simulation_urls', 'dx_infra'), namespace='dx_infra'))]
 
 
 class FakeUserMiddleware:
@@ -41,7 +42,8 @@ class FakeUserMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        request.user = SimpleNamespace(is_authenticated=True, is_staff=True, is_superuser=False,
+        request.user = SimpleNamespace(is_authenticated=True, is_staff=False, is_superuser=False,
+                                       profile=SimpleNamespace(can_access_dx=True),
                                        username='tester', get_username=lambda: 'tester')
         return self.get_response(request)
 
@@ -99,28 +101,31 @@ class SimulationTests(unittest.TestCase):
                 services.set_schedule(server, start, stop, 'tester')
         self.assertIsNone(services.status()['schedules'][target])
 
-    def test_nonstaff_cannot_call_action(self):
-        request = RequestFactory().post('/dx/infra/api/action/',
-            data=json.dumps({'server_id': services.CATALOG[0]['server_id'], 'action': 'start'}),
-            content_type='application/json')
-        request.user = SimpleNamespace(is_authenticated=True, is_staff=False, is_superuser=False)
-        with patch.object(services, 'action') as action:
-            self.assertEqual(403, views.action(request).status_code)
-            action.assert_not_called()
+    def test_no_dx_access_blocks_page_and_all_infra_endpoints(self):
+        for suffix in ('', 'api/status/', 'api/action/', 'api/schedule/'):
+            with self.subTest(suffix=suffix):
+                request = RequestFactory().get('/dx/infra/' + suffix)
+                request.user = SimpleNamespace(is_authenticated=True, is_staff=False, is_superuser=False,
+                                               profile=SimpleNamespace(can_access_dx=False))
+                handler = unittest.mock.Mock()
+                with patch('apps.accounts.middleware.render', return_value=HttpResponse(status=403)) as denied:
+                    self.assertEqual(403, LoginRequiredMiddleware(handler)(request).status_code)
+                    self.assertEqual(403, denied.call_args.kwargs['status'])
+                handler.assert_not_called()
 
-    def test_nonstaff_cannot_edit_schedule(self):
-        request = RequestFactory().post('/dx/infra/api/schedule/',
-            data=json.dumps({'server_id': services.CATALOG[0]['server_id'], 'start': '09:00', 'stop': '10:00'}),
-            content_type='application/json')
-        request.user = SimpleNamespace(is_authenticated=True, is_staff=False, is_superuser=False)
-        with patch.object(services, 'set_schedule') as update:
-            self.assertEqual(403, views.schedule(request).status_code)
-            update.assert_not_called()
+    @override_settings(ROOT_URLCONF=__name__)
+    def test_anonymous_user_must_log_in(self):
+        request = RequestFactory().get('/dx/infra/')
+        request.user = SimpleNamespace(is_authenticated=False)
+        response = LoginRequiredMiddleware(views.index)(request)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/accounts/login/', response.url)
 
     @override_settings(ROOT_URLCONF=__name__, MIDDLEWARE=[
         'django.middleware.csrf.CsrfViewMiddleware',
-        'tests.test_dx_infra_simulation.FakeUserMiddleware'])
-    def test_csrf_and_end_to_end_local_requests(self):
+        'tests.test_dx_infra_simulation.FakeUserMiddleware',
+        'apps.accounts.middleware.LoginRequiredMiddleware'])
+    def test_dx_member_can_access_menu_and_endpoints_with_csrf(self):
         client = Client(enforce_csrf_checks=True)
         target = services.CATALOG[0]['server_id']
         payload = json.dumps({'server_id': target, 'action': 'start'})
@@ -129,6 +134,7 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual('stopped', services.status()['states'][target])
         page = client.get('/dx/infra/')
         self.assertEqual(200, page.status_code)
+        self.assertIn(b'href="/dx/infra/"', page.content)
         self.assertIn('가짜 서버 전용 화면'.encode(), page.content)
         token = client.cookies['csrftoken'].value
         response = client.post('/dx/infra/api/action/', data=payload, content_type='application/json',

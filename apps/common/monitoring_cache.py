@@ -252,6 +252,9 @@ old result after a write. Legacy layer URLs use the same invalidation path.
         self.get_response = get_response
 
     def __call__(self, request):
+        # VM operations never change Layer 1/2 statistics.
+        if request.path_info.startswith('/dx/infra/api/'):
+            return self.get_response(request)
         # These routes write separate records or copy originals to backup tables.
         if request.path_info in ('/dx/documents/manual/save/',
                                  '/dx/layer1/retail/api/backup/',

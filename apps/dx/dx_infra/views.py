@@ -2,7 +2,7 @@ import json
 import logging
 
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, JsonResponse
+from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
@@ -12,15 +12,11 @@ from . import services
 logger = logging.getLogger(__name__)
 
 
-def _allowed(request):
-    return request.user.is_authenticated and (request.user.is_staff or request.user.is_superuser)
-
-
+# LoginRequiredMiddleware applies the site's normal DX access policy to /dx/infra/.
 @login_required
+@never_cache
 @require_GET
 def index(request):
-    if not _allowed(request):
-        return HttpResponse('관리자만 사용할 수 있습니다.', status=403)
     return render(request, 'dx_infra/index.html')
 
 
@@ -35,8 +31,6 @@ def _error(exc):
 @never_cache
 @require_GET
 def status(request):
-    if not _allowed(request):
-        return JsonResponse({'success': False, 'message': '권한이 없습니다.'}, status=403)
     try:
         return JsonResponse({'success': True, **services.status()})
     except Exception as exc:
@@ -47,8 +41,6 @@ def status(request):
 @never_cache
 @require_POST
 def action(request):
-    if not _allowed(request):
-        return JsonResponse({'success': False, 'message': '권한이 없습니다.'}, status=403)
     try:
         data = json.loads(request.body)
         if not isinstance(data, dict) or set(data) not in ({'action', 'server_id'}, {'action', 'server_id', 'simulate_failure'}):
@@ -66,8 +58,6 @@ def action(request):
 @never_cache
 @require_POST
 def schedule(request):
-    if not _allowed(request):
-        return JsonResponse({'success': False, 'message': '권한이 없습니다.'}, status=403)
     try:
         data = json.loads(request.body)
         if not isinstance(data, dict) or set(data) != {'server_id', 'start', 'stop'}:

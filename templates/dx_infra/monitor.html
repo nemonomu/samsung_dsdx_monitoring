@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}DX 인프라 모니터링{% endblock %}
+{% block extra_css %}
+<style>
+{{ styles|safe }}
+.main-content { padding:0 }
+#dx-console .shell { min-height:calc(100vh - 110px) }
+#dx-console .top { min-height:48px; height:auto; padding-block:8px }
+#dx-console .top::before { content:"클라우드 연결"; font-weight:600; color:var(--dim) }
+@media(max-width:1280px) {
+  .nav-container { flex-wrap:wrap; padding:8px 12px; height:auto; gap:6px }
+  .nav-links { order:3; width:100%; overflow-x:auto; gap:2px }
+  .nav-link { white-space:nowrap; padding:6px 10px; font-size:13px }
+  .nav-user { margin:0; padding:0; border:0; gap:6px; min-width:0 }
+  .nav-username { max-width:24vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+}
+@media(max-width:650px) {
+  #dx-console .top::before { display:none }
+  .nav-logo { gap:6px; font-size:14px }
+  .logo-icon { width:26px; height:26px }
+  .nav-user:has(.nav-admin) .nav-username { display:none }
+}
+</style>
+{% endblock %}
+{% block content %}
+<div id="dx-web" data-api="{% url 'dx_infra:index' %}api/">
+  {% csrf_token %}
+  {{ content|safe }}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(() => {
+'use strict';
+{{ data|safe }}
+{{ scripts|safe }}
+})();
+</script>
+{% endblock %}
