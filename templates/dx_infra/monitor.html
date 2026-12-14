@@ -59,13 +59,13 @@
   <button id="remote-info" type="button" aria-haspopup="dialog" aria-controls="remote-help">원격 접속 안내</button>
   <dialog id="remote-help" class="monitor-dialog" aria-labelledby="remote-title">
     <h2 id="remote-title">Windows 원격 접속</h2>
-    <p class="selected-name">처음 쓰는 PC에서 한 번만 등록하세요.</p>
-    <p>등록 도구의 압축을 풀고 <strong>Install.cmd</strong>를 실행하세요. 회사 PC에서 실행이 제한되면 전산 담당자에게 문의하세요.</p>
+    <p class="selected-name">처음 사용하거나 이전 버전에서 업데이트할 때 한 번만 등록하세요.</p>
+    <p>압축을 모두 풀고 <strong>Install.cmd</strong>를 실행하세요. GCP에는 팀의 Windows 로그인 이름이 자동으로 입력됩니다.</p>
     <p>서버 옆 <strong>접속</strong>을 누르고 브라우저에서 <strong>열기</strong>를 선택하세요. Windows에서 서버 주소를 확인하고 필요한 경우에만 클립보드를 체크하세요.</p>
-    <p>암호는 Windows 보안 창에만 입력하세요.</p>
+    <p>암호는 Windows 보안 창에만 입력하세요. 등록 파일은 DX 팀 안에서만 사용하세요.</p>
     <div class="modal-actions">
       <button type="button" class="basic" id="remote-close" autofocus>닫기</button>
-      <a class="strong" href="https://raw.githubusercontent.com/nemonomu/samsung_dsdx_monitoring/codex/dx-instance-automation-v2/tools/dx_rdp/DX-RDP-Setup.zip" rel="noreferrer" target="_blank">등록 도구 받기</a>
+      <a class="strong" href="{% url 'dx_infra:rdp_setup' %}">등록 도구 받기</a>
     </div>
   </dialog>
 </div>

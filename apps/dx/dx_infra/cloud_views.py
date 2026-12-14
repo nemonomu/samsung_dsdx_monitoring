@@ -3,9 +3,10 @@ import json
 import logging
 import time
 from contextlib import closing
+from zipfile import BadZipFile
 
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
@@ -13,7 +14,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from local_dx_readonly.build_view import web_assets
 from . import cloud
-from .rdp import launch_url
+from .rdp import launch_url, team_setup
 
 logger = logging.getLogger(__name__)
 SESSION = 'dx_infra_'
@@ -26,6 +27,21 @@ WATCH_SECONDS = 240
 @require_GET
 def index(request):
     return render(request, 'dx_infra/monitor.html', web_assets())
+
+
+@login_required
+@never_cache
+@require_GET
+def rdp_setup(request):
+    try:
+        data = team_setup()
+    except (OSError, ValueError, BadZipFile):
+        return HttpResponse('등록 도구를 준비할 수 없습니다. DX 담당자에게 문의해 주세요.',
+                            content_type='text/plain; charset=utf-8', status=503)
+    response = HttpResponse(data, content_type='application/zip')
+    response['Content-Disposition'] = 'attachment; filename="DX-RDP-Setup.zip"'
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response
 
 
 def _public(snapshot):

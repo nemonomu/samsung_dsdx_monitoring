@@ -1,8 +1,11 @@
 """Sign a short-lived handoff to the Windows DX remote desktop launcher."""
 import base64
 import ipaddress
+import re
 import time
+from io import BytesIO
 from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
@@ -11,6 +14,21 @@ from .cloud import CloudError
 
 
 SIGNING_KEY = Path('/etc/dx-infra-web/launch-signing.pem')
+GCP_WINDOWS_USER = Path('/etc/dx-infra-web/gcp-rdp-user')
+SETUP = Path(__file__).resolve().parents[3] / 'tools' / 'dx_rdp' / 'DX-RDP-Setup.zip'
+
+
+def team_setup():
+    # Only the authenticated response carries the team name. Never modify the public ZIP.
+    name = GCP_WINDOWS_USER.read_bytes().strip()
+    if not re.fullmatch(rb'[A-Za-z0-9_][A-Za-z0-9_.-]{0,19}', name):
+        raise ValueError('Invalid Windows login name')
+    data = BytesIO(SETUP.read_bytes())
+    with ZipFile(data, 'a', compression=ZIP_DEFLATED) as package:
+        if sorted(package.namelist()) != ['DxRdp.cs', 'Install.cmd', 'Uninstall.cmd']:
+            raise ValueError('Unexpected DX installer contents')
+        package.writestr('GcpWindowsUser.txt', name + b'\r\n')
+    return data.getvalue()
 
 
 def _encode(data):

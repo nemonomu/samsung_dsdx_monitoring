@@ -23,8 +23,9 @@ internal static class DxRdp
         return Convert.FromBase64String(text.Replace('-', '+').Replace('_', '/') + "==");
     }
 
-    internal static string Verify(string uri)
+    internal static string Verify(string uri, out bool isGcp)
     {
+        isGcp = false;
         if (uri == null || uri.Length > 800) return null;
         Match m = Regex.Match(uri, Pattern, RegexOptions.CultureInvariant);
         if (!m.Success) return null;
@@ -45,18 +46,33 @@ internal static class DxRdp
             if (!rsa.VerifyData(Encoding.ASCII.GetBytes(m.Groups[1].Value), Decode(m.Groups[5].Value),
                                 HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)) return null;
         }
+        // Only trust the provider in a verified payload.
+        isGcp = m.Groups[1].Value.StartsWith("v1/gcp/", StringComparison.Ordinal);
         return ip.ToString();
     }
 
-    internal static string Settings(string address)
+    static bool IsWindowsName(string name)
     {
-        return "full address:s:" + address + "\r\nusername:s:Administrator\r\n" +
+        return !String.IsNullOrEmpty(name) && Regex.IsMatch(name, @"\A[A-Za-z0-9_][A-Za-z0-9_.-]{0,19}\z");
+    }
+
+    internal static string Settings(string address, bool isGcp)
+    {
+        string user = "Administrator";
+        if (isGcp)
+        {
+            // Only the local DX registration supplies the GCP Windows name.
+            string local = Registry.GetValue(@"HKEY_CURRENT_USER\" + Key, "GcpWindowsUser", null) as string;
+            if (IsWindowsName(local))
+                user = local;
+        }
+        return "full address:s:" + address + "\r\nusername:s:" + user + "\r\n" +
                "prompt for credentials:i:1\r\nredirectclipboard:i:1\r\n" +
-               "redirectprinters:i:0\r\nredirectsmartcards:i:0\r\nredirectwebauthn:i:0\r\n" +
+               "redirectprinters:i:1\r\nredirectsmartcards:i:1\r\nredirectwebauthn:i:1\r\n" +
                "redirectdrives:i:0\r\ndrivestoredirect:s:\r\n";
     }
 
-    static void Connect(string address)
+    static void Connect(string address, bool isGcp)
     {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".rdp");
         string windowsClient = Path.Combine(Environment.SystemDirectory, "mstsc.exe");
@@ -64,7 +80,7 @@ internal static class DxRdp
         {
             using (var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             using (var writer = new StreamWriter(file, Encoding.Unicode))
-                writer.Write(Settings(address));
+                writer.Write(Settings(address, isGcp));
             using (var client = Process.Start(new ProcessStartInfo(windowsClient, "\"" + path + "\"") {
                 UseShellExecute = false, WorkingDirectory = Environment.SystemDirectory
             }))
@@ -76,8 +92,14 @@ internal static class DxRdp
         }
     }
 
-    static int Register(bool remove)
+    static int Register(bool remove, string nameFile = null)
     {
+        string gcpUser = null;
+        if (nameFile != null)
+        {
+            gcpUser = File.ReadAllText(nameFile).Trim();
+            if (!IsWindowsName(gcpUser)) throw new InvalidDataException();
+        }
         string command = "\"" + Application.ExecutablePath + "\" \"%1\"";
         const string action = @"\shell\open\command";
         using (var existing = Registry.CurrentUser.OpenSubKey(Key))
@@ -89,6 +111,7 @@ internal static class DxRdp
         }
         string question = remove ? "이 PC에서 DX 원격 접속 링크 등록을 해제할까요?" :
             "이 PC의 현재 Windows 사용자에게 DX 원격 접속 링크를 등록할까요?\n\nDX에서 접속을 누르면 Windows 원격 데스크톱이 열립니다. 암호는 저장하지 않습니다.";
+        if (gcpUser != null) question += "\nGCP에는 팀의 Windows 로그인 이름을 사용합니다.";
         if (MessageBox.Show(question, Caption, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             return 2;
         if (remove)
@@ -99,6 +122,7 @@ internal static class DxRdp
             {
                 root.SetValue("", "URL:DX Remote Desktop");
                 root.SetValue("URL Protocol", "");
+                if (gcpUser != null) root.SetValue("GcpWindowsUser", gcpUser);
                 using (var open = root.CreateSubKey(@"shell\open\command"))
                     open.SetValue("", command);
             }
@@ -112,15 +136,17 @@ internal static class DxRdp
     {
         try
         {
+            if (args.Length == 2 && args[0] == "--install") return Register(false, args[1]);
             if (args.Length != 1) return 1;
             if (args[0] == "--install" || args[0] == "--remove") return Register(args[0] == "--remove");
-            string ip = Verify(args[0]);
+            bool isGcp;
+            string ip = Verify(args[0], out isGcp);
             if (ip == null)
             {
                 MessageBox.Show("접속 링크가 만료되었거나 유효하지 않습니다. DX 인프라에서 다시 접속하세요.", Caption);
                 return 1;
             }
-            Connect(ip);
+            Connect(ip, isGcp);
             return 0;
         }
         catch
