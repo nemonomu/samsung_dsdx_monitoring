@@ -5,9 +5,11 @@ import logging
 import time
 from contextlib import closing
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
+from django.utils.crypto import salted_hmac
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
@@ -25,7 +27,9 @@ WATCH_SECONDS = 240
 @never_cache
 @require_GET
 def index(request):
-    return render(request, 'dx_infra/monitor.html', web_assets())
+    # Do not reuse one colleague's Windows name for another DX login in this browser.
+    scope = salted_hmac('dx-infra-rdp', str(request.user.pk)).hexdigest()
+    return render(request, 'dx_infra/monitor.html', {**web_assets(), 'rdp_scope': scope})
 
 
 def _public(snapshot):
@@ -44,7 +48,10 @@ def _public(snapshot):
 @never_cache
 @require_GET
 def session(request):
+    # A missing snapshot is a first visit. An empty one means the user disconnected.
+    auto = bool(getattr(settings, 'DX_INFRA_GCP_PROJECT', '')) and SESSION + 'gcp' not in request.session
     return JsonResponse({**_public(request.session.get(SESSION + 'aws', {})),
+                         'gcp_auto_connect': auto,
                          'gcp': _public(request.session.get(SESSION + 'gcp', {}))})
 
 
@@ -130,7 +137,10 @@ def cloud_request(request, provider, operation):
     registry = cloud.REGISTRY[provider]
     snapshot = request.session.get(slot, {})
     if operation == 'logout':
-        request.session.pop(slot, None)
+        if provider == 'gcp':
+            request.session[slot] = {}
+        else:
+            request.session.pop(slot, None)
         return JsonResponse(_public({}))
     try:
         if operation == 'status':

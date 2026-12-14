@@ -42,7 +42,7 @@ class FakeUserMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        request.user = SimpleNamespace(is_authenticated=True, is_staff=False, is_superuser=False,
+        request.user = SimpleNamespace(pk=1, is_authenticated=True, is_staff=False, is_superuser=False,
                                        profile=SimpleNamespace(can_access_dx=True),
                                        username='tester', get_username=lambda: 'tester')
         return self.get_response(request)

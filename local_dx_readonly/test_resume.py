@@ -36,6 +36,31 @@ class ResumeTests(unittest.TestCase):
         handler.do_POST()
         self.assertTrue(handler.send_json.call_args.args[0]['ok'])
 
+    def test_google_account_is_passed_only_to_google_login(self):
+        account = 'demo@example.invalid'
+        with mock.patch.object(server.gcp, '_login', None), mock.patch.object(server.subprocess, 'Popen') as launch:
+            launch.return_value.poll.return_value = None
+            self.post('gcp/login', {'account': account})
+            self.assertFalse(server.gcp.login({'account': account})['ok'])
+            launch.assert_called_once()
+            self.assertEqual(launch.call_args.args[0][1:], ['auth', 'login', account, '--brief', '--quiet'])
+            self.assertFalse(launch.call_args.kwargs['shell'])
+            for stream in ('stdout', 'stderr'):
+                self.assertEqual(launch.call_args.kwargs[stream], server.subprocess.DEVNULL)
+        server.gcp.logout.assert_called_once()
+        self.assertFalse(server.PRIVATE_SETTINGS.exists())
+        self.google.assert_not_called()
+        self.aws.assert_not_called()
+
+    def test_google_login_accepts_only_an_optional_email(self):
+        for body in (None, {'project_id': 'demo-test'}, {'account': '--option'},
+                     {'account': 'demo@example.invalid & other'}, {'account': 'demo@example.invalid', 'extra': 'x'}):
+            self.assertFalse(server.gcp.login(body)['ok'])
+        server.gcp.logout.assert_not_called()
+        with mock.patch.object(server.gcp, '_login', None), mock.patch.object(server.subprocess, 'Popen') as launch:
+            self.post('gcp/login')
+            self.assertEqual(launch.call_args.args[0][1:], ['auth', 'login', '--brief', '--quiet'])
+
     def test_restore_only_approved_targets_once_without_secrets_or_actions(self):
         self.post('status', {'targets': server.aws_targets([self.aws_key])})
         self.post('gcp/status', {'keys': [self.gcp_key]})
@@ -68,6 +93,22 @@ class ResumeTests(unittest.TestCase):
         server.restore_connections()
         self.aws.assert_not_called()
         self.google.assert_called_once_with([self.gcp_key])
+
+    def test_gcp_first_visit_manual_logout_and_reconnect(self):
+        folder = server.PRIVATE_SETTINGS.parent
+        cli = folder / 'gcloud.cmd'
+        with mock.patch.object(server.gcp, 'BASE', folder), mock.patch.object(server.gcp, 'CLI', cli):
+            self.assertFalse(server.gcp_auto_connect())
+            cli.touch()
+            (folder / 'gcp-project.txt').touch()
+            self.assertTrue(server.gcp_auto_connect())
+            self.post('gcp/logout')
+            self.assertFalse(server.gcp_auto_connect())
+            server.restore_connections()
+            self.google.assert_not_called()
+            self.post('gcp/status', {'keys': [self.gcp_key]})
+            self.assertTrue(server.gcp_auto_connect())
+            self.aws.assert_not_called()
 
     def test_expired_credentials_do_not_interrupt_other_provider(self):
         server.remember('aws', [self.aws_key])

@@ -127,7 +127,8 @@ def registered_targets(targets):
 def remember(cloud, keys):
     """Keep only registered lookup keys on this PC. Never persist credentials or control state."""
     path = PRIVATE_SETTINGS.with_name('resume-' + cloud + '.json')
-    if not keys:
+    # An empty GCP list records an explicit logout, distinct from a first visit.
+    if not keys and cloud != 'gcp':
         path.unlink(missing_ok=True)
         return
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -148,6 +149,12 @@ def saved_keys(cloud):
     except (OSError, ValueError):
         pass
     return []
+
+
+def gcp_auto_connect():
+    marker = PRIVATE_SETTINGS.with_name('resume-gcp.json')
+    return (gcp.CLI.is_file() and (gcp.BASE / 'gcp-project.txt').is_file()
+            and (not marker.exists() or bool(saved_keys('gcp'))))
 
 
 def restore_connections():
@@ -228,8 +235,14 @@ def remove_rdp_after_exit(process, path):
     path.unlink(missing_ok=True)
 
 
-def open_rdp(instance, *, provider):
+def open_rdp(instance, *, provider, windows_user=''):
     # Use only the address returned by the cloud for the verified, running target.
+    if provider not in ('aws', 'gcp'):
+        return {'ok': False, 'message': '지원하지 않는 서버입니다.'}
+    if provider == 'gcp' and (not isinstance(windows_user, str) or len(windows_user) > 256
+                              or not windows_user.isprintable() or ':' in windows_user
+                              or windows_user != windows_user.strip()):
+        return {'ok': False, 'message': 'Windows 사용자 이름을 확인해 주세요.'}
     address = instance.get('PublicIpAddress') or instance.get('PrivateIpAddress')
     try:
         host = str(ipaddress.IPv4Address(address))
@@ -238,14 +251,12 @@ def open_rdp(instance, *, provider):
     desktop = Path(os.environ.get('WINDIR', r'C:\Windows')) / 'System32' / 'mstsc.exe'
     path = None
     try:
-        # Let Windows ask for the password directly. DX never reads the clipboard.
+        # Always supply a Windows name. Only the native prompt handles the password.
+        name = windows_user if provider == 'gcp' and windows_user else 'Administrator'
         with tempfile.NamedTemporaryFile(mode='w', encoding='utf-16', newline='\r\n',
                                          prefix='dx-', suffix='.rdp', delete=False) as config:
             path = Path(config.name)
-            config.write(f'full address:s:{host}\n')
-            # GCP VMs use their own Windows accounts. Let Windows prompt for the right one.
-            if provider == 'aws':
-                config.write('username:s:Administrator\n')
+            config.write(f'full address:s:{host}\nusername:s:{name}\n')
         process = subprocess.Popen([str(desktop), str(path), '/prompt'], shell=False)
     except OSError:
         if path is not None:
@@ -253,7 +264,7 @@ def open_rdp(instance, *, provider):
         return {'ok': False, 'message': 'Windows 원격 데스크톱을 열지 못했습니다.'}
     Thread(target=remove_rdp_after_exit, args=(process, path), daemon=True).start()
     if provider == 'gcp':
-        return {'ok': True, 'message': '이 서버의 Windows 계정으로 로그인하세요. 다른 계정이 표시되면 ‘다른 옵션 → 다른 계정 사용’을 선택하세요.'}
+        return {'ok': True, 'message': 'Windows 보안 창에서 암호 칸을 선택하고 Win+V로 암호를 붙여넣은 뒤 Enter를 누르세요.'}
     return {'ok': True, 'message': 'Windows 보안 창의 암호 칸에 Ctrl+V로 붙여넣고 Enter를 누르세요.'}
 
 
@@ -464,9 +475,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(403)
             return
 
-        if self.path == '/api/gcp/login':
-            self.send_json(gcp.login())
-            return
         if self.path in ('/api/logout', '/api/gcp/logout'):
             cloud = 'gcp' if self.path == '/api/gcp/logout' else 'aws'
             with session_lock:
@@ -484,7 +492,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if self.path in ('/api/connection-settings', '/api/status', '/api/control',
-                         '/api/gcp/status', '/api/gcp/control'):
+                         '/api/gcp/status', '/api/gcp/control', '/api/gcp/login'):
             try:
                 length = int(self.headers.get('Content-Length', '0'))
                 if not 0 < length <= 65536:
@@ -496,6 +504,8 @@ class Handler(BaseHTTPRequestHandler):
             with session_lock:
                 if self.path == '/api/connection-settings':
                     result = save_connection_settings(settings)
+                elif self.path == '/api/gcp/login':
+                    result = gcp.login(settings)
                 elif self.path == '/api/status':
                     result = status(targets=settings.get('targets', []) if isinstance(settings, dict) else [])
                 elif self.path == '/api/gcp/status':
@@ -551,6 +561,7 @@ class Handler(BaseHTTPRequestHandler):
             content_type = 'text/html; charset=utf-8'
         elif self.path == '/api/session':
             self.send_json({**cached_view(), 'gcp': gcp.session(), 'restoring': restoring,
+                            'gcp_auto_connect': gcp_auto_connect(),
                             'restore_errors': restore_errors.copy()})
             return
         elif self.path == '/api/gcp/login-progress':

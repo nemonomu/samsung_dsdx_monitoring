@@ -100,25 +100,67 @@ class GcpTests(unittest.TestCase):
         gcp.status([self.key])
         self.assertTrue(self.act('rdp', host='invalid')['ok'])
         self.rdp.assert_called_once_with({'PublicIpAddress':'192.0.2.1', 'PrivateIpAddress':'10.0.0.1'},
-                                         provider='gcp')
+                                         provider='gcp', windows_user='')
         self.assertEqual([c.args[0][3] for c in self.run.call_args_list], ['describe','describe'])
 
-    def test_gcp_rdp_leaves_account_choice_to_windows(self):
+    def test_gcp_rdp_prefills_the_aws_default_when_no_name_was_saved(self):
         self.state = 'RUNNING'
         gcp.status([self.key])
         self.rdp = server.open_rdp
         launch = self.patch(server.subprocess, 'Popen')
         self.patch(server, 'Thread')
-        result = self.act('rdp', provider='aws')
+        result = self.act('rdp', provider='aws', host='192.0.2.99')
         self.assertTrue(result['ok'])
-        self.assertIn('Windows', result['message'])
+        self.assertIn('Win+V', result['message'])
         executable, filename, prompt = launch.call_args.args[0]
         config = Path(filename)
         self.addCleanup(config.unlink, missing_ok=True)
         self.assertEqual(Path(executable).name, 'mstsc.exe')
         self.assertEqual(prompt, '/prompt')
-        self.assertEqual(config.read_text(encoding='utf-16').splitlines(), ['full address:s:192.0.2.1'])
+        self.assertEqual(config.read_text(encoding='utf-16').splitlines(),
+                         ['full address:s:192.0.2.1', 'username:s:Administrator'])
+        self.assertFalse(launch.call_args.kwargs['shell'])
         self.assertEqual([c.args[0][3] for c in self.run.call_args_list], ['describe', 'describe'])
+
+    def test_rdp_prefills_only_the_windows_name_on_this_pc(self):
+        self.state = 'RUNNING'
+        gcp.status([self.key])
+        self.rdp = server.open_rdp
+        launch = self.patch(server.subprocess, 'Popen')
+        self.patch(server, 'Thread')
+        result = self.act('rdp', windows_user='demo-user')
+        self.assertTrue(result['ok'])
+        config = Path(launch.call_args.args[0][1])
+        self.addCleanup(config.unlink, missing_ok=True)
+        self.assertEqual(config.read_text(encoding='utf-16').splitlines(),
+                         ['full address:s:192.0.2.1', 'username:s:demo-user'])
+        self.assertNotIn('demo-user', str((self.run.call_args_list, gcp.session(), result)))
+        self.assertEqual(launch.call_args.args[0][-1], '/prompt')
+
+    def test_invalid_windows_names_cannot_add_rdp_settings(self):
+        for value in [None, False, ['example'], ' x', 'x' * 257, 'test:name', 'x\r\nsetting',
+                      'x\x00y', 'x\u2028y', 'x\ud800y']:
+            with self.subTest(value=value):
+                result = server.open_rdp({'PrivateIpAddress': '192.0.2.1'}, provider='gcp', windows_user=value)
+                self.assertFalse(result['ok'])
+        self.run.assert_not_called()
+
+    def test_one_expired_lookup_keeps_other_servers_and_marks_each_failure(self):
+        keys = list(gcp.ZONES)
+        def lookup(action, key, project):
+            if key == keys[0]:
+                raise gcp.CloudError('DENIED')
+            if key == keys[1]:
+                raise gcp.CloudError('LOGIN_REQUIRED')
+            return {'id': '110', 'state': 'running'}
+
+        with mock.patch.object(gcp, 'compute', side_effect=lookup):
+            view = gcp.status(keys)
+        self.assertTrue(view['connected'])
+        self.assertEqual(view['code'], 'LOGIN_REQUIRED')
+        self.assertEqual([view['servers'][key]['state'] for key in keys],
+                         ['denied', 'login_required', 'running'])
+        self.assertEqual([view['servers'][key]['control'] for key in keys], [False, False, True])
 
     def test_refresh_failure_disables_previous_controls_and_hides_cli_details(self):
         gcp.status([self.key])
@@ -126,6 +168,7 @@ class GcpTests(unittest.TestCase):
         self.run.return_value = subprocess.CompletedProcess([], 1, b'', b'example detail: gcloud auth login')
         view = gcp.status([self.key])
         self.assertEqual(view['code'], 'LOGIN_REQUIRED')
+        self.assertEqual(view['servers'][self.key]['state'], 'login_required')
         self.assertNotIn('example detail', json.dumps(view))
         self.assertFalse(self.act('start')['ok'])
 

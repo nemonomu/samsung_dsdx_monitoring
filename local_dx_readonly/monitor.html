@@ -37,10 +37,18 @@
           <button type="button" class="strong" id="aws-login">AWS 로그인</button>
         </div>
         <div class="gcp-login-area">
-          <button type="button" class="basic" id="gcp-login">GCP 로그인</button>
+          <div class="login-off" id="gcp-disconnected">
+<!-- desktop -->
+            <button type="button" class="settings" id="gcp-connection-settings" aria-label="GCP 연결 설정">연결 설정</button>
+<!-- /desktop -->
+            <button type="button" class="basic" id="gcp-login">GCP 로그인</button>
+          </div>
           <button type="button" class="login-state" id="gcp-connected" aria-expanded="false" aria-controls="gcp-menu" hidden>GCP 로그인됨 <svg class="icon" aria-hidden="true"><use href="#ic-down"></use></svg></button>
           <div class="aws-menu" id="gcp-menu" hidden>
             <button type="button" id="gcp-reload">다시 연결</button>
+<!-- desktop -->
+            <button type="button" id="gcp-settings">연결 설정</button>
+<!-- /desktop -->
             <button type="button" id="gcp-logout">DX에서 로그아웃</button>
           </div>
         </div>
@@ -92,6 +100,14 @@
         <p>계정 번호는 이 PC에만 저장됩니다. 로그인은 AWS 공식 창에서 진행합니다.</p>
         <p id="connection-error" class="warning" role="alert"></p>
         <div class="modal-actions"><button class="basic" id="connection-cancel" type="button">취소</button><button class="strong" id="connection-save" type="submit">저장</button></div>
+      </form>
+    </dialog>
+    <dialog id="gcp-dialog" class="monitor-dialog" aria-labelledby="gcp-title">
+      <h2 id="gcp-title">GCP 연결 설정</h2>
+      <form id="gcp-form" autocomplete="off">
+        <label>Google 계정 이메일<input id="gcp-account" type="email" placeholder="GCP에 사용하는 이메일 주소" maxlength="254" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+        <p>비밀번호는 Google 공식 로그인 창에서만 입력하세요.</p>
+        <div class="modal-actions"><button class="basic" id="gcp-cancel" type="button">취소</button><button class="strong" type="submit">Google로 로그인</button></div>
       </form>
     </dialog>
 <!-- /desktop -->

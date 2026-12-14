@@ -20,6 +20,7 @@ ERRORS = {
     'FAILED': 'GCP 요청 결과를 확인할 수 없습니다. 다시 연결해 현재 상태를 확인해 주세요.',
     'INVALID': 'GCP 서버 정보 또는 상태가 바뀌었습니다. 다시 연결해 주세요.',
 }
+ERROR_STATES = {'LOGIN_REQUIRED': 'login_required', 'DENIED': 'denied', 'MISSING': 'not_found'}
 
 
 class CloudError(Exception):
@@ -53,16 +54,28 @@ _login = None
 _login_lock = Lock()
 
 
-def login():
+def login(settings):
     global _login
+    args = [str(CLI), 'auth', 'login']
+    if settings != {}:
+        account = settings.get('account') if isinstance(settings, dict) else None
+        # gcloud.cmd receives only a plain email argument, never command options or credentials.
+        if (not isinstance(account, str) or set(settings) != {'account'} or len(account) > 254
+                or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._+-]{0,63}@[A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z]{2,63}', account)):
+            return {'ok': False, 'message': 'Google 계정 이메일을 확인해 주세요.'}
+        args.append(account)
+    if any(row['watching'] for row in session()['servers'].values()):
+        return {'ok': False, 'message': '서버 상태가 바뀌는 중입니다. 잠시 후 다시 시도하세요.'}
     with _login_lock:
+        if _login is not None and _login.poll() is None:
+            return {'ok': False, 'message': '진행 중인 Google 로그인을 먼저 완료해 주세요.'}
         try:
-            if _login is None or _login.poll() is not None:
-                _login = subprocess.Popen([str(CLI), 'auth', 'login', '--brief', '--quiet'],
-                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **cli_options())
+            _login = subprocess.Popen([*args, '--brief', '--quiet'], stdout=subprocess.DEVNULL,
+                                      stderr=subprocess.DEVNULL, **cli_options())
         except OSError:
             return failure('SETUP')
-    return {'ok': True, 'message': 'Google 공식 창에서 GCP 로그인을 완료해 주세요.'}
+    logout()  # A new Google account must re-check the VMs before control is available.
+    return {'ok': True, 'message': 'Google에 연결하고 있습니다. 인증 창이 열리면 로그인을 완료하세요.'}
 
 
 def login_progress():
@@ -142,7 +155,7 @@ def status(keys):
             data = compute('describe', key, selected)
             return {'state': data['state'], 'id': data['id'], 'project': selected}
         except CloudError as exc:
-            return {'state': 'not_found' if str(exc) == 'MISSING' else 'unknown', 'error': str(exc)}
+            return {'state': ERROR_STATES.get(str(exc), 'lookup_failed'), 'error': str(exc)}
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         found = dict(zip(keys, pool.map(lookup, keys)))
@@ -152,14 +165,14 @@ def status(keys):
         _checked = int(time.time())
     view = session()
     errors = [v['error'] for v in found.values() if 'error' in v]
-    result = failure(errors[0]) if errors else {}
+    result = failure('LOGIN_REQUIRED' if 'LOGIN_REQUIRED' in errors else errors[0]) if errors else {}
     return {**result, **view, 'ok': view['connected']}
 
 
 def follow(key, target, final):
     global _checked
     deadline = time.monotonic() + 240
-    state = 'unknown'
+    state = 'lookup_failed'
     while time.monotonic() < deadline:
         time.sleep(3)
         with _lock:
@@ -167,7 +180,8 @@ def follow(key, target, final):
                 return
         try:
             vm = compute('describe', key, target['project'])
-        except CloudError:
+        except CloudError as exc:
+            state = ERROR_STATES.get(str(exc), 'lookup_failed')
             break
         if vm['id'] != target['id']:
             break
@@ -204,11 +218,11 @@ def control(payload, open_rdp):
             nic = (vm['interfaces'] or [{}])[0]
             external = next((v['natIP'] for v in nic.get('accessConfigs') or [] if v.get('natIP')), None)
             return open_rdp({'PublicIpAddress': external, 'PrivateIpAddress': nic.get('networkIP')},
-                            provider='gcp')
+                            provider='gcp', windows_user=payload.get('windows_user', ''))
         compute(action, key, selected)
     except CloudError as exc:
         with _lock:
-            target.update(state='unknown')
+            target.update(state=ERROR_STATES.get(str(exc), 'lookup_failed'))
         return failure(str(exc))
     state, final = ('pending', 'running') if action == 'start' else ('stopping', 'stopped')
     with _lock:

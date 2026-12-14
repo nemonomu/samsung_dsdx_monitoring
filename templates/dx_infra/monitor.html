@@ -23,7 +23,7 @@
 </style>
 {% endblock %}
 {% block content %}
-<div id="dx-web" data-api="{% url 'dx_infra:index' %}api/">
+<div id="dx-web" data-api="{% url 'dx_infra:index' %}api/" data-rdp-scope="{{ rdp_scope }}">
   {% csrf_token %}
   {{ content|safe }}
 </div>

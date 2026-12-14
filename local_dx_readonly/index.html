@@ -432,10 +432,14 @@ body{margin:0;background:#f4f7fa}
           <button type="button" class="strong" id="aws-login">AWS 로그인</button>
         </div>
         <div class="gcp-login-area">
-          <button type="button" class="basic" id="gcp-login">GCP 로그인</button>
+          <div class="login-off" id="gcp-disconnected">
+            <button type="button" class="settings" id="gcp-connection-settings" aria-label="GCP 연결 설정">연결 설정</button>
+            <button type="button" class="basic" id="gcp-login">GCP 로그인</button>
+          </div>
           <button type="button" class="login-state" id="gcp-connected" aria-expanded="false" aria-controls="gcp-menu" hidden>GCP 로그인됨 <svg class="icon" aria-hidden="true"><use href="#ic-down"></use></svg></button>
           <div class="aws-menu" id="gcp-menu" hidden>
             <button type="button" id="gcp-reload">다시 연결</button>
+            <button type="button" id="gcp-settings">연결 설정</button>
             <button type="button" id="gcp-logout">DX에서 로그아웃</button>
           </div>
         </div>
@@ -494,6 +498,14 @@ body{margin:0;background:#f4f7fa}
         <p>계정 번호는 이 PC에만 저장됩니다. 로그인은 AWS 공식 창에서 진행합니다.</p>
         <p id="connection-error" class="warning" role="alert"></p>
         <div class="modal-actions"><button class="basic" id="connection-cancel" type="button">취소</button><button class="strong" id="connection-save" type="submit">저장</button></div>
+      </form>
+    </dialog>
+    <dialog id="gcp-dialog" class="monitor-dialog" aria-labelledby="gcp-title">
+      <h2 id="gcp-title">GCP 연결 설정</h2>
+      <form id="gcp-form" autocomplete="off">
+        <label>Google 계정 이메일<input id="gcp-account" type="email" placeholder="GCP에 사용하는 이메일 주소" maxlength="254" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+        <p>비밀번호는 Google 공식 로그인 창에서만 입력하세요.</p>
+        <div class="modal-actions"><button class="basic" id="gcp-cancel" type="button">취소</button><button class="strong" type="submit">Google로 로그인</button></div>
       </form>
     </dialog>
     <dialog id="stop-dialog" class="monitor-dialog" aria-labelledby="stop-title">
@@ -793,6 +805,8 @@ const labels = {
   running:['green','실행 중'], stopped:['red','중지됨'], pending:['yellow','시작 중'],
   stopping:['yellow','중지 중'], 'shutting-down':['yellow','종료 중'], terminated:['off','종료됨'],
   not_found:['off','서버 없음'], ambiguous:['off','이름 중복'], region_required:['off','리전 미등록'],
+  login_required:['yellow','재로그인 필요'], service_auth:['yellow','연결 인증 필요'],
+  denied:['off','조회 권한 없음'], lookup_failed:['off','조회 실패'],
   unknown:['off','확인 불가'], unlinked:['off','미연결'], no_server:['off','미등록'],
   suspended:['off','일시중지'], suspending:['yellow','일시중지 중'], repairing:['yellow','복구 중']
 };
@@ -829,7 +843,7 @@ function summary() {
   const google = new Map();
   for (const row of rows) {
     const entry = current(row);
-    if (row.cloud==='GCP' && entry.region && !['unknown','not_found'].includes(entry.state)) {
+    if (row.cloud==='GCP' && entry.region && ['running','stopped','pending','stopping','suspended','suspending','repairing'].includes(entry.state)) {
       google.set(serverKey(row),entry.state);
     }
     if (entry.aws_name && entry.region && ['running','stopped','pending','stopping'].includes(entry.state)) {
@@ -856,19 +870,20 @@ function summary() {
     ? new Date(gcpView.checked_at*1000).toLocaleTimeString('ko-KR',{hour12:false})+' 기준' : '';
   $('gcp-on').textContent = google.size ? gcpStates.filter(s=>s==='running').length : '—';
   $('gcp-off').textContent = google.size ? gcpStates.filter(s=>s==='stopped').length : '—';
-  $('gcp-connected').hidden = !gcpView.connected;
-  $('gcp-login').hidden = !!gcpView.connected;
-  $('gcp-login').disabled = gcpBusy || restoring;
-  $('gcp-login').textContent = restoring ? 'GCP 복원 중…' : gcpBusy ? '연결 중…' : webMode ? 'GCP 연결' : 'GCP 로그인';
-  $('gcp-reload').disabled = gcpBusy || inFlight.size>0 || Object.values(gcpView.servers||{}).some(e=>e.watching);
-  $('gcp-logout').disabled = gcpBusy;
+  const instances=Object.values(gcpView.servers||{});
+  const signedIn=!!gcpView.connected && !instances.some(e=>e.state==='login_required');
+  const busy=restoring || gcpBusy || (webMode && loginBusy) || inFlight.size>0 || instances.some(e=>e.watching);
+  $('gcp-connected').hidden=!signedIn;
+  $('gcp-disconnected').hidden=signedIn;
+  $('gcp-login').textContent=restoring?'GCP 복원 중…':gcpBusy?'GCP 연결 중…':webMode?'GCP 연결':'GCP 로그인';
+  $('gcp-login').disabled=$('gcp-reload').disabled=$('gcp-logout').disabled=busy;
+  if(!webMode)$('gcp-settings').disabled=$('gcp-connection-settings').disabled=busy;
+  if(!signedIn && !$('gcp-menu').hidden)toggleMenu(false);
   if(webMode){
     const busy=loginBusy || gcpBusy || inFlight.size>0;
-    for(const cloud of ['aws','gcp']){
-      $(cloud+'-login').disabled=busy;
-      $(cloud+'-logout').disabled=busy;
-      if(busy)$(cloud+'-reload').disabled=true;
-    }
+    $('aws-login').disabled=busy;
+    $('aws-logout').disabled=busy;
+    if(busy)$('aws-reload').disabled=true;
   }
 }
 
@@ -954,8 +969,14 @@ function toggleMenu(show,provider='aws') {
     $(cloud+'-connected').setAttribute('aria-expanded',String(opened));
   }
 }
+for(const cloud of ['aws','gcp']){
+  $(cloud+'-connected').onclick=()=>toggleMenu($(cloud+'-menu').hidden,cloud);
+}
 async function request(path,body) {
   const options={cache:'no-store'};
+  if(path==='gcp/control' && body?.action==='rdp'){
+    body={...body,windows_user:gcpRdpUser(body.key)};
+  }
   if(body!==undefined) Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const response=await fetch('/api/'+path,options);
   if(!response.ok) throw new Error('Local request failed');
@@ -970,10 +991,11 @@ function settings(afterLogin) {
   $('connection-save').textContent=afterLogin?'저장하고 로그인':'저장';
   $('connection-dialog').showModal();
 }
-async function waitForLogin(prefix='') {
-  const launch=await request(prefix+'login',{});
+async function waitForLogin(prefix='',options={}) {
+  const launch=await request(prefix+'login',options);
   message(launch.message);
   if(!launch.ok)return false;
+  if(prefix==='gcp/'){gcpView={};draw();}
   for(let i=0;i<180;i++){
     await new Promise(resolve=>setTimeout(resolve,2000));
     const {progress}=await request(prefix+'login-progress');
@@ -983,16 +1005,22 @@ async function waitForLogin(prefix='') {
   message((prefix?'GCP':'AWS')+' 로그인이 완료되지 않았습니다. 로그인 창을 확인해 주세요.','warn');
   return false;
 }
-async function loginGcp() {
+async function loginGcp(interactive=true,account='') {
   if(gcpBusy)return;
+  ++revision;
   const keys=[...new Set(rows.filter(r=>r.cloud==='GCP').map(serverKey).filter(k=>gcpZones[k]))];
   if(!keys.length){message('등록된 GCP 서버가 없습니다.','warn');return;}
   gcpBusy=true;toggleMenu(false);draw();
   message('등록된 GCP 서버를 확인하고 있습니다.');
   try{
+    if(account && !await waitForLogin('gcp/',{account}))return;
     let data=await request('gcp/status',{keys});
-    if(!data.ok && data.code==='LOGIN_REQUIRED'){
-      gcpView={};draw();
+    if(!account && data.code==='LOGIN_REQUIRED'){
+      gcpView=data;draw();
+      if(!interactive){
+        message('Google 인증이 필요합니다. GCP 로그인을 눌러 주세요.','warn');
+        return;
+      }
       if(!await waitForLogin('gcp/'))return;
       message('등록된 GCP 서버를 확인하고 있습니다.');
       data=await request('gcp/status',{keys});
@@ -1052,19 +1080,37 @@ $('connection-cancel').onclick=()=>$('connection-dialog').close();
 $('connection-dialog').onclose=()=>$('connection-form').reset();
 $('connection-settings').onclick=$('aws-settings').onclick=()=>settings(false);
 $('aws-login').onclick=$('aws-reload').onclick=login;
-$('aws-connected').onclick=()=>toggleMenu($('aws-menu').hidden);
 $('aws-logout').onclick=disconnect;
-$('gcp-login').onclick=$('gcp-reload').onclick=loginGcp;
-$('gcp-connected').onclick=()=>toggleMenu($('gcp-menu').hidden,'gcp');
+$('gcp-login').onclick=$('gcp-reload').onclick=()=>loginGcp();
 $('gcp-logout').onclick=async()=>{
+  if(gcpBusy)return;
+  ++revision;
   toggleMenu(false);
+  gcpBusy=true;draw();
   try{
     gcpView=await request('gcp/logout',{});
-    draw();message('DX에서 GCP 연결을 해제했습니다. Google Cloud CLI 로그인은 유지됩니다.');
-  }catch{message('GCP 연결 종료를 확인하지 못했습니다.','error');}
+    message('DX의 GCP 연결을 해제했습니다. Google Cloud CLI 로그인은 유지됩니다.');
+  }catch{message('GCP 연결 해제에 실패했습니다.','error');}
+  finally{gcpBusy=false;draw();}
+};
+function openGcpSettings(){
+  toggleMenu(false);
+  $('gcp-form').reset();
+  $('gcp-dialog').showModal();
+}
+$('gcp-settings').onclick=$('gcp-connection-settings').onclick=openGcpSettings;
+$('gcp-cancel').onclick=()=>$('gcp-dialog').close();
+$('gcp-dialog').onclose=()=>$('gcp-form').reset();
+$('gcp-form').onsubmit=async event=>{
+  event.preventDefault();
+  if(gcpBusy)return;
+  const account=$('gcp-account').value.trim();
+  $('gcp-dialog').close();
+  await loginGcp(true,account);
 };
 
 let revision=0;
+let firstSession=true;
 function applyView(view) {
   clearTimeout(timer);
   restoring=!!view.restoring;
@@ -1072,7 +1118,7 @@ function applyView(view) {
   connected=!!view.connected;
   lastSync=view.checked_at||0;
   realStates=connected?view.servers:{};
-  if(!connected && !$('aws-menu').hidden || !gcpView.connected && !$('gcp-menu').hidden) toggleMenu(false);
+  if(!connected && !$('aws-menu').hidden)toggleMenu(false);
   draw();
   if(restoring)timer=setTimeout(restoreView,800);
   else if([...Object.values(realStates),...Object.values(gcpView.servers||{})].some(e=>e.watching))timer=setTimeout(restoreView,1800);
@@ -1090,6 +1136,13 @@ async function restoreView() {
     else if(!view.restoring && connected && !view.connected) message(webMode?'AWS 연결이 해제되었습니다.':'AWS에 다시 로그인해 주세요.');
     else if(restoring && !view.restoring) message();
     applyView(view);
+    if(firstSession && !restoring){
+      firstSession=false;
+      if(view.gcp_auto_connect && !gcpView.connected && !view.restore_errors?.gcp){
+        if(webMode)await webConnection('gcp');
+        else await loginGcp(false);
+      }
+    }
   } catch {
     if(version!==revision)return;
     applyView({gcp:{}});
@@ -1099,6 +1152,16 @@ async function restoreView() {
 document.addEventListener('click',event=>{if(!event.target.closest('.login'))toggleMenu(false);});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')toggleMenu(false);});
 $('dx-find').oninput=$('dx-type').onchange=draw;
+
+// Honor an existing per-VM preference without opening an account dialog.
+function gcpRdpUser(key) {
+  const scope=webMode?$('dx-web').dataset.rdpScope:'local';
+  try{
+    const name=localStorage.getItem('dx-gcp-rdp-v1:'+scope+':'+gcpZones[key]+':'+key);
+    if(name && name.length<=256 && !/[:\p{C}\p{Zl}\p{Zp}]/u.test(name))return name;
+  }catch{}
+  return 'Administrator';
+}
 async function perform(row,action) {
   if(!canControl(row,action))return;
   const entry=current(row), key=serverKey(row);

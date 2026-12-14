@@ -84,12 +84,12 @@ class Google:
         rows = {}
         for key in keys:
             zone = ZONES[key]
-            rows[key] = {'state': 'unknown', 'region': zone}
+            rows[key] = {'state': 'lookup_failed', 'region': zone}
             try:
                 result = self.session.get(self.url(key), timeout=(3, 5), allow_redirects=False,
                                           params={'fields': 'id,name,zone,status,networkInterfaces'})
-                if result.status_code == 404:
-                    rows[key]['state'] = 'not_found'
+                if result.status_code in (401, 403, 404):
+                    rows[key]['state'] = {401: 'service_auth', 403: 'denied', 404: 'not_found'}[result.status_code]
                     continue
                 result.raise_for_status()
                 vm = result.json()

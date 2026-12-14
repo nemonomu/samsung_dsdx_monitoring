@@ -13,17 +13,26 @@ async function request(path,body) {
   if(!response.ok)throw new Error('DX request failed');
   if(body?.action==='rdp' && response.headers.get('Content-Type')==='application/x-rdp'){
     const file=document.createElement('a');
-    file.href=URL.createObjectURL(await response.blob());
+    let blob=await response.blob();
+    const name=path==='gcp/control'?gcpRdpUser(body.key):'';
+    if(name){
+      // Append one UTF-16LE line to the server's RDP file, entirely in the browser.
+      const line='username:s:'+name+'\r\n';
+      const bytes=new DataView(new ArrayBuffer(line.length*2));
+      for(let i=0;i<line.length;i++)bytes.setUint16(i*2,line.charCodeAt(i),true);
+      blob=new Blob([blob,bytes],{type:'application/x-rdp'});
+    }
+    file.href=URL.createObjectURL(blob);
     file.download=path.startsWith('gcp/')?'DX-gcp.rdp':'DX-aws.rdp';
     document.body.appendChild(file);
     file.click();
     file.remove();
     setTimeout(()=>URL.revokeObjectURL(file.href),30000);
-    return {ok:true,message:'다운로드한 RDP 파일을 열고 Windows에서 로그인해 주세요.'};
+    return {ok:true,message:'다운로드한 RDP 파일을 열고 Windows 보안 창의 암호 칸에 붙여넣은 뒤 Enter를 누르세요.'};
   }
   const view=await response.json();
   if(path!=='session')return view;
-  // Poll only a transition started in this DX session. A normal visit reads no cloud API.
+  // Poll only a transition started in this DX session. Initial GCP connection is handled separately.
   for(const cloud of ['aws','gcp']){
     const part=cloud==='aws'?view:view.gcp;
     if(!Object.values(part.servers||{}).some(row=>row.watching))continue;
@@ -52,7 +61,7 @@ async function webConnection(cloud,disconnect=false) {
   try{
     const data=await request(cloud+(disconnect?'/logout':'/status'),disconnect?{}:{keys});
     if(google)gcpView=data;else applyView(data);
-    const missing=Object.values(data.servers||{}).filter(row=>['not_found','unknown','ambiguous'].includes(row.state)).length;
+    const missing=Object.values(data.servers||{}).filter(row=>['not_found','unknown','ambiguous','denied','service_auth','lookup_failed'].includes(row.state)).length;
     if(!data.ok)message(data.message,'error');
     else if(missing)message('등록된 서버 중 '+missing+'대의 상태를 확인하지 못했습니다.','warn');
     else message(disconnect?cloud.toUpperCase()+' 연결을 해제했습니다.':'');
@@ -70,6 +79,5 @@ async function webConnection(cloud,disconnect=false) {
 }
 for(const cloud of ['aws','gcp']){
   $(cloud+'-login').onclick=$(cloud+'-reload').onclick=()=>webConnection(cloud);
-  $(cloud+'-connected').onclick=()=>toggleMenu($(cloud+'-menu').hidden,cloud);
   $(cloud+'-logout').onclick=()=>webConnection(cloud,true);
 }

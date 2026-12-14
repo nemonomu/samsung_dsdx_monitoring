@@ -87,10 +87,16 @@ class WebsiteTests(SimpleTestCase):
     def session(self):
         return self.client.get(BASE + 'api/session/').json()
 
-    def test_dx_member_sees_real_monitor_and_page_visit_has_no_cloud_side_effect(self):
+    def test_dx_member_sees_monitor_without_cloud_access_on_get(self):
         self.assertEqual(200, self.page.status_code)
         self.assertIn('no-store', self.page['Cache-Control'])
         html = self.page.content.decode()
+        self.assertEqual(html.count('id="gcp-login"'), 1)
+        for element in ('gcp-connected', 'gcp-menu', 'gcp-logout', 'gcp-reload'):
+            self.assertEqual(html.count(f'id="{element}"'), 1)
+        for element in ('gcp-settings', 'gcp-dialog', 'gcp-account', 'gcp-connection-settings',
+                        'gcp-project', 'gcp-rdp-settings', 'rdp-dialog'):
+            self.assertNotIn(f'id="{element}"', html)
         for text in ('href="/dx/infra/"', 'data-api="/dx/infra/api/"', 'AWS 연결', 'GCP 연결',
                      'DX_SIEL_AMZN_TV', 'DX_SIEL_AMZN_REF', 'DX_SIEL_AMZN_LDY', 'DX_SEIB_ECI'):
             self.assertIn(text, html)
@@ -100,6 +106,19 @@ class WebsiteTests(SimpleTestCase):
         self.aws.client.assert_not_called()
         self.google.get.assert_not_called()
         self.assertEqual(404, self.client.get(BASE + 'api/status/').status_code)
+
+    def test_automatic_gcp_connection_is_scoped_to_one_dx_session_and_honors_logout(self):
+        self.assertTrue(self.session()['gcp_auto_connect'])
+        self.assertTrue(self.post('gcp/status', keys=[GCP_KEY]).json()['connected'])
+        self.assertFalse(self.session()['gcp_auto_connect'])
+        self.post('gcp/logout')
+        self.client.get(BASE)
+        state = self.session()
+        self.assertFalse(state['gcp_auto_connect'] or state['gcp']['connected'])
+        self.assertTrue(Client().get(BASE + 'api/session/').json()['gcp_auto_connect'])
+        self.assertTrue(self.post('gcp/status', keys=[GCP_KEY]).json()['connected'])
+        self.aws.client.assert_not_called()
+        self.google.post.assert_not_called()
 
     @override_settings(MIDDLEWARE=[*MIDDLEWARE[:2], __name__ + '.RestrictedUserMiddleware', *MIDDLEWARE[3:]])
     def test_site_login_and_existing_dx_permissions_are_required(self):
@@ -126,6 +145,7 @@ class WebsiteTests(SimpleTestCase):
 
     @override_settings(DX_INFRA_AWS_ACCOUNT_ID='', DX_INFRA_GCP_PROJECT='')
     def test_no_configuration_no_fallback(self):
+        self.assertFalse(self.session()['gcp_auto_connect'])
         self.assertFalse(self.post('aws/status', keys=[AWS_KEY]).json()['ok'])
         self.assertFalse(self.post('gcp/status', keys=[GCP_KEY]).json()['ok'])
         self.aws.client.assert_not_called()
@@ -173,6 +193,16 @@ class WebsiteTests(SimpleTestCase):
         self.vm['State']['Name'] = 'stopped'
         self.assertEqual('stopped', self.post('aws/progress').json()['servers'][AWS_KEY]['state'])
 
+    def test_gcp_lookup_errors_explain_why_controls_are_disabled(self):
+        for code, reason in [(401, 'service_auth'), (403, 'denied'), (404, 'not_found')]:
+            self.google.get.return_value.status_code = code
+            connection = cloud.Google()
+            try:
+                row = connection.read([GCP_KEY])[GCP_KEY]
+            finally:
+                connection.close()
+            self.assertEqual(row, {'region': ZONE, 'state': reason})
+
     def test_gcp_actions_and_addresses(self):
         self.post('gcp/status', keys=[GCP_KEY])
         self.assertEqual('pending', self.control('start', 'gcp').json()['state'])
@@ -183,6 +213,7 @@ class WebsiteTests(SimpleTestCase):
         self.assertEqual('application/x-rdp', file['Content-Type'])
         self.assertIn('full address:s:192.0.2.20', file.content.decode('utf-16'))
         self.assertNotIn('username:', file.content.decode('utf-16'))
+        self.assertFalse(self.control('rdp', 'gcp', windows_user='demo').json()['ok'])
         self.gvm['networkInterfaces'][0]['networkIP'] += '\r\nextra'
         self.assertFalse(self.control('rdp', 'gcp').json()['ok'])
         self.assertEqual('stopping', self.control('stop', 'gcp').json()['state'])
