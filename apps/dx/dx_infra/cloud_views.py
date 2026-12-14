@@ -3,7 +3,6 @@ import json
 import logging
 import time
 from contextlib import closing
-from zipfile import BadZipFile
 
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, JsonResponse
@@ -35,11 +34,11 @@ def index(request):
 def rdp_setup(request):
     try:
         data = team_setup()
-    except (OSError, ValueError, BadZipFile):
+    except (OSError, ValueError):
         return HttpResponse('등록 도구를 준비할 수 없습니다. DX 담당자에게 문의해 주세요.',
                             content_type='text/plain; charset=utf-8', status=503)
     response = HttpResponse(data, content_type='application/zip')
-    response['Content-Disposition'] = 'attachment; filename="DX-RDP-Setup.zip"'
+    response['Content-Disposition'] = 'attachment; filename="DX-RDP-Setup-v2.zip"'
     response['X-Content-Type-Options'] = 'nosniff'
     return response
 

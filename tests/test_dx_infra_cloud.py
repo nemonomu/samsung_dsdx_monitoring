@@ -156,10 +156,10 @@ class WebsiteTests(SimpleTestCase):
         account.read_bytes.return_value = b'offline_team\n'
         url = BASE + 'api/rdp/setup/'
         page = self.client.get(BASE)
-        self.assertContains(page, f'href="{url}"', count=2)
-        self.assertContains(page, 'href="dx-monitor-rdp://check/"', count=2)
-        self.assertContains(page, 'id="remote-retry"')
-        self.assertNotContains(page, '창이 열리지 않으면 상단의 원격 접속 안내')
+        self.assertContains(page, f'href="{url}"', count=1)
+        self.assertContains(page, 'Windows 접속 도구 받기')
+        for removed in ('remote-next', 'remote-retry', 'dx-monitor-rdp://check/', '연결 창이 안 열리나요'):
+            self.assertNotContains(page, removed)
         self.assertNotContains(page, 'raw.githubusercontent.com/')
         self.assertNotContains(page, 'offline_team')
         with patch.object(ColleagueMiddleware, 'can_access_dx', False), \
@@ -167,11 +167,10 @@ class WebsiteTests(SimpleTestCase):
             self.assertEqual(403, Client().get(url).status_code)
         self.assertEqual(405, Client().post(url).status_code)
         account.read_bytes.assert_not_called()
-        original = rdp.SETUP.read_bytes()
         download = Client().get(url)
         self.assertEqual(200, download.status_code)
         self.assertEqual('application/zip', download['Content-Type'])
-        self.assertIn('attachment;', download['Content-Disposition'])
+        self.assertEqual('attachment; filename="DX-RDP-Setup-v2.zip"', download['Content-Disposition'])
         self.assertIn('no-store', download['Cache-Control'])
         self.assertIn('private', download['Cache-Control'])
         self.assertEqual('nosniff', download['X-Content-Type-Options'])
@@ -180,13 +179,18 @@ class WebsiteTests(SimpleTestCase):
             self.assertCountEqual(package.namelist(), ['Install.cmd', 'Uninstall.cmd', 'DxRdp.cs', 'GcpWindowsUser.txt'])
             self.assertEqual(b'offline_team\r\n', package.read('GcpWindowsUser.txt'))
             self.assertIn(b'GcpWindowsUser.txt', package.read('Install.cmd'))
-            self.assertIn(b'args[0] == Scheme + "://check/"', package.read('DxRdp.cs'))
+            launcher = package.read('DxRdp.cs')
+            self.assertNotIn(b'://check/', launcher)
+            for option in (b'smartcards', b'webauthn', b'clipboard', b'printers'):
+                self.assertIn(b'redirect' + option + b':i:1', launcher)
+            self.assertIn(b'redirectdrives:i:0', launcher)
+            self.assertIn(b'prompt for credentials:i:1', launcher)
+            self.assertIn(b' /prompt"', launcher)
+            self.assertNotIn(b'password 51:', launcher.lower())
             for file in ('Install.cmd', 'Uninstall.cmd', 'DxRdp.cs'):
-                self.assertEqual((rdp.SETUP.parent / file).read_bytes().replace(b'\r\n', b'\n'),
-                                 package.read(file).replace(b'\r\n', b'\n'))
-        self.assertEqual(original, rdp.SETUP.read_bytes())
-        with ZipFile(BytesIO(original)) as public:
-            self.assertNotIn('GcpWindowsUser.txt', public.namelist())
+                source = (rdp.SETUP_DIR / file).read_text(encoding='utf-8')
+                self.assertEqual(source.replace('\n', '\r\n').encode(), package.read(file))
+                self.assertNotIn(b'offline_team', package.read(file))
         self.aws.client.assert_not_called()
         self.adc.assert_not_called()
 

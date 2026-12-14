@@ -15,18 +15,19 @@ from .cloud import CloudError
 
 SIGNING_KEY = Path('/etc/dx-infra-web/launch-signing.pem')
 GCP_WINDOWS_USER = Path('/etc/dx-infra-web/gcp-rdp-user')
-SETUP = Path(__file__).resolve().parents[3] / 'tools' / 'dx_rdp' / 'DX-RDP-Setup.zip'
+SETUP_DIR = Path(__file__).resolve().parents[3] / 'tools' / 'dx_rdp'
 
 
 def team_setup():
-    # Only the authenticated response carries the team name. Never modify the public ZIP.
+    # Use the deployed sources so the download never lags behind the launcher.
     name = GCP_WINDOWS_USER.read_bytes().strip()
     if not re.fullmatch(rb'[A-Za-z0-9_][A-Za-z0-9_.-]{0,19}', name):
         raise ValueError('Invalid Windows login name')
-    data = BytesIO(SETUP.read_bytes())
-    with ZipFile(data, 'a', compression=ZIP_DEFLATED) as package:
-        if sorted(package.namelist()) != ['DxRdp.cs', 'Install.cmd', 'Uninstall.cmd']:
-            raise ValueError('Unexpected DX installer contents')
+    data = BytesIO()
+    with ZipFile(data, 'w', compression=ZIP_DEFLATED) as package:
+        for filename in ('DxRdp.cs', 'Install.cmd', 'Uninstall.cmd'):
+            source = (SETUP_DIR / filename).read_text(encoding='utf-8')
+            package.writestr(filename, source.replace('\n', '\r\n'))
         package.writestr('GcpWindowsUser.txt', name + b'\r\n')
     return data.getvalue()
 

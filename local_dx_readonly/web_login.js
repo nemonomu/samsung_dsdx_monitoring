@@ -1,35 +1,18 @@
 // The desktop launcher verifies the signature before asking Windows to connect.
-$('dx-console').append($('remote-help'),$('remote-next'));
-$('open-editor').before($('remote-info'));
-$('remote-info').onclick=()=>$('remote-help').showModal();
-$('remote-close').onclick=()=>$('remote-help').close();
+$('open-editor').before($('remote-setup'));
 
-// Browsers do not report whether Windows handled the link. Offer a direct
-// user click as well, then discard the short-lived link without retrying it.
-let retryTimer;
-function closeRemoteHelp(){
-  clearTimeout(retryTimer);
-  $('remote-next').hidden=true;
-  $('remote-retry').hidden=true;
-  $('remote-retry').removeAttribute('href');
-}
-$('remote-dismiss').onclick=closeRemoteHelp;
-window.addEventListener('pagehide',closeRemoteHelp);
-
-function openRemote(view,cloud,key){
+function openRemote(view,cloud){
   const url=view.launch_url;
   if(typeof url!=='string'||!url.startsWith('dx-monitor-rdp://connect/v1/'+cloud+'/')||
      !/^dx-monitor-rdp:\/\/connect\/v1\/(aws|gcp)\/([0-9]{1,3}\.){3}[0-9]{1,3}\/[0-9]{10}\/[A-Za-z0-9_-]{342}\/[A-Za-z0-9_-]{342}$/.test(url)){
     return {ok:false,message:'원격 접속 링크를 확인할 수 없습니다. 페이지를 새로고침해 주세요.'};
   }
-  closeRemoteHelp();
-  const link=$('remote-retry');
+  const link=document.createElement('a');
   link.href=url;
-  link.title=cloud.toUpperCase()+' · '+JSON.parse(key).pop();
-  link.hidden=false;
-  $('remote-next').hidden=false;
-  retryTimer=setTimeout(closeRemoteHelp,60000);
+  link.rel='noreferrer';
+  document.body.appendChild(link);
   link.click();
+  link.remove();
   return {ok:true,message:''};
 }
 
@@ -44,11 +27,10 @@ async function request(path,body) {
     options.body=JSON.stringify(body);
   }
   if(path==='control')path='aws/control';
-  if(body?.action || path.endsWith('/logout'))closeRemoteHelp();
   const response=await fetch(root.dataset.api+path+'/',options);
   if(!response.ok)throw new Error('DX request failed');
   const view=await response.json();
-  if(view.ok && body?.action==='rdp')return openRemote(view,path.split('/')[0],body.key);
+  if(view.ok && body?.action==='rdp')return openRemote(view,path.split('/')[0]);
   if(path!=='session')return view;
   // Poll only a transition started in this DX session.
   for(const cloud of ['aws','gcp']){

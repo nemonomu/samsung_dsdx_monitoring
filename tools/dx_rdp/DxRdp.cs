@@ -66,6 +66,7 @@ internal static class DxRdp
             if (IsWindowsName(local))
                 user = local;
         }
+        // Request these four options in the Windows security dialog. Windows handles consent.
         return "full address:s:" + address + "\r\nusername:s:" + user + "\r\n" +
                "prompt for credentials:i:1\r\nredirectclipboard:i:1\r\n" +
                "redirectprinters:i:1\r\nredirectsmartcards:i:1\r\nredirectwebauthn:i:1\r\n" +
@@ -81,7 +82,7 @@ internal static class DxRdp
             using (var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             using (var writer = new StreamWriter(file, Encoding.Unicode))
                 writer.Write(Settings(address, isGcp));
-            using (var client = Process.Start(new ProcessStartInfo(windowsClient, "\"" + path + "\"") {
+            using (var client = Process.Start(new ProcessStartInfo(windowsClient, "\"" + path + "\" /prompt") {
                 UseShellExecute = false, WorkingDirectory = Environment.SystemDirectory
             }))
                 client.WaitForExit(30000);
@@ -139,16 +140,6 @@ internal static class DxRdp
             if (args.Length == 2 && args[0] == "--install") return Register(false, args[1]);
             if (args.Length != 1) return 1;
             if (args[0] == "--install" || args[0] == "--remove") return Register(args[0] == "--remove");
-            // This fixed diagnostic never opens a connection or accepts a target.
-            if (args[0] == Scheme + "://check/")
-            {
-                bool ready = File.Exists(Path.Combine(Environment.SystemDirectory, "mstsc.exe"));
-                MessageBox.Show(ready
-                    ? "등록 확인 완료\nDX에서 실행 중인 서버 옆의 접속을 누르세요."
-                    : "등록된 도구는 열렸지만 Windows 원격 데스크톱을 찾을 수 없습니다. 사내 IT 담당자에게 문의하세요.",
-                    Caption);
-                return ready ? 0 : 1;
-            }
             bool isGcp;
             string ip = Verify(args[0], out isGcp);
             if (ip == null)
