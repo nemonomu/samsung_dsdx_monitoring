@@ -512,7 +512,7 @@ def _check_retail_unique_key(
 
 
 def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
-                      crawl_date, correction_type, username, memo, rule_id=None):
+                      crawl_date, correction_type, username, memo, rule_id=None, *, commit: bool = True):
     """셀 값 수정"""
     if correction_type not in ('cross_field', 'field_missing'):
         return {'error': 'Invalid correction_type', 'status': 400}
@@ -717,15 +717,15 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
             crawl_date, username, now, 'corrected', memo, sem_tv_retailer or retailer, item_value or None, rule_id
         ))
 
-        conn.commit()
+        if commit: conn.commit()
     except Exception:
-        conn.rollback()
+        if commit: conn.rollback()
         raise
     return {'success': True, 'old_value': old_str, 'new_value': new_str}
 
 
 def save_review(cursor, conn, table_name, record_id, column_name,
-                status, memo, reason, crawl_date, correction_type, username, rule_id=None):
+                status, memo, reason, crawl_date, correction_type, username, rule_id=None, *, commit: bool = True):
     """크로스필드/누락필드 정상 처리"""
     if correction_type not in ('cross_field', 'field_missing'):
         return {'error': 'Invalid correction_type', 'status': 400}
@@ -940,9 +940,9 @@ def save_review(cursor, conn, table_name, record_id, column_name,
             reason or None, sem_tv_retailer or retailer or None, item_value, rule_id
         ))
 
-        conn.commit()
+        if commit: conn.commit()
     except Exception:
-        conn.rollback()
+        if commit: conn.rollback()
         raise
     return {'success': True, 'status': status}
 

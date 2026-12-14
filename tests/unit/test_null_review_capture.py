@@ -2,6 +2,7 @@
 
 import unittest
 from datetime import datetime
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 from apps.common import null_review_evidence as evidence
@@ -21,6 +22,14 @@ class NullReviewCaptureTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         stubs = common_stubs()
+        stubs['apps.common'].__path__ = [str(Path(__file__).resolve().parents[2] / 'apps' / 'common')]
+        stubs['apps.dx'].__path__ = [str(Path(__file__).resolve().parents[2] / 'apps' / 'dx')]
+        stubs['apps.dx.dx_layer2'].__path__ = [str(Path(__file__).resolve().parents[2] / 'apps' / 'dx' / 'dx_layer2')]
+        stubs['apps.common.db_timeout'] = module_stub('db_timeout', raise_if_read_timeout=lambda exc: None)
+        stubs['apps.dx.dx_layer2.common.context'].append_stats_safely = lambda *args, **kwargs: None
+        stubs['apps.dx.dx_layer2.common.context'].normalize_stats_error = lambda exc: exc
+        for name in ('seuk_null_validation', 'seda_format_validation', 'seib_null_validation', 'seib_format_validation'):
+            stubs[f'apps.dx.dx_layer2.{name}'] = module_stub(name, product_line_for=lambda _: None, SEUK_SOURCE_CONFIG={}, SEIB_SOURCE_CONFIG={})
         stubs['apps.common.inspection_dates'] = module_stub(
             'apps.common.inspection_dates', resolve_monitoring_date=resolve_monitoring_date,
         )
@@ -92,6 +101,53 @@ class NullReviewCaptureTests(unittest.TestCase):
             self.save(cursor, conn)
         conn.commit.assert_not_called()
         conn.rollback.assert_called_once_with()
+
+    def test_page_missing_evidence_and_deferred_transaction(self):
+        cursor = ScriptedCursor([
+            {'fetchone': (None, 'Lowes', '000123')},
+            {'fetchone': (42, '000123', 'Fridge A', None, 'Lowes')},
+            {'fetchone': None}, {'fetchone': (51,)}, {'fetchone': (101,)},
+        ])
+        conn = Mock()
+        result = self.service.save_null_review(
+            cursor, conn, 'public.ref_retail_com', 42, 'final_sku_price',
+            'normal', '확인', '상품페이지 없음', '2026-09-12', 'null', 'reviewer', commit=False,
+        )
+        self.assertTrue(result['success'])
+        self.assertEqual(cursor.calls[3][1][12], '상품페이지 없음')
+        snapshot = dict(zip(evidence._EVIDENCE_COLUMNS[1:], cursor.calls[4][1]))
+        self.assertEqual(snapshot['reason'], '상품페이지 없음')
+        conn.commit.assert_not_called()
+        conn.rollback.assert_not_called()
+
+    def test_deferred_evidence_failure_is_left_to_caller(self):
+        cursor = ScriptedCursor([
+            {'fetchone': (None, 'Lowes', '000123')},
+            {'fetchone': (42, '000123', 'Fridge A', None, 'Lowes')},
+            {'fetchone': None}, {'fetchone': (51,)}, {'fetchone': None},
+        ])
+        conn = Mock()
+        with self.assertRaises(ValueError):
+            self.service.save_null_review(
+                cursor, conn, 'public.ref_retail_com', 42, 'ref_capacity',
+                'normal', '확인', '상품페이지 없음', '2026-09-12', 'null', 'reviewer', commit=False,
+            )
+        conn.commit.assert_not_called()
+        conn.rollback.assert_not_called()
+
+    def test_page_missing_legacy_date_saves_only_confirmation(self):
+        cursor = ScriptedCursor([
+            {'fetchone': (None, 'Lowes', '000123')}, {'fetchone': None}, {},
+        ])
+        conn = Mock()
+        result = self.service.save_null_review(
+            cursor, conn, 'public.ref_retail_com', 42, 'ref_capacity',
+            'normal', '확인', '상품페이지 없음', '2026-09-11', 'null', 'reviewer', commit=False,
+        )
+        self.assertTrue(result['success'])
+        self.assertEqual(cursor.calls[2][1][12], '상품페이지 없음')
+        self.assertTrue(all('monitoring_null_review_evidence' not in sql for sql, _ in cursor.calls))
+        conn.commit.assert_not_called()
 
     def test_non_target_metric_confirmation_is_rejected_without_writing(self):
         for column in ('final_sku_price', 'original_sku_price', 'savings',

@@ -1,4 +1,4 @@
-from contextlib import nullcontext
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import json
 import re
@@ -21,6 +21,15 @@ class ReviewTargetTests(TestCase):
         self.layer3 = module_stub('layer3-fixture', VALID_TABLES_UPDATE={table},
                                  update_cell_value=Mock(return_value={'success': True}))
         self.null = module_stub('null-fixture', save_null_review=Mock(return_value={'success': True}))
+        self.layer3.save_review = Mock(return_value={'success': True})
+        self.layer3.get_review_reasons = Mock(return_value={'reasons': [{'text': 'checked'}]})
+        @contextmanager
+        def connection():
+            try:
+                yield self.conn, self.cursor
+            except Exception:
+                self.conn.rollback()
+                raise
         src = {'table_name': table}
         self.api = load_module(
             'apps/dx/dx_layer4/corrections/review_target.py',
@@ -33,7 +42,7 @@ class ReviewTargetTests(TestCase):
                 'django.views.decorators.cache': module_stub('cache', never_cache=lambda func:func),
                 'django.views.decorators.csrf': module_stub('csrf', ensure_csrf_cookie=lambda func:func),
                 'django.views.decorators.http': module_stub('http', require_http_methods=lambda _:lambda f:f),
-                'apps.common.db': module_stub('db', dx_connection=lambda:nullcontext((self.conn, self.cursor))),
+                'apps.common.db': module_stub('db', dx_connection=connection),
                 'apps.common.response': module_stub('response', safe_error=lambda exc: (_ for _ in ()).throw(exc)),
                 'apps.dx.dx_layer1.column_statistics.dates': module_stub('dates', day_sql=lambda _: 'source.day'),
                 'apps.dx.dx_layer2.data_edit': module_stub('data_edit', services=self.layer2),
@@ -78,3 +87,37 @@ class ReviewTargetTests(TestCase):
     def test_invalid_table_cannot_reach_the_cursor(self):
         self.assertEqual(self.send('GET',{**self.query,'table_name':'auth_user'})[0],400)
         self.cursor.execute.assert_not_called()
+
+    def test_page_missing_uses_existing_writer_and_single_commit(self):
+        data = {**self.query, 'field': 'final_sku_price', 'action': 'page_missing',
+                'memo': 'page unavailable', 'expected': self.expected}
+        self.assertEqual(self.send('POST', data)[0], 200)
+        args, kwargs = self.null.save_null_review.call_args
+        self.assertEqual(args[4], 'final_sku_price')
+        self.assertEqual(args[7], '상품페이지 없음')
+        self.assertEqual(kwargs, {'commit': False})
+        self.conn.commit.assert_called_once_with()
+
+    def test_all_writers_defer_transaction_and_failure_rolls_back(self):
+        for kind, action, writer in [('null', 'page_missing', self.null.save_null_review),
+                                     ('crossfield', 'correct', self.layer3.update_cell_value),
+                                     ('crossfield', 'match', self.layer3.save_review)]:
+            with self.subTest(kind=kind, action=action):
+                self.conn.reset_mock()
+                writer.reset_mock()
+                writer.return_value = {'error': 'failed', 'status_code': 409}
+                data = {**self.query, 'kind': kind, 'action': action, 'memo': 'evidence',
+                        'expected': self.expected, 'new_value': 'fixed', 'rule_id': 1, 'reason': 'checked'}
+                self.assertEqual(self.send('POST', data)[0], 409)
+                self.assertEqual(writer.call_args.kwargs, {'commit': False})
+                self.conn.commit.assert_not_called()
+                self.conn.rollback.assert_called_once_with()
+                writer.return_value = {'success': True}
+
+    def test_writer_exception_rolls_back(self):
+        self.null.save_null_review.side_effect = RuntimeError('write failed')
+        data = {**self.query, 'action': 'page_missing', 'memo': 'evidence', 'expected': self.expected}
+        with self.assertRaisesRegex(RuntimeError, 'write failed'):
+            self.send('POST', data)
+        self.conn.commit.assert_not_called()
+        self.conn.rollback.assert_called_once_with()

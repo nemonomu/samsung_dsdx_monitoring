@@ -360,7 +360,7 @@ def _select_seg_edit_record(
 
 
 def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
-                      crawl_date, correction_type, username, memo):
+                      crawl_date, correction_type, username, memo, *, rollback_on_error=True):
     """
     셀 값 수정 — 기존 값 조회 + UPDATE + corrections 이력 저장.
     conn.commit() 는 이 함수 내에서 호출하지 않는다 (api 에서 처리).
@@ -719,7 +719,8 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
             editable_retailer, item_value or None
         ))
     except Exception:
-        conn.rollback()
+        if rollback_on_error:
+            conn.rollback()
         raise
 
     return {'success': True, 'old_value': old_str, 'new_value': new_str}
