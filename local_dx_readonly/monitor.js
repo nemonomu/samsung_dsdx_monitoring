@@ -16,6 +16,8 @@ let connected = false, realStates = {}, loginBusy = false, loginAfterSettings = 
 let gcpView = {}, gcpBusy = false, restoring = false;
 let timer, pendingStop, lastSync = 0;
 const inFlight = new Map();
+const selectedServers = new Set();
+let bulkAction = null, bulkBusy = false;
 const commands = {start:'시작', stop:'중지', rdp:'접속', collect:'재수집', logs:'로그'};
 const labels = {
   running:['green','실행 중'], stopped:['red','중지됨'], pending:['yellow','시작 중'],
@@ -104,6 +106,7 @@ function summary() {
 }
 
 function canControl(row,action) {
+  if(bulkBusy)return false;
   if(webMode && (loginBusy || gcpBusy || inFlight.size))return false;
   const entry = current(row);
   if (!entry.control || (row.cloud==='GCP' ? gcpBusy : loginBusy) || inFlight.has(serverKey(row))) return false;
@@ -124,6 +127,7 @@ function controls(row) {
 
 function serverRow(group) {
   const row = group[0], entry = current(row);
+  const key = serverKey(row), selectable = entry.control && !bulkBusy && !loginBusy && !gcpBusy && !inFlight.size;
   const [tone,label] = labels[entry.state] || labels.unknown;
   const products = ['TV','REF','LDY','DRYER'].filter(p=>group.some(x=>x.product===p));
   const saved = schedules[scheduleKey(row)];
@@ -132,7 +136,7 @@ function serverRow(group) {
   const meta = (time?'<span class="tz">'+esc(time)+'</span>':'')+
     (region?'<span'+(time?' class="region-name"':'')+'>'+esc(region)+'</span>':'');
   return '<div class="layout data">'+
-    '<div class="identity"><div class="retailer">'+esc(row.retailer)+'</div>'+
+    '<div class="identity"><div class="retailer"><input type="checkbox" class="server-select" data-select="'+esc(key)+'" aria-label="'+esc(row.server)+' 선택"'+(selectedServers.has(key)?' checked':'')+(selectable?'':' disabled')+'>'+esc(row.retailer)+'</div>'+
     '<div class="subline">'+(products.join(' · ')||'제품군 미설정')+'</div></div>'+
     '<div class="technical"><div class="name">'+esc(row.server||'서버 미등록')+'</div><div class="subline">'+meta+'</div></div>'+
     '<div class="status" data-light="'+tone+'">'+label+'</div><div class="actions">'+controls(row)+'</div>'+
@@ -141,6 +145,11 @@ function serverRow(group) {
 
 function draw() {
   summary();
+  const chosen=[...selectedServers].map(key=>rows.find(row=>serverKey(row)===key)).filter(Boolean);
+  const mixed=chosen.some(row=>current(row).state!==current(chosen[0]).state);
+  $('bulk-count').textContent=chosen.length ? '서버 '+chosen.length+'대 선택됨'+(mixed?' · 같은 상태의 서버를 선택하세요':'') : '서버를 선택하세요';
+  $('bulk-clear').disabled=bulkBusy || !chosen.length;
+  for(const action of ['start','stop']) $('bulk-'+action).disabled=bulkBusy || !chosen.length || !chosen.every(row=>canControl(row,action));
   const query = $('dx-find').value.trim().toLowerCase(), type = $('dx-type').value;
   const retailerMatch = query && rows.some(r => r.retailer.toLowerCase() === query);
   const retailers = new Map();
@@ -162,7 +171,7 @@ function draw() {
   for (const {region:code,name,servers} of retailers.values()) {
     const meta = regionMeta[code];
     if (prev!==code) {
-      html+='<div class="country"><span class="iso">'+esc(meta.countryCode)+'</span><strong>'+esc(meta.country)+'</strong><span class="country-code">'+esc(code)+'</span></div>';
+      html+='<div class="country"><span class="flag" aria-hidden="true">'+countryFlag(meta.countryCode)+'</span><strong>'+esc(meta.country)+'</strong><span class="country-code">'+esc(code)+'</span></div>';
       prev=code;
     }
     html+='<article class="item" aria-label="'+esc(name)+'">'+
@@ -294,6 +303,56 @@ $('dx-result').onclick=event=>{
   $('stop-name').textContent=pendingStop.server+' · '+entry.region;
   $('stop-scope').textContent=[...new Set(items.map(r=>r.retailer+' '+r.product))].join(', ');
   $('stop-dialog').showModal();
+};
+$('dx-result').onchange=event=>{
+  const input=event.target.closest('input[data-select]');
+  if(!input)return;
+  if(input.checked)selectedServers.add(input.dataset.select);else selectedServers.delete(input.dataset.select);
+  draw();
+};
+$('bulk-clear').onclick=()=>{selectedServers.clear();draw();};
+for(const action of ['start','stop']) $('bulk-'+action).onclick=()=>{
+  const chosen=[...selectedServers].map(key=>rows.find(row=>serverKey(row)===key)).filter(Boolean);
+  if(!chosen.length || !chosen.every(row=>canControl(row,action)))return;
+  bulkAction=action;
+  $('bulk-title').textContent='서버 '+chosen.length+'대를 '+(action==='start'?'시작':'중지')+'할까요?';
+  $('bulk-list').innerHTML=chosen.map(row=>{
+    const retailers=[...new Set(rows.filter(item=>serverKey(item)===serverKey(row)).map(item=>item.retailer))];
+    return '<li><strong>'+esc(regionMeta[row.region]?.country||row.region)+' · '+esc(row.server)+'</strong><span>'+esc(retailers.join(', '))+'</span></li>';
+  }).join('');
+  $('bulk-warning').hidden=action!=='stop';
+  $('bulk-confirm').className=action==='stop'?'danger':'strong';
+  $('bulk-confirm').textContent=action==='stop'?'중지하기':'시작하기';
+  $('bulk-dialog').showModal();
+};
+$('bulk-cancel').onclick=()=>$('bulk-dialog').close();
+$('bulk-confirm').onclick=async()=>{
+  const action=bulkAction;
+  const chosen=[...selectedServers].map(key=>rows.find(row=>serverKey(row)===key)).filter(Boolean);
+  $('bulk-dialog').close();
+  if(!action || !chosen.length || !chosen.every(row=>canControl(row,action)))return;
+  bulkBusy=true;
+  const results=[];
+  for(const row of chosen)inFlight.set(serverKey(row),'bulk');
+  draw();
+  for(const row of chosen){
+    const key=serverKey(row), google=row.cloud==='GCP', entry=current(row);
+    inFlight.set(key,action);draw();
+    try{
+      const result=await request(google?'gcp/control':'control',{key,action,region:entry.region,confirmed:true});
+      if(result.ok && result.state){
+        const states=google?gcpView.servers:realStates;
+        for(const k of result.keys||[key]) if(states?.[k])Object.assign(states[k],{state:result.state,watching:true,control:false});
+        results.push({name:row.server, text:'요청됨'});
+      }else results.push({name:row.server, text:result.message||'요청 실패'});
+    }catch{results.push({name:row.server,text:'응답을 확인하지 못했습니다'});}
+    inFlight.delete(key);
+  }
+  selectedServers.clear();bulkBusy=false;
+  await restoreView();
+  $('bulk-result').innerHTML=results.map(item=>'<div><strong>'+esc(item.name)+'</strong> · '+esc(item.text)+'</div>').join('');
+  $('bulk-result').hidden=false;
+  draw();
 };
 $('stop-cancel').onclick=()=>$('stop-dialog').close();
 $('confirm-stop').onclick=()=>{

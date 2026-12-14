@@ -22,7 +22,8 @@ def assets(web=False):
         content = content.replace('<!-- desktop -->\n', '').replace('<!-- /desktop -->\n', '')
     data = []
     for key, name in (('catalog', 'catalog.json'), ('monitorRegions', 'monitor_regions.json'),
-                      ('gcpZones', 'gcp_zones.json'), ('allCountries', 'country_codes.json')):
+                      ('gcpZones', 'gcp_zones.json'), ('allCountries', 'country_codes.json'),
+                      ('flagIcons', 'flag_icons.json')):
         value = json.dumps(json.loads(read(name)), ensure_ascii=False).replace('<', r'\u003c')
         data.append(f'const {key} = {value};')
     data.append(f'const webMode = {json.dumps(web)};')

@@ -6,6 +6,7 @@ let regionMeta = {
   SEIB:{continent:'유럽',country:'스페인',countryCode:'ES'}, SEUK:{continent:'유럽',country:'영국',countryCode:'GB'}
 };
 const defaultCountryCodes = Object.fromEntries(Object.entries(regionMeta).map(([key,value])=>[key,value.countryCode]));
+const countryFlag = code => flagIcons[code] ? '<img class="flag-image" alt="" src="data:image/svg+xml;base64,'+flagIcons[code]+'">' : (/^[A-Z]{2}$/.test(code || '') ? String.fromCodePoint(...[...code].map(c=>127397+c.charCodeAt(0))) : '');
 const regions = {};
 const correctedAwsNames = {
   'SEA|SEA_AMZN_TV':'2. dx_SEA_AMZN_TV',
@@ -123,7 +124,7 @@ function renderSide() {
       part=meta.continent;
       content+='<div class="continent">'+esc(part)+'</div>';
     }
-    content+='<button type="button" aria-current="'+(!editMode && area===code)+'" data-nav="'+esc(code)+'"><span class="iso">'+esc(meta.countryCode)+'</span>'+esc(meta.country)+'<span class="unit">'+esc(code)+'</span></button>';
+    content+='<button type="button" aria-current="'+(!editMode && area===code)+'" data-nav="'+esc(code)+'"><span class="flag" aria-hidden="true">'+countryFlag(meta.countryCode)+'</span>'+esc(meta.country)+'<span class="unit">'+esc(code)+'</span></button>';
     options+='<option value="'+esc(code)+'">'+esc(meta.countryCode+' · '+meta.country)+'</option>';
   });
   aside.innerHTML=content;
