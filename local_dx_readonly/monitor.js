@@ -208,6 +208,7 @@ async function restoreView() {
   // Returning from another page restores the last snapshot.
   if(loginBusy||gcpBusy||inFlight.size)return;
   const version=++revision;
+  const awsWasWatching=Object.values(realStates).some(e=>e.watching);
   try {
     const view=await request('session');
     if(version!==revision)return;
@@ -216,9 +217,11 @@ async function restoreView() {
     else if(!view.restoring && connected && !view.connected) message(webMode?'AWS 연결이 해제되었습니다.':'AWS에 다시 로그인해 주세요.');
     else if(restoring && !view.restoring) message();
     applyView(view);
+    if(webMode && awsWasWatching && view.connected && !view.restore_errors?.aws &&
+       !Object.values(realStates).some(e=>e.watching)) await webConnection('aws');
     if(firstSession && !restoring){
       firstSession=false;
-      if(webMode && view.connected && !Object.values(realStates).some(e=>e.watching)){
+      if(webMode && view.connected && !awsWasWatching && !Object.values(realStates).some(e=>e.watching)){
         await webConnection('aws');
       }
       if(view.gcp_auto_connect && !gcpView.connected && !view.restore_errors?.gcp){

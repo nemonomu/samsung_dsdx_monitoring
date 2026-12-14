@@ -81,7 +81,3 @@ for(const cloud of ['aws','gcp']){
   $(cloud+'-login').onclick=$(cloud+'-reload').onclick=()=>webConnection(cloud);
   $(cloud+'-logout').onclick=()=>webConnection(cloud,true);
 }
-setInterval(()=>{
-  if(!document.hidden && connected && !loginBusy && !gcpBusy && !inFlight.size &&
-     !Object.values(realStates).some(e=>e.watching)) webConnection('aws');
-},30000);
