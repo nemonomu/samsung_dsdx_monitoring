@@ -84,6 +84,11 @@
               <select id="dx-type" aria-label="제품군 선택"><option value="">전체 제품군</option><option>TV</option><option>REF</option><option>LDY</option><option>DRYER</option></select>
             </div>
           </div>
+          <div class="bulk-bar" aria-label="선택한 서버 제어">
+            <span id="bulk-count">서버를 선택하세요</span>
+            <div class="bulk-buttons"><button type="button" class="basic" id="bulk-clear" disabled>선택 해제</button><button type="button" class="bulk-start" id="bulk-start" disabled>선택 시작</button><button type="button" class="bulk-stop" id="bulk-stop" disabled>선택 중지</button></div>
+          </div>
+          <div id="bulk-result" class="bulk-result" role="status" aria-live="polite" hidden></div>
           <div class="layout colhead"><span>리테일러 · 제품군</span><span>서버 · 시작 ~ 중지</span><span>현재 상태</span><span>제어</span></div>
           <div id="dx-result"></div>
           <div class="footer" id="dx-count" role="status"></div>
@@ -117,6 +122,13 @@
       <p id="stop-scope"></p>
       <p class="warning">이 서버에서 진행 중인 작업이 모두 중단됩니다.</p>
       <div class="modal-actions"><button class="basic" id="stop-cancel" type="button" autofocus>취소</button><button type="button" class="danger" id="confirm-stop">중지하기</button></div>
+    </dialog>
+    <dialog id="bulk-dialog" class="monitor-dialog" aria-labelledby="bulk-title">
+      <h2 id="bulk-title"></h2>
+      <p>선택한 서버와 함께 사용하는 판매처를 확인하세요.</p>
+      <ul id="bulk-list" class="bulk-list"></ul>
+      <p id="bulk-warning" class="warning" hidden>중지하면 이 서버에서 진행 중인 작업이 모두 중단됩니다.</p>
+      <div class="modal-actions"><button class="basic" id="bulk-cancel" type="button" autofocus>취소</button><button id="bulk-confirm" type="button"></button></div>
     </dialog>
   </div>
 </div>
