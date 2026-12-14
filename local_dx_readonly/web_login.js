@@ -1,3 +1,24 @@
+// The desktop launcher verifies the signature before asking Windows to connect.
+$('dx-console').append($('remote-help'));
+$('open-editor').before($('remote-info'));
+$('remote-info').onclick=()=>$('remote-help').showModal();
+$('remote-close').onclick=()=>$('remote-help').close();
+
+function openRemote(view,cloud){
+  const url=view.launch_url;
+  if(typeof url!=='string'||!url.startsWith('dx-monitor-rdp://connect/v1/'+cloud+'/')||
+     !/^dx-monitor-rdp:\/\/connect\/v1\/(aws|gcp)\/([0-9]{1,3}\.){3}[0-9]{1,3}\/[0-9]{10}\/[A-Za-z0-9_-]{342}\/[A-Za-z0-9_-]{342}$/.test(url)){
+    return {ok:false,message:'원격 접속 링크를 확인할 수 없습니다. 페이지를 새로고침해 주세요.'};
+  }
+  const link=document.createElement('a');
+  link.href=url;
+  link.rel='noreferrer';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  return {ok:true,message:'Windows에서 대상을 확인한 후 연결하세요. 창이 열리지 않으면 상단의 원격 접속 안내를 확인하세요.'};
+}
+
 // Use the website session and CSRF token. Cloud accounts are configured on the host.
 async function request(path,body) {
   const root=$('dx-web');
@@ -11,26 +32,8 @@ async function request(path,body) {
   if(path==='control')path='aws/control';
   const response=await fetch(root.dataset.api+path+'/',options);
   if(!response.ok)throw new Error('DX request failed');
-  if(body?.action==='rdp' && response.headers.get('Content-Type')==='application/x-rdp'){
-    const file=document.createElement('a');
-    let blob=await response.blob();
-    const name=path==='gcp/control'?gcpRdpUser(body.key):'';
-    if(name){
-      // Append one UTF-16LE line to the server's RDP file, entirely in the browser.
-      const line='username:s:'+name+'\r\n';
-      const bytes=new DataView(new ArrayBuffer(line.length*2));
-      for(let i=0;i<line.length;i++)bytes.setUint16(i*2,line.charCodeAt(i),true);
-      blob=new Blob([blob,bytes],{type:'application/x-rdp'});
-    }
-    file.href=URL.createObjectURL(blob);
-    file.download=path.startsWith('gcp/')?'DX-gcp.rdp':'DX-aws.rdp';
-    document.body.appendChild(file);
-    file.click();
-    file.remove();
-    setTimeout(()=>URL.revokeObjectURL(file.href),30000);
-    return {ok:true,message:'다운로드한 RDP 파일을 열고 Windows 보안 창의 암호 칸에 붙여넣은 뒤 Enter를 누르세요.'};
-  }
   const view=await response.json();
+  if(view.ok && body?.action==='rdp')return openRemote(view,path.split('/')[0]);
   if(path!=='session')return view;
   // Poll only a transition started in this DX session.
   for(const cloud of ['aws','gcp']){

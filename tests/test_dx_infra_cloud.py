@@ -1,8 +1,11 @@
 """Offline integration tests of the actual site routes, with both SDK transports stubbed."""
 import json
+import base64
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from google.auth import external_account
 from google.auth.exceptions import DefaultCredentialsError, RefreshError
 from google.oauth2 import service_account
@@ -12,7 +15,7 @@ from django.http import HttpResponse
 from django.test import Client, SimpleTestCase, override_settings
 from django.urls import include, path
 
-from apps.dx.dx_infra import cloud
+from apps.dx.dx_infra import cloud, rdp
 
 urlpatterns = [
     path('accounts/', include(account_urls, namespace='accounts')),
@@ -54,12 +57,20 @@ MIDDLEWARE = [
                    SESSION_ENGINE='django.contrib.sessions.backends.cache',
                    DX_INFRA_AWS_ACCOUNT_ID=ACCOUNT, DX_INFRA_GCP_PROJECT='project-offline')
 class WebsiteTests(SimpleTestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.issuer = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
     def mock(self, name, **kwargs):
         mocker = patch(name, **kwargs)
         self.addCleanup(mocker.stop)
         return mocker.start()
 
     def setUp(self):
+        self.signer = self.mock('apps.dx.dx_infra.rdp.SIGNING_KEY')
+        self.signer.read_bytes.return_value = self.issuer.private_bytes(
+            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
         self.network = self.mock('socket.socket.connect', side_effect=AssertionError('No network in tests'))
         self.invalidate = self.mock('apps.common.monitoring_cache.invalidate_monitoring_cache')
         self.aws = self.mock('boto3.Session').return_value
@@ -100,6 +111,20 @@ class WebsiteTests(SimpleTestCase):
 
     def session(self):
         return self.client.get(BASE + 'api/session/').json()
+
+    def assert_launch(self, result, provider, host):
+        self.assertNotIn('Content-Disposition', result)
+        view = result.json()
+        self.assertTrue(view['ok'])
+        url = view['launch_url']
+        self.assertTrue(url.startswith(f'dx-monitor-rdp://connect/v1/{provider}/{host}/'))
+        self.assertNotIn('password', url)
+        self.assertNotIn(ACCOUNT, url)
+        payload, modulus, signature = url.removeprefix('dx-monitor-rdp://connect/').rsplit('/', 2)
+        public = self.issuer.public_key()
+        self.assertEqual(public.public_numbers().n, int.from_bytes(base64.urlsafe_b64decode(modulus + '=='), 'big'))
+        public.verify(base64.urlsafe_b64decode(signature + '=='), payload.encode('ascii'),
+                      padding.PKCS1v15(), hashes.SHA256())
 
     def test_dx_member_sees_monitor_without_cloud_access_on_get(self):
         self.assertEqual(200, self.page.status_code)
@@ -272,9 +297,9 @@ class WebsiteTests(SimpleTestCase):
         self.assertTrue(self.post('aws/progress').json()['servers'][AWS_KEY]['watching'])
         self.vm['State']['Name'] = 'running'
         self.assertEqual('running', self.post('aws/progress').json()['servers'][AWS_KEY]['state'])
-        file = self.control('rdp')
-        self.assertIn('full address:s:192.0.2.10', file.content.decode('utf-16'))
-        self.assertNotIn('password', file.content.decode('utf-16'))
+        before = self.session()
+        self.assert_launch(self.control('rdp'), 'aws', '192.0.2.10')
+        self.assertEqual(before, self.session())
         self.assertEqual('stopping', self.control('stop').json()['state'])
         self.ec2.stop_instances.assert_called_once_with(InstanceIds=[self.vm['InstanceId']])
         self.vm['State']['Name'] = 'stopped'
@@ -296,15 +321,27 @@ class WebsiteTests(SimpleTestCase):
         self.assertTrue(self.google.post.call_args.args[0].endswith('/' + self.gvm['name'] + '/start'))
         self.gvm['status'] = 'RUNNING'
         self.assertEqual('running', self.post('gcp/progress').json()['servers'][GCP_KEY]['state'])
-        file = self.control('rdp', 'gcp')
-        self.assertEqual('application/x-rdp', file['Content-Type'])
-        self.assertIn('full address:s:192.0.2.20', file.content.decode('utf-16'))
-        self.assertNotIn('username:', file.content.decode('utf-16'))
+        before = self.session()
+        self.assert_launch(self.control('rdp', 'gcp'), 'gcp', '192.0.2.20')
+        self.assertEqual(before, self.session())
         self.assertFalse(self.control('rdp', 'gcp', windows_user='demo').json()['ok'])
         self.gvm['networkInterfaces'][0]['networkIP'] += '\r\nextra'
         self.assertFalse(self.control('rdp', 'gcp').json()['ok'])
         self.assertEqual('stopping', self.control('stop', 'gcp').json()['state'])
         self.assertTrue(self.google.post.call_args.args[0].endswith('/stop'))
+
+    def test_no_link_for_unverified_destinations_or_missing_signer(self):
+        for address in (None, 123, '127.0.0.1', '169.254.169.254', '10.0.0.1\nother', 'x.example'):
+            with self.assertRaises(cloud.CloudError):
+                rdp.launch_url(address, 'aws')
+        self.signer.read_bytes.assert_not_called()
+        self.signer.read_bytes.side_effect = OSError('private details')
+        self.vm['State']['Name'] = 'running'
+        self.post('aws/status', keys=[AWS_KEY])
+        view = self.control('rdp').json()
+        self.assertFalse(view['ok'])
+        self.assertNotIn('private details', str(view))
+        self.assertTrue(self.session()['connected'])
 
     def test_replaced_server_is_not_controlled(self):
         self.post('aws/status', keys=[AWS_KEY])

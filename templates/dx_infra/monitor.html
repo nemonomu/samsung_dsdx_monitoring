@@ -3,10 +3,40 @@
 {% block extra_css %}
 <style>
 {{ styles|safe }}
-.main-content { padding:0 }
+.main-content { padding:0; max-width:none }
 #dx-console .shell { min-height:calc(100vh - 110px) }
 #dx-console .top { min-height:48px; height:auto; padding-block:8px }
 #dx-console .top::before { content:"클라우드 연결"; font-weight:600; color:var(--dim) }
+#dx-console .main { max-width:none; margin:0; width:100% }
+#dx-console .monitor-dialog[open] {
+  position:fixed; inset:0; margin:auto; height:fit-content;
+  max-height:calc(100dvh - 32px); overflow:auto;
+}
+#dx-console .monitor-dialog p { font-size:14px }
+#dx-console #remote-info { margin-left:auto; font-size:13px; padding:7px; color:var(--accent); font-weight:600 }
+#dx-console #remote-info:hover { text-decoration:underline }
+#dx-console #remote-help { width:min(455px,calc(100vw - 30px)) }
+#dx-console #remote-help a { display:inline-flex; align-items:center; text-decoration:none }
+@container dxview (min-width:954px) {
+  #dx-console .main { padding:18px clamp(14px,1.15vw,24px) }
+  #dx-console .work { grid-template-columns:clamp(164px,10vw,196px) minmax(0,1fr) }
+  #dx-console .rail { padding-inline:10px }
+  #dx-console .rail button, #dx-console .country, #dx-console .login button,
+  #dx-console .message, #dx-console .tools :is(input,select) { font-size:14px }
+  #dx-console .retailer, #dx-console .status, #dx-console .name { font-size:clamp(14px,.9vw,17px) }
+  #dx-console .subline, #dx-console .region-name, #dx-console .colhead,
+  #dx-console .k-label, #dx-console .gcp-values { font-size:clamp(13px,.8vw,15px) }
+  #dx-console .data { padding-block:11px }
+  #dx-console .board h2 { font-size:17px }
+}
+@container dxview (min-width:1200px) {
+  #dx-console .layout { grid-template-columns:minmax(0,1fr) minmax(0,1.34fr) minmax(95px,.48fr) clamp(350px,22vw,420px) }
+  #dx-console .actions { grid-template-columns:.85fr .85fr 1px 1fr 1.19fr 1fr; gap:7px }
+  #dx-console .cmd { min-height:37px; font-size:clamp(14px,.85vw,16px) }
+  #dx-console .cmd svg.icon { width:16px; height:16px }
+  #dx-console .k-num { font-size:30px }
+  #dx-console .gcp-values b { font-size:20px }
+}
 @media(max-width:1280px) {
   .nav-container { flex-wrap:wrap; padding:8px 12px; height:auto; gap:6px }
   .nav-links { order:3; width:100%; overflow-x:auto; gap:2px }
@@ -23,9 +53,21 @@
 </style>
 {% endblock %}
 {% block content %}
-<div id="dx-web" data-api="{% url 'dx_infra:index' %}api/" data-rdp-scope="{{ rdp_scope }}">
+<div id="dx-web" data-api="{% url 'dx_infra:index' %}api/">
   {% csrf_token %}
   {{ content|safe }}
+  <button id="remote-info" type="button" aria-haspopup="dialog" aria-controls="remote-help">원격 접속 안내</button>
+  <dialog id="remote-help" class="monitor-dialog" aria-labelledby="remote-title">
+    <h2 id="remote-title">Windows 원격 접속</h2>
+    <p class="selected-name">처음 쓰는 PC에서 한 번만 등록하세요.</p>
+    <p>등록 도구의 압축을 풀고 <strong>Install.cmd</strong>를 실행하세요. 회사 PC에서 실행이 제한되면 전산 담당자에게 문의하세요.</p>
+    <p>서버 옆 <strong>접속</strong>을 누르고 브라우저에서 <strong>열기</strong>를 선택하세요. Windows에서 서버 주소를 확인하고 필요한 경우에만 클립보드를 체크하세요.</p>
+    <p>암호는 Windows 보안 창에만 입력하세요.</p>
+    <div class="modal-actions">
+      <button type="button" class="basic" id="remote-close" autofocus>닫기</button>
+      <a class="strong" href="https://raw.githubusercontent.com/nemonomu/samsung_dsdx_monitoring/codex/dx-instance-automation-v2/tools/dx_rdp/DX-RDP-Setup.zip" rel="noreferrer" target="_blank">등록 도구 받기</a>
+    </div>
+  </dialog>
 </div>
 {% endblock %}
 {% block extra_js %}

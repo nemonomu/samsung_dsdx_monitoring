@@ -1,20 +1,19 @@
 """Website-only DX infrastructure. A browser never supplies a cloud account or VM ID."""
-import ipaddress
 import json
 import logging
 import time
 from contextlib import closing
 
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, JsonResponse
+from django.http import JsonResponse
 from django.shortcuts import render
-from django.utils.crypto import salted_hmac
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 
 from local_dx_readonly.build_view import web_assets
 from . import cloud
+from .rdp import launch_url
 
 logger = logging.getLogger(__name__)
 SESSION = 'dx_infra_'
@@ -26,9 +25,7 @@ WATCH_SECONDS = 240
 @never_cache
 @require_GET
 def index(request):
-    # Do not reuse one colleague's Windows name for another DX login in this browser.
-    scope = salted_hmac('dx-infra-rdp', str(request.user.pk)).hexdigest()
-    return render(request, 'dx_infra/monitor.html', {**web_assets(), 'rdp_scope': scope})
+    return render(request, 'dx_infra/monitor.html', web_assets())
 
 
 def _public(snapshot):
@@ -50,19 +47,6 @@ def session(request):
     # Opening the page only restores this DX session. Connect on a button click.
     return JsonResponse({**_public(request.session.get(SESSION + 'aws', {})),
                          'gcp': _public(request.session.get(SESSION + 'gcp', {}))})
-
-
-def _rdp(address, provider):
-    try:
-        host = ipaddress.IPv4Address(address)
-    except (TypeError, ValueError):
-        raise cloud.CloudError('원격 데스크톱에서 사용할 서버 주소가 없습니다.') from None
-    # Windows prompts for the password on the colleague's PC. No password in the file.
-    user = 'username:s:Administrator\r\n' if provider == 'aws' else ''
-    content = f'full address:s:{host}\r\n{user}prompt for credentials:i:1\r\n'
-    response = HttpResponse(content.encode('utf-16'), content_type='application/x-rdp')
-    response['Content-Disposition'] = f'attachment; filename="DX-{provider}.rdp"'
-    return response
 
 
 def _progress(client, snapshot, registry):
@@ -106,7 +90,7 @@ def _control(client, snapshot, provider, data):
         raise cloud.CloudError('연결된 서버나 상태가 달라졌습니다. 다시 연결해 주세요.')
     output = client.execute(key, action)
     if action == 'rdp':
-        return _rdp(output, provider)
+        return JsonResponse({'ok': True, 'launch_url': launch_url(output, provider)})
     state = 'pending' if action == 'start' else 'stopping'
     related = [k for k, item in snapshot['servers'].items() if item.get('binding') == row['binding']]
     for k in related:
@@ -159,7 +143,8 @@ def cloud_request(request, provider, operation):
                 _progress(client, snapshot, registry)
             else:
                 result = _control(client, snapshot, provider, data)
-                request.session[slot] = snapshot
+                if data['action'] != 'rdp':
+                    request.session[slot] = snapshot
                 return result
         request.session[slot] = snapshot
         return JsonResponse(_public(snapshot))

@@ -1155,7 +1155,7 @@ $('dx-find').oninput=$('dx-type').onchange=draw;
 
 // Honor an existing per-VM preference without opening an account dialog.
 function gcpRdpUser(key) {
-  const scope=webMode?$('dx-web').dataset.rdpScope:'local';
+  const scope='local';
   try{
     const name=localStorage.getItem('dx-gcp-rdp-v1:'+scope+':'+gcpZones[key]+':'+key);
     if(name && name.length<=256 && !/[:\p{C}\p{Zl}\p{Zp}]/u.test(name))return name;
@@ -1167,11 +1167,15 @@ async function perform(row,action) {
   const entry=current(row), key=serverKey(row);
   ++revision;
   inFlight.set(key,action);message();draw();
+  let remoteOpened=false;
   try{
     const google=row.cloud==='GCP';
     const result=await request(google?'gcp/control':'control',{key,action,region:entry.region,confirmed:true});
     if(!result.ok)message(result.message,'error');
-    if(result.ok && action==='rdp')message(result.message);
+    if(result.ok && action==='rdp'){
+      remoteOpened=webMode;
+      message(result.message);
+    }
     if(result.ok && result.state){
       const states=google?gcpView.servers:realStates;
       for(const k of result.keys||[key]){
@@ -1181,7 +1185,13 @@ async function perform(row,action) {
   }catch{message('요청 결과를 확인하지 못했습니다. 다시 연결해 주세요.','error');}
   finally{
     inFlight.delete(key);
-    await restoreView();
+    if(remoteOpened){
+      draw();
+      if([...Object.values(realStates),...Object.values(gcpView.servers||{})].some(e=>e.watching)){
+        clearTimeout(timer);
+        timer=setTimeout(restoreView,1800);
+      }
+    }else await restoreView();
   }
 }
 $('dx-result').onclick=event=>{
