@@ -21,20 +21,33 @@ def binding(scope, region, instance_id):
 
 class Amazon:
     def __init__(self):
-        self.account = getattr(settings, 'DX_INFRA_AWS_ACCOUNT_ID', '')
-        if not re.fullmatch(r'[0-9]{12}', self.account):
-            raise CloudError('홈페이지에 AWS 계정 설정이 필요합니다.')
         import boto3
         from botocore.config import Config
+        from botocore.exceptions import CredentialRetrievalError, NoCredentialsError, PartialCredentialsError
 
-        self.session = boto3.Session()
+        expected = getattr(settings, 'DX_INFRA_AWS_ACCOUNT_ID', '')
+        if expected and not re.fullmatch(r'[0-9]{12}', expected):
+            raise CloudError('홈페이지에 지정된 AWS 계정 설정을 확인해 주세요.')
         self.options = Config(connect_timeout=3, read_timeout=6, retries={'total_max_attempts': 1})
-        sts = self.session.client('sts', region_name='us-east-1', config=self.options)
-        if sts.get_caller_identity().get('Account') != self.account:
+        try:
+            self.session = boto3.Session()
+            # Without an operator pin, only a workload role may select the account.
+            if not expected:
+                credentials = self.session.get_credentials()
+                if getattr(credentials, 'method', None) not in (
+                        'iam-role', 'container-role', 'assume-role-with-web-identity'):
+                    raise CloudError('홈페이지 서버에 AWS 실행 역할(IAM)이 필요합니다.')
+            sts = self.session.client('sts', region_name='us-east-1', config=self.options)
+            self.account = sts.get_caller_identity().get('Account', '')
+        except (NoCredentialsError, PartialCredentialsError, CredentialRetrievalError):
+            raise CloudError('홈페이지 서버의 AWS 실행 역할을 확인해 주세요.') from None
+        if not re.fullmatch(r'[0-9]{12}', self.account) or (expected and self.account != expected):
             raise CloudError('홈페이지의 AWS 연결 계정이 설정과 다릅니다.')
 
     def read(self, keys):
-        rows, links, _, _ = lookup_ec2(self.session, self.options, [AWS[k] for k in keys], self.account)
+        rows, links, _, failures = lookup_ec2(self.session, self.options, [AWS[k] for k in keys], self.account)
+        if not links and 'permission' in failures.values():
+            raise CloudError('홈페이지 서버에 AWS 인스턴스 조회 권한이 필요합니다.')
         self.links = links
         for key, item in links.items():
             rows[key]['binding'] = binding(self.account, item['region'], item['id'])
@@ -61,18 +74,28 @@ class Amazon:
 
 def google_session():
     import google.auth
+    from google.auth import compute_engine, external_account
+    from google.auth.exceptions import DefaultCredentialsError
     from google.auth.transport.requests import AuthorizedSession
+    from google.oauth2 import service_account
 
-    credentials, _ = google.auth.default(scopes=['https://www.googleapis.com/auth/compute'])
-    return AuthorizedSession(credentials)
+    try:
+        credentials, project = google.auth.default(scopes=['https://www.googleapis.com/auth/compute'])
+    except DefaultCredentialsError:
+        raise CloudError('홈페이지 서버에 GCP 서비스 계정 또는 워크로드 인증이 필요합니다.') from None
+    # Do not share a developer's personal Google login with other DX users.
+    workload = isinstance(credentials, external_account.Credentials) and not credentials.is_workforce_pool
+    if not workload and not isinstance(credentials, (service_account.Credentials, compute_engine.Credentials)):
+        raise CloudError('GCP 연결에는 홈페이지 서버 전용 인증이 필요합니다.')
+    project = getattr(settings, 'DX_INFRA_GCP_PROJECT', '') or project
+    if not project or not re.fullmatch(r'[a-z][a-z0-9-]{4,28}[a-z0-9]', project):
+        raise CloudError('홈페이지 서버에서 GCP 프로젝트를 확인할 수 없습니다.')
+    return AuthorizedSession(credentials), project
 
 
 class Google:
     def __init__(self):
-        self.project = getattr(settings, 'DX_INFRA_GCP_PROJECT', '')
-        if not re.fullmatch(r'[a-z][a-z0-9-]{4,28}[a-z0-9]', self.project):
-            raise CloudError('홈페이지에 GCP 프로젝트 설정이 필요합니다.')
-        self.session = google_session()
+        self.session, self.project = google_session()
         self.addresses = {}
 
     def url(self, key):
@@ -81,6 +104,8 @@ class Google:
                 f'/zones/{ZONES[key]}/instances/{name}')
 
     def read(self, keys):
+        from google.auth.exceptions import RefreshError
+
         rows = {}
         for key in keys:
             zone = ZONES[key]
@@ -101,6 +126,8 @@ class Google:
                                             if v.get('natIP')), nic.get('networkIP'))
                 rows[key].update(state=STATES.get(vm['status'], 'unknown'),
                                  binding=binding(self.project, zone, vm['id']))
+            except RefreshError:
+                raise CloudError('홈페이지 서버의 GCP 인증을 갱신하지 못했습니다.') from None
             except Exception:
                 # Another registered zone may still be reachable. Do not log provider payloads.
                 continue

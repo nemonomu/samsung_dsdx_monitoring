@@ -1,7 +1,11 @@
 """Offline integration tests of the actual site routes, with both SDK transports stubbed."""
 import json
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+
+from google.auth import external_account
+from google.auth.exceptions import DefaultCredentialsError, RefreshError
+from google.oauth2 import service_account
 
 from tests.test_dx_infra_simulation import account_urls, FakeUserMiddleware
 from django.http import HttpResponse
@@ -30,6 +34,13 @@ class RestrictedUserMiddleware(FakeUserMiddleware):
         return self.get_response(request)
 
 
+class ColleagueMiddleware(FakeUserMiddleware):
+    def __call__(self, request):
+        request.user = SimpleNamespace(pk=2, is_authenticated=True, is_staff=False, is_superuser=False,
+                                       profile=SimpleNamespace(can_access_dx=True))
+        return self.get_response(request)
+
+
 MIDDLEWARE = [
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -52,6 +63,7 @@ class WebsiteTests(SimpleTestCase):
         self.network = self.mock('socket.socket.connect', side_effect=AssertionError('No network in tests'))
         self.invalidate = self.mock('apps.common.monitoring_cache.invalidate_monitoring_cache')
         self.aws = self.mock('boto3.Session').return_value
+        self.aws.get_credentials.return_value.method = 'iam-role'
         self.ec2 = self.aws.client.return_value
         self.ec2.get_caller_identity.return_value = {'Account': ACCOUNT}
         self.vm = {'InstanceId': 'i-' + 'a' * 17, 'State': {'Name': 'stopped'},
@@ -60,7 +72,9 @@ class WebsiteTests(SimpleTestCase):
         self.group = {'Reservations': [{'Instances': [self.vm]}]}
         self.ec2.get_paginator.return_value.paginate.return_value = [self.group]
         self.ec2.describe_instances.return_value = self.group
-        self.google = self.mock('apps.dx.dx_infra.cloud.google_session').return_value
+        self.adc = self.mock('google.auth.default')
+        self.adc.return_value = (Mock(spec=service_account.Credentials), 'project-detected')
+        self.google = self.mock('google.auth.transport.requests.AuthorizedSession').return_value
         self.gvm = {'name': json.loads(GCP_KEY)[2], 'zone': 'zones/' + ZONE,
                     'id': '42', 'status': 'TERMINATED', 'networkInterfaces': [{'networkIP': '192.0.2.20'}]}
         self.google.get.return_value.json.return_value = self.gvm
@@ -107,15 +121,19 @@ class WebsiteTests(SimpleTestCase):
         self.google.get.assert_not_called()
         self.assertEqual(404, self.client.get(BASE + 'api/status/').status_code)
 
-    def test_automatic_gcp_connection_is_scoped_to_one_dx_session_and_honors_logout(self):
-        self.assertTrue(self.session()['gcp_auto_connect'])
+    def test_only_the_connect_button_authenticates_and_logout_is_respected(self):
+        self.assertFalse(self.session().get('gcp_auto_connect'))
+        self.adc.assert_not_called()
         self.assertTrue(self.post('gcp/status', keys=[GCP_KEY]).json()['connected'])
-        self.assertFalse(self.session()['gcp_auto_connect'])
+        self.assertIn('/projects/project-offline/', self.google.get.call_args.args[0])
+        self.client.get(BASE)
+        self.assertTrue(self.session()['gcp']['connected'])
+        self.adc.assert_called_once()
         self.post('gcp/logout')
         self.client.get(BASE)
         state = self.session()
-        self.assertFalse(state['gcp_auto_connect'] or state['gcp']['connected'])
-        self.assertTrue(Client().get(BASE + 'api/session/').json()['gcp_auto_connect'])
+        self.assertFalse(state.get('gcp_auto_connect') or state['gcp']['connected'])
+        self.adc.assert_called_once()
         self.assertTrue(self.post('gcp/status', keys=[GCP_KEY]).json()['connected'])
         self.aws.client.assert_not_called()
         self.google.post.assert_not_called()
@@ -144,12 +162,57 @@ class WebsiteTests(SimpleTestCase):
         self.ec2.start_instances.assert_not_called()
 
     @override_settings(DX_INFRA_AWS_ACCOUNT_ID='', DX_INFRA_GCP_PROJECT='')
-    def test_no_configuration_no_fallback(self):
-        self.assertFalse(self.session()['gcp_auto_connect'])
-        self.assertFalse(self.post('aws/status', keys=[AWS_KEY]).json()['ok'])
-        self.assertFalse(self.post('gcp/status', keys=[GCP_KEY]).json()['ok'])
+    def test_one_click_uses_host_role_and_workload_project_without_user_input(self):
+        workload = Mock(spec=external_account.Credentials, is_workforce_pool=False)
+        self.adc.return_value = (workload, 'project-detected')
+        self.assertTrue(self.post('aws/status', keys=[AWS_KEY]).json()['connected'])
+        self.assertTrue(self.post('gcp/status', keys=[GCP_KEY]).json()['connected'])
+        self.assertIn('/projects/project-detected/', self.google.get.call_args.args[0])
+        self.assertNotIn(ACCOUNT, json.dumps(self.client.session.items(), default=list))
+        self.assertNotIn('project-detected', json.dumps(self.session()))
+        self.ec2.start_instances.assert_not_called()
+        self.ec2.stop_instances.assert_not_called()
+        self.google.post.assert_not_called()
+        # A changed account or project must not inherit an existing control binding.
+        self.ec2.get_caller_identity.return_value = {'Account': '2' * 12}
+        self.adc.return_value = (workload, 'project-other')
+        for provider in ('aws', 'gcp'):
+            self.assertFalse(self.control('start', provider).json()['ok'])
+        self.ec2.start_instances.assert_not_called()
+        self.google.post.assert_not_called()
+
+    @override_settings(DX_INFRA_AWS_ACCOUNT_ID='', DX_INFRA_GCP_PROJECT='')
+    def test_no_host_identity_or_personal_login_cannot_select_targets(self):
+        for creds in (None, Mock(method='shared-credentials-file'), Mock(method='env'), Mock(method='sso')):
+            self.aws.get_credentials.return_value = creds
+            self.assertIn('IAM', self.post('aws/status', keys=[AWS_KEY]).json()['message'])
+        self.adc.side_effect = DefaultCredentialsError('private details')
+        error = self.post('gcp/status', keys=[GCP_KEY]).json()
+        self.assertIn('서비스 계정', error['message'])
+        self.assertNotIn('private details', str(error))
+        self.adc.side_effect = None
+        for creds, project in ((object(), 'project-offline'),
+                               (Mock(spec=external_account.Credentials, is_workforce_pool=True), 'project-offline'),
+                               (Mock(spec=service_account.Credentials), None)):
+            self.adc.return_value = (creds, project)
+            self.assertFalse(self.post('gcp/status', keys=[GCP_KEY]).json()['ok'])
+        self.assertFalse(self.post('gcp/status', keys=[GCP_KEY], project='other-project').json()['ok'])
+        self.assertFalse(self.post('aws/status', keys=[AWS_KEY], account=ACCOUNT).json()['ok'])
         self.aws.client.assert_not_called()
         self.google.get.assert_not_called()
+
+    def test_permission_and_refresh_failures_are_distinct_from_missing_vms(self):
+        error = RuntimeError('private details')
+        error.response = {'Error': {'Code': 'UnauthorizedOperation'}}
+        self.ec2.get_paginator.return_value.paginate.side_effect = error
+        self.assertIn('조회 권한', self.post('aws/status', keys=[AWS_KEY]).json()['message'])
+        self.google.get.return_value.status_code = 403
+        self.assertIn('조회 권한', self.post('gcp/status', keys=[GCP_KEY]).json()['message'])
+        self.google.get.side_effect = RefreshError('private details')
+        result = self.post('gcp/status', keys=[GCP_KEY]).json()
+        self.assertIn('갱신', result['message'])
+        self.assertNotIn('private details', str(result))
+        self.assertFalse(self.session()['gcp']['connected'])
 
     def test_account_mismatch_and_duplicate_names_are_blocked(self):
         self.ec2.get_caller_identity.return_value = {'Account': '2' * 12}
@@ -176,6 +239,30 @@ class WebsiteTests(SimpleTestCase):
         self.assertTrue(self.session()['gcp']['connected'])
         self.assertFalse(self.control('start').json()['ok'])
         self.google.get.assert_called_once()
+
+    @override_settings(DX_INFRA_AWS_ACCOUNT_ID='', DX_INFRA_GCP_PROJECT='')
+    def test_another_dx_member_connects_and_controls_independently(self):
+        self.assertTrue(self.post('aws/status', keys=[AWS_KEY]).json()['connected'])
+        first, first_token = self.client, self.token
+        with override_settings(MIDDLEWARE=[*MIDDLEWARE[:2], __name__ + '.ColleagueMiddleware', *MIDDLEWARE[3:]]):
+            self.client = Client(enforce_csrf_checks=True)
+            self.assertEqual(200, self.client.get(BASE).status_code)
+            self.token = self.client.cookies['csrftoken'].value
+            self.assertFalse(self.session()['connected'])
+            self.assertFalse(self.control('start').json()['ok'])
+            self.assertTrue(self.post('aws/status', keys=[AWS_KEY]).json()['connected'])
+            self.assertTrue(self.post('gcp/status', keys=[GCP_KEY]).json()['connected'])
+            self.assertEqual('pending', self.control('start').json()['state'])
+            self.ec2.start_instances.assert_called_once()
+            self.post('aws/logout')
+            self.assertFalse(self.session()['connected'])
+        self.client, self.token = first, first_token
+        self.assertTrue(self.session()['connected'])
+        self.assertFalse(self.session()['gcp']['connected'])
+        # A colleague's change is rechecked before another start can be sent.
+        self.vm['State']['Name'] = 'running'
+        self.assertFalse(self.control('start').json()['ok'])
+        self.ec2.start_instances.assert_called_once()
 
     def test_aws_actions_and_progress(self):
         self.post('aws/status', keys=[AWS_KEY])

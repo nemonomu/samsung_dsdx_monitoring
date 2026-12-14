@@ -32,7 +32,7 @@ async function request(path,body) {
   }
   const view=await response.json();
   if(path!=='session')return view;
-  // Poll only a transition started in this DX session. Initial GCP connection is handled separately.
+  // Poll only a transition started in this DX session.
   for(const cloud of ['aws','gcp']){
     const part=cloud==='aws'?view:view.gcp;
     if(!Object.values(part.servers||{}).some(row=>row.watching))continue;

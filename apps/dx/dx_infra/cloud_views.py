@@ -5,7 +5,6 @@ import logging
 import time
 from contextlib import closing
 
-from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
@@ -48,10 +47,8 @@ def _public(snapshot):
 @never_cache
 @require_GET
 def session(request):
-    # A missing snapshot is a first visit. An empty one means the user disconnected.
-    auto = bool(getattr(settings, 'DX_INFRA_GCP_PROJECT', '')) and SESSION + 'gcp' not in request.session
+    # Opening the page only restores this DX session. Connect on a button click.
     return JsonResponse({**_public(request.session.get(SESSION + 'aws', {})),
-                         'gcp_auto_connect': auto,
                          'gcp': _public(request.session.get(SESSION + 'gcp', {}))})
 
 
@@ -137,10 +134,7 @@ def cloud_request(request, provider, operation):
     registry = cloud.REGISTRY[provider]
     snapshot = request.session.get(slot, {})
     if operation == 'logout':
-        if provider == 'gcp':
-            request.session[slot] = {}
-        else:
-            request.session.pop(slot, None)
+        request.session.pop(slot, None)
         return JsonResponse(_public({}))
     try:
         if operation == 'status':
@@ -155,6 +149,11 @@ def cloud_request(request, provider, operation):
             if operation == 'status':
                 snapshot = {'servers': client.read(keys), 'checked_at': int(time.time())}
                 if not any(row.get('binding') for row in snapshot['servers'].values()):
+                    states = {row['state'] for row in snapshot['servers'].values()}
+                    if 'service_auth' in states:
+                        raise cloud.CloudError('홈페이지 서버의 GCP 인증을 확인해 주세요.')
+                    if 'denied' in states:
+                        raise cloud.CloudError('홈페이지 서버에 GCP 인스턴스 조회 권한이 필요합니다.')
                     raise cloud.CloudError('등록된 서버를 찾지 못했습니다. 홈페이지의 연결 설정과 조회 권한을 확인해 주세요.')
             elif operation == 'progress':
                 _progress(client, snapshot, registry)
