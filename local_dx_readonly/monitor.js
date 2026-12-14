@@ -218,6 +218,9 @@ async function restoreView() {
     applyView(view);
     if(firstSession && !restoring){
       firstSession=false;
+      if(webMode && view.connected && !Object.values(realStates).some(e=>e.watching)){
+        await webConnection('aws');
+      }
       if(view.gcp_auto_connect && !gcpView.connected && !view.restore_errors?.gcp){
         if(webMode)await webConnection('gcp');
         else await loginGcp(false);
