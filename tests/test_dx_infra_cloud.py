@@ -156,7 +156,10 @@ class WebsiteTests(SimpleTestCase):
         account.read_bytes.return_value = b'offline_team\n'
         url = BASE + 'api/rdp/setup/'
         page = self.client.get(BASE)
-        self.assertContains(page, f'href="{url}"')
+        self.assertContains(page, f'href="{url}"', count=2)
+        self.assertContains(page, 'href="dx-monitor-rdp://check/"', count=2)
+        self.assertContains(page, 'id="remote-retry"')
+        self.assertNotContains(page, '창이 열리지 않으면 상단의 원격 접속 안내')
         self.assertNotContains(page, 'raw.githubusercontent.com/')
         self.assertNotContains(page, 'offline_team')
         with patch.object(ColleagueMiddleware, 'can_access_dx', False), \
@@ -177,6 +180,7 @@ class WebsiteTests(SimpleTestCase):
             self.assertCountEqual(package.namelist(), ['Install.cmd', 'Uninstall.cmd', 'DxRdp.cs', 'GcpWindowsUser.txt'])
             self.assertEqual(b'offline_team\r\n', package.read('GcpWindowsUser.txt'))
             self.assertIn(b'GcpWindowsUser.txt', package.read('Install.cmd'))
+            self.assertIn(b'args[0] == Scheme + "://check/"', package.read('DxRdp.cs'))
             for file in ('Install.cmd', 'Uninstall.cmd', 'DxRdp.cs'):
                 self.assertEqual((rdp.SETUP.parent / file).read_bytes().replace(b'\r\n', b'\n'),
                                  package.read(file).replace(b'\r\n', b'\n'))
