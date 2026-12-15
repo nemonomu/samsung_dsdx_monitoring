@@ -1,19 +1,28 @@
-// The desktop launcher verifies the signature before asking Windows to connect.
-$('open-editor').before($('remote-setup'));
-
-function openRemote(view,cloud){
-  const url=view.launch_url;
-  if(typeof url!=='string'||!url.startsWith('dx-monitor-rdp://connect/v1/'+cloud+'/')||
-     !/^dx-monitor-rdp:\/\/connect\/v1\/(aws|gcp)\/([0-9]{1,3}\.){3}[0-9]{1,3}\/[0-9]{10}\/[A-Za-z0-9_-]{342}\/[A-Za-z0-9_-]{342}$/.test(url)){
-    return {ok:false,message:'원격 접속 링크를 확인할 수 없습니다. 페이지를 새로고침해 주세요.'};
+// Open the tab in the click handler, before the cloud lookup loses user activation.
+async function openRemote(send) {
+  if(location.protocol!=='https:')return {ok:false,message:'HTTPS로 홈페이지를 다시 열어 주세요.'};
+  const tab=window.open('','_blank');
+  if(!tab)return {ok:false,message:'이 사이트의 팝업을 허용한 뒤 다시 접속해 주세요.'};
+  let opened=false;
+  try{
+    tab.opener=null;
+    tab.document.title='DX 원격 데스크톱';
+    tab.document.body.textContent='서버를 확인하고 있습니다…';
+    const view=await send();
+    if(!view.ok)return view;
+    if(typeof view.launch_url!=='string'||!/^\/guacamole\/#\/\?data=[A-Za-z0-9%]+$/.test(view.launch_url)){
+      return {ok:false,message:'원격 접속 주소를 확인할 수 없습니다.'};
+    }
+    if(!tab.closed){
+      tab.location.replace(view.launch_url);
+      opened=true;
+    }
+    return {ok:true,message:''};
+  }catch{
+    return {ok:false,message:'서버에 접속할 수 없습니다. DX 로그인과 연결 상태를 확인해 주세요.'};
+  }finally{
+    if(!opened&&!tab.closed)tab.close();
   }
-  const link=document.createElement('a');
-  link.href=url;
-  link.rel='noreferrer';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  return {ok:true,message:''};
 }
 
 // Use the website session and CSRF token. Cloud accounts are configured on the host.
@@ -27,10 +36,13 @@ async function request(path,body) {
     options.body=JSON.stringify(body);
   }
   if(path==='control')path='aws/control';
-  const response=await fetch(root.dataset.api+path+'/',options);
-  if(!response.ok)throw new Error('DX request failed');
-  const view=await response.json();
-  if(view.ok && body?.action==='rdp')return openRemote(view,path.split('/')[0]);
+  const send=async()=>{
+    const response=await fetch(root.dataset.api+path+'/',options);
+    if(!response.ok)throw new Error('DX request failed');
+    return response.json();
+  };
+  if(body?.action==='rdp')return openRemote(send);
+  const view=await send();
   if(path!=='session')return view;
   // Poll only a transition started in this DX session.
   for(const cloud of ['aws','gcp']){

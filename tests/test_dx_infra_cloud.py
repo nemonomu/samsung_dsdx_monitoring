@@ -1,13 +1,14 @@
 """Offline integration tests of the actual site routes, with both SDK transports stubbed."""
-import json
 import base64
-from io import BytesIO
+import hmac
+import json
+import time
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
-from zipfile import ZipFile
+from urllib.parse import parse_qs, urlsplit
 
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding, rsa
+from cryptography.hazmat.primitives import padding
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from google.auth import external_account
 from google.auth.exceptions import DefaultCredentialsError, RefreshError
 from google.oauth2 import service_account
@@ -61,20 +62,16 @@ MIDDLEWARE = [
                    SESSION_ENGINE='django.contrib.sessions.backends.cache',
                    DX_INFRA_AWS_ACCOUNT_ID=ACCOUNT, DX_INFRA_GCP_PROJECT='project-offline')
 class WebsiteTests(SimpleTestCase):
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        cls.issuer = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-
     def mock(self, name, **kwargs):
         mocker = patch(name, **kwargs)
         self.addCleanup(mocker.stop)
         return mocker.start()
 
     def setUp(self):
-        self.signer = self.mock('apps.dx.dx_infra.rdp.SIGNING_KEY')
-        self.signer.read_bytes.return_value = self.issuer.private_bytes(
-            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+        self.signer = self.mock('apps.dx.dx_infra.rdp.GATEWAY_KEY')
+        self.signer.read_bytes.return_value = b'45' * 16
+        self.gcp_user = self.mock('apps.dx.dx_infra.rdp.GCP_WINDOWS_USER')
+        self.gcp_user.read_bytes.return_value = b'test_windows'
         self.network = self.mock('socket.socket.connect', side_effect=AssertionError('No network in tests'))
         self.invalidate = self.mock('apps.common.monitoring_cache.invalidate_monitoring_cache')
         self.aws = self.mock('boto3.Session').return_value
@@ -106,7 +103,8 @@ class WebsiteTests(SimpleTestCase):
 
     def post(self, path, **payload):
         return self.client.post(BASE + 'api/' + path + '/', data=json.dumps(payload),
-                                content_type='application/json', HTTP_X_CSRFTOKEN=self.token)
+                                content_type='application/json', HTTP_X_CSRFTOKEN=self.token,
+                                secure=True, HTTP_ORIGIN='https://testserver')
 
     def control(self, action, provider='aws', **extra):
         key, zone = (GCP_KEY, ZONE) if provider == 'gcp' else (AWS_KEY, REGION)
@@ -120,15 +118,30 @@ class WebsiteTests(SimpleTestCase):
         self.assertNotIn('Content-Disposition', result)
         view = result.json()
         self.assertTrue(view['ok'])
-        url = view['launch_url']
-        self.assertTrue(url.startswith(f'dx-monitor-rdp://connect/v1/{provider}/{host}/'))
-        self.assertNotIn('password', url)
-        self.assertNotIn(ACCOUNT, url)
-        payload, modulus, signature = url.removeprefix('dx-monitor-rdp://connect/').rsplit('/', 2)
-        public = self.issuer.public_key()
-        self.assertEqual(public.public_numbers().n, int.from_bytes(base64.urlsafe_b64decode(modulus + '=='), 'big'))
-        public.verify(base64.urlsafe_b64decode(signature + '=='), payload.encode('ascii'),
-                      padding.PKCS1v15(), hashes.SHA256())
+        url = urlsplit(view['launch_url'])
+        self.assertEqual(('', '', '/guacamole/', ''), url[:4])
+        self.assertIn('no-store', result['Cache-Control'])
+        self.assertNotIn('test_windows', view['launch_url'])
+        grant = parse_qs(url.fragment.removeprefix('/?'))['data'][0]
+        key = b'E' * 16
+        cipher = Cipher(algorithms.AES(key), modes.CBC(bytes(16))).decryptor()
+        padded = cipher.update(base64.b64decode(grant, validate=True)) + cipher.finalize()
+        unpad = padding.PKCS7(128).unpadder()
+        signed = unpad.update(padded) + unpad.finalize()
+        self.assertEqual(signed[:32], hmac.digest(key, signed[32:], 'sha256'))
+        data = json.loads(signed[32:])
+        self.assertEqual(data['username'], '')
+        self.assertAlmostEqual(data['expires'] / 1000, time.time() + 60, delta=3)
+        self.assertEqual(len(data['connections']), 1)
+        connection = data['connections']['DX ' + provider.upper()]
+        self.assertEqual(connection['protocol'], 'rdp')
+        params = connection['parameters']
+        self.assertEqual(params['hostname'], host)
+        self.assertEqual(params['username'], 'test_windows' if provider == 'gcp' else 'Administrator')
+        self.assertEqual(params['security'], 'nla')
+        self.assertEqual(params['cert-tofu'], 'true')
+        self.assertNotIn('password', params)
+        self.assertNotIn('ignore-cert', params)
 
     def test_dx_member_sees_monitor_without_cloud_access_on_get(self):
         self.assertEqual(200, self.page.status_code)
@@ -151,59 +164,30 @@ class WebsiteTests(SimpleTestCase):
         self.assertEqual(404, self.client.get(BASE + 'api/status/').status_code)
 
     @override_settings(MIDDLEWARE=[*MIDDLEWARE[:2], __name__ + '.ColleagueMiddleware', *MIDDLEWARE[3:]])
-    def test_dx_only_setup(self):
-        account = self.mock('apps.dx.dx_infra.rdp.GCP_WINDOWS_USER')
-        account.read_bytes.return_value = b'offline_team\n'
-        url = BASE + 'api/rdp/setup/'
-        page = self.client.get(BASE)
-        self.assertContains(page, f'href="{url}"', count=1)
-        self.assertContains(page, 'Windows 접속 도구 받기')
-        for removed in ('remote-next', 'remote-retry', 'dx-monitor-rdp://check/', '연결 창이 안 열리나요'):
-            self.assertNotContains(page, removed)
-        self.assertNotContains(page, 'raw.githubusercontent.com/')
-        self.assertNotContains(page, 'offline_team')
+    def test_colleague_uses_browser_without_installer(self):
+        self.client = Client()
+        html = self.client.get(BASE).content.decode()
+        for removed in ('Windows 접속 도구 받기', 'remote-setup', 'dx-monitor-rdp:', 'Install.cmd'):
+            self.assertNotIn(removed, html)
+        self.assertIn('window.open(', html)
+        self.assertIn(self.client.get(BASE + 'api/rdp/setup/').status_code, (404, 405))
+        self.assertEqual(self.client.get(BASE + 'gateway-access/', secure=True).status_code, 204)
         with patch.object(ColleagueMiddleware, 'can_access_dx', False), \
                 patch('apps.accounts.middleware.render', return_value=HttpResponse(status=403)):
-            self.assertEqual(403, Client().get(url).status_code)
-        self.assertEqual(405, Client().post(url).status_code)
-        account.read_bytes.assert_not_called()
-        download = Client().get(url)
-        self.assertEqual(200, download.status_code)
-        self.assertEqual('application/zip', download['Content-Type'])
-        self.assertEqual('attachment; filename="DX-RDP-Setup-v2.zip"', download['Content-Disposition'])
-        self.assertIn('no-store', download['Cache-Control'])
-        self.assertIn('private', download['Cache-Control'])
-        self.assertEqual('nosniff', download['X-Content-Type-Options'])
-        with ZipFile(BytesIO(download.content)) as package:
-            self.assertIsNone(package.testzip())
-            self.assertCountEqual(package.namelist(), ['Install.cmd', 'Uninstall.cmd', 'DxRdp.cs', 'GcpWindowsUser.txt'])
-            self.assertEqual(b'offline_team\r\n', package.read('GcpWindowsUser.txt'))
-            self.assertIn(b'GcpWindowsUser.txt', package.read('Install.cmd'))
-            launcher = package.read('DxRdp.cs')
-            self.assertNotIn(b'://check/', launcher)
-            for option in (b'smartcards', b'webauthn', b'clipboard', b'printers'):
-                self.assertIn(b'redirect' + option + b':i:1', launcher)
-            self.assertIn(b'redirectdrives:i:0', launcher)
-            self.assertIn(b'prompt for credentials:i:1', launcher)
-            self.assertIn(b' /prompt"', launcher)
-            self.assertNotIn(b'password 51:', launcher.lower())
-            for file in ('Install.cmd', 'Uninstall.cmd', 'DxRdp.cs'):
-                source = (rdp.SETUP_DIR / file).read_text(encoding='utf-8')
-                self.assertEqual(source.replace('\n', '\r\n').encode(), package.read(file))
-                self.assertNotIn(b'offline_team', package.read(file))
-        self.aws.client.assert_not_called()
-        self.adc.assert_not_called()
+            self.assertEqual(self.client.get(BASE + 'gateway-access/', secure=True).status_code, 403)
 
-    def test_team_setup_fails_closed_without_valid_name(self):
-        account = self.mock('apps.dx.dx_infra.rdp.GCP_WINDOWS_USER')
-        for value in (b'', b'X\r\nredirectdrives:i:1', b'a' * 21, b'bad&extra', FileNotFoundError('private')):
-            with self.subTest(value=type(value).__name__):
-                account.read_bytes.side_effect = [value]
-                response = self.client.get(BASE + 'api/rdp/setup/')
-                self.assertEqual(503, response.status_code)
-                self.assertNotIn('Content-Disposition', response)
-                self.assertNotIn(b'private', response.content)
-                self.assertIn('no-store', response['Cache-Control'])
+    def test_remote_requires_https_and_server_side_settings(self):
+        self.assertEqual(self.client.get(BASE + 'gateway-access/').status_code, 403)
+        result = self.client.post(BASE + 'api/aws/control/', data={'action': 'rdp'},
+                                  content_type='application/json', HTTP_X_CSRFTOKEN=self.token)
+        self.assertEqual(result.status_code, 403)
+        self.aws.client.assert_not_called()
+        self.gcp_user.read_bytes.return_value = b'bad name'
+        with self.assertRaises(cloud.CloudError):
+            rdp.launch_url('192.0.2.20', 'gcp')
+        self.signer.read_bytes.return_value = b'00'
+        with self.assertRaises(cloud.CloudError):
+            rdp.launch_url('192.0.2.10', 'aws')
 
     def test_only_the_connect_button_authenticates_and_logout_is_respected(self):
         self.assertFalse(self.session().get('gcp_auto_connect'))
@@ -226,9 +210,7 @@ class WebsiteTests(SimpleTestCase):
     def test_site_login_and_existing_dx_permissions_are_required(self):
         self.client = Client()
         self.assertEqual(302, self.client.get(BASE).status_code)
-        with patch('apps.dx.dx_infra.cloud_views.team_setup') as build:
-            self.assertEqual(302, self.client.get(BASE + 'api/rdp/setup/').status_code)
-            build.assert_not_called()
+        self.assertEqual(302, self.client.get(BASE + 'gateway-access/', secure=True).status_code)
         with patch('apps.accounts.middleware.render', return_value=HttpResponse(status=403)):
             self.assertEqual(403, self.client.get(BASE + 'api/session/').status_code)
         self.assertEqual(302, self.post('aws/status', keys=[AWS_KEY]).status_code)

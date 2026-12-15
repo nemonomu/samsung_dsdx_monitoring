@@ -13,7 +13,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from local_dx_readonly.build_view import web_assets
 from . import cloud
-from .rdp import launch_url, team_setup
+from .rdp import launch_url
 
 logger = logging.getLogger(__name__)
 SESSION = 'dx_infra_'
@@ -31,16 +31,9 @@ def index(request):
 @login_required
 @never_cache
 @require_GET
-def rdp_setup(request):
-    try:
-        data = team_setup()
-    except (OSError, ValueError):
-        return HttpResponse('등록 도구를 준비할 수 없습니다. DX 담당자에게 문의해 주세요.',
-                            content_type='text/plain; charset=utf-8', status=503)
-    response = HttpResponse(data, content_type='application/zip')
-    response['Content-Disposition'] = 'attachment; filename="DX-RDP-Setup-v2.zip"'
-    response['X-Content-Type-Options'] = 'nosniff'
-    return response
+def gateway_access(request):
+    # Nginx auth_request runs the same login and DX middleware before proxying.
+    return HttpResponse(status=204 if request.is_secure() else 403)
 
 
 def _public(snapshot):
@@ -128,6 +121,9 @@ def cloud_request(request, provider, operation):
             raise ValueError
     except (ValueError, RecursionError):
         return JsonResponse({'ok': False, 'message': '요청 형식을 확인해 주세요.'}, status=400)
+
+    if data.get('action') == 'rdp' and not request.is_secure():
+        return JsonResponse({'ok': False, 'message': 'HTTPS로 접속해 주세요.'}, status=403)
 
     slot = SESSION + provider
     registry = cloud.REGISTRY[provider]
