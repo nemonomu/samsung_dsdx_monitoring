@@ -18,7 +18,7 @@ from .detail import IDENTIFIER, _dicts, _sources
 KINDS = {'null': 'null_check', 'format': 'format_check', 'crossfield': 'cross_field'}
 HISTORY_LIMIT = 200
 NULL_REASONS = {'normal': '해당값정상 확인', 'exclude': '수집 대상 제품 아님',
-                'absent': '상품페이지 내 항목 부재'}
+                'absent': '상품페이지 내 항목 부재', 'page_missing': '상품페이지 없음'}
 IDENTITY = ('data_date', 'retailer', 'item', 'product_url', 'title', 'value')
 
 
@@ -147,17 +147,18 @@ def review_target(request):
             if kind == 'crossfield':
                 if action == 'correct':
                     result = layer3.update_cell_value(cursor, conn, table, row_id, field, value,
-                                                      day, correction, username, memo, rule_id)
+                                                      day, correction, username, memo, rule_id, commit=False)
                 else:
                     result = layer3.save_review(cursor, conn, table, row_id, field, 'normal',
-                                                memo, reason, day, correction, username, rule_id)
+                                                memo, reason, day, correction, username, rule_id, commit=False)
             elif action == 'correct':
                 result = layer2.update_cell_value(cursor, conn, table, row_id, field, value,
-                                                  day, kind, username, memo)
+                                                  day, kind, username, memo, rollback_on_error=False)
             else:
                 result = null_review.save_null_review(cursor, conn, table, row_id, field, 'normal',
-                                                      memo, reason, day, kind, username)
+                                                      memo, reason, day, kind, username, commit=False)
             if result.get('success') is not True:
+                conn.rollback()
                 status = result.get('status_code', result.get('status'))
                 return JsonResponse(result, status=status if type(status) is int else 400)
             conn.commit()

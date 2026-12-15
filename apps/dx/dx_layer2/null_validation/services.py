@@ -3248,7 +3248,7 @@ def _capture_null_review_record(cursor, table_name, record_id, column_name,
     return record
 
 
-def save_null_review(cursor, conn, table_name, record_id, column_name, status, memo, reason, crawl_date, correction_type, username):
+def save_null_review(cursor, conn, table_name, record_id, column_name, status, memo, reason, crawl_date, correction_type, username, *, commit: bool = True):
     """NULL 검증 정상 처리 저장. dict 반환."""
 
     valid_correction_types = {'null': 'null_check', 'format': 'format_check', 'duplicate': 'duplicate_check'}
@@ -3566,18 +3566,18 @@ def save_null_review(cursor, conn, table_name, record_id, column_name, status, m
             cursor, table_name, record_id, column_name, crawl_date, evidence_source, retailer=retailer,
         )
         if not evidence_record or not _is_field_null(evidence_record[column_name], 'both'):
-            conn.rollback()
+            if commit: conn.rollback()
             return {
                 'error': '현재 NULL 검수 대상이 아닙니다. 다시 조회해 주세요.',
                 'status_code': 409,
             }
         if evidence_record[column_name] != old_value:
-            conn.rollback()
+            if commit: conn.rollback()
             return {'error': '확인 대상 값이 변경됐습니다. 다시 조회해 주세요.', 'status_code': 409}
         previous_item = '' if row[2] is None else str(row[2])
         captured_item = '' if evidence_record.get('item') is None else str(evidence_record['item'])
         if previous_item != captured_item:
-            conn.rollback()
+            if commit: conn.rollback()
             return {'error': '확인 대상 상품이 변경됐습니다. 다시 조회해 주세요.', 'status_code': 409}
         current_account = str(evidence_record.get('account_name') or '').strip()
         same_retailer = (
@@ -3587,7 +3587,7 @@ def save_null_review(cursor, conn, table_name, record_id, column_name, status, m
             current_account.casefold() == str(retailer or '').strip().casefold()
         )
         if current_account and not same_retailer:
-            conn.rollback()
+            if commit: conn.rollback()
             return {'error': '리테일러가 변경됐습니다. 다시 조회해 주세요.', 'status_code': 409}
 
     # 중복 정상처리 체크
@@ -3597,7 +3597,7 @@ def save_null_review(cursor, conn, table_name, record_id, column_name, status, m
           AND correction_type = %s AND status = 'normal' AND crawl_date = %s
     """, (table_name, record_id, column_name, correction_type_value, str(crawl_date)))
     if cursor.fetchone():
-        if capture_evidence:
+        if capture_evidence and commit:
             conn.rollback()
         return {'error': '이미 정상처리된 항목입니다', 'status_code': 400}
 
@@ -3621,7 +3621,7 @@ def save_null_review(cursor, conn, table_name, record_id, column_name, status, m
     )
     if not capture_evidence:
         cursor.execute(insert_sql, insert_params)
-        conn.commit()
+        if commit: conn.commit()
         return {'success': True, 'status': status}
 
     from apps.common.null_review_evidence import save_manual_evidence
@@ -3639,9 +3639,9 @@ def save_null_review(cursor, conn, table_name, record_id, column_name, status, m
         )
         if normal_review is None:
             raise ValueError('NULL 확인 근거를 저장하지 못했습니다.')
-        conn.commit()
+        if commit: conn.commit()
     except Exception:
-        conn.rollback()
+        if commit: conn.rollback()
         raise
     return {'success': True, 'status': status, 'normal_review': normal_review,
             'supports_null_auto_review': True}
