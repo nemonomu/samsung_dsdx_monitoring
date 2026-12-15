@@ -32,3 +32,9 @@
 - 홈페이지의 `/etc/dx-infra-web/guacamole-json.key`와 중계 서비스의 `JSON_SECRET_KEY`는 동일한 128비트 난수를 32자리 16진수로 사용합니다. GCP는 기존 서버 전용 `gcp-rdp-user` 파일의 Windows 로그인 이름을 사용합니다. 공유 Windows 암호는 웹 서비스 계정만 접근하는 `~/.dx-infra-credentials/`에 암호화해 저장하며, 해당 인스턴스에만 연결됩니다. 게이트웨이 키가 바뀌거나 인스턴스가 교체되면 암호를 다시 등록해야 합니다. 암호가 틀리면 접속 암호 설정에서 다시 저장하세요.
 - Guacamole과 guacd는 외부에 공개하지 않습니다. HTTPS의 `/guacamole/` 경로에서 Nginx가 `/dx/infra/gateway-access/`로 DX 권한을 확인한 뒤 WebSocket과 HTTP 터널을 중계합니다. 중계 요청은 로그에 기록하지 않습니다. 원격 서버에서 홈페이지 서버로부터 RDP 연결을 받을 수 있어야 합니다.
 - 첫 접속에서 RDP 인증서를 기억합니다. 이후 인증서가 바뀌면 서버를 확인한 뒤 관리자가 해당 서버의 인증서 기록을 갱신하세요.
+
+### HTTPS 로그인과 응답 헤더
+
+- 운영 Nginx의 `/etc/nginx/conf.d/dx-remote-https.conf`에서 HTTPS `server` 공통 설정에 `add_header Referrer-Policy no-referrer always;`를 두지 않습니다. 일반 로그인과 관리자 로그인은 Django의 `Referrer-Policy: same-origin`을 그대로 사용합니다. 공통 설정에 `no-referrer`가 있으면 로그인 폼을 제출할 때 브라우저가 `Origin: null`을 보내 Django가 CSRF 오류(403)로 요청을 거부할 수 있습니다.
+- `/etc/nginx/dx-browser-rdp/guac.inc`의 `/guacamole/`에는 자체 `Referrer-Policy: no-referrer`를 유지합니다.
+- 설정 변경 후 `nginx -t`가 통과하면 Nginx 설정을 다시 불러옵니다. HTTPS 로그인 페이지를 새로 열어 `Referrer-Policy: same-origin`만 내려오는지, 제출한 요청이 아이디와 비밀번호 확인 단계까지 도달하는지 확인합니다.
