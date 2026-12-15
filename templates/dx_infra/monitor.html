@@ -13,8 +13,6 @@
   max-height:calc(100dvh - 32px); overflow:auto;
 }
 #dx-console .monitor-dialog p { font-size:14px }
-#dx-console #remote-setup { margin-left:auto; font-size:13px; padding:7px; color:var(--accent); font-weight:600; text-decoration:none }
-#dx-console #remote-setup:hover { text-decoration:underline }
 @container dxview (min-width:954px) {
   #dx-console .main { padding:18px clamp(14px,1.15vw,24px) }
   #dx-console .work { grid-template-columns:clamp(164px,10vw,196px) minmax(0,1fr) }
@@ -54,8 +52,6 @@
 <div id="dx-web" data-api="{% url 'dx_infra:index' %}api/">
   {% csrf_token %}
   {{ content|safe }}
-  <a id="remote-setup" href="{% url 'dx_infra:rdp_setup' %}"
-     title="처음 사용하거나 클립보드만 표시되면 압축을 모두 풀고 Install.cmd를 한 번 실행하세요.">Windows 접속 도구 받기</a>
 </div>
 {% endblock %}
 {% block extra_js %}
