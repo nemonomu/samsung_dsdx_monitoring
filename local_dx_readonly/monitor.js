@@ -267,7 +267,10 @@ async function perform(row,action) {
   try{
     const google=row.cloud==='GCP';
     const result=await request(google?'gcp/control':'control',{key,action,region:entry.region,confirmed:true});
-    if(!result.ok)message(result.message,'error');
+    if(result.password_required && action==='rdp'){
+      promptPassword(row,true);
+      remoteOpened=true;
+    }else if(!result.ok)message(result.message,'error');
     if(result.ok && action==='rdp'){
       remoteOpened=webMode;
       message(result.message);
@@ -298,10 +301,7 @@ $('dx-result').onclick=event=>{
   const items=rows.filter(r=>['AWS','GCP'].includes(r.cloud) && serverKey(r)===key);
   if(!items.length||!canControl(items[0],act))return;
   if(act==='password'){
-    pendingPassword=items[0];
-    $('rdp-password-name').textContent=pendingPassword.server;
-    $('rdp-password').value=''; $('rdp-password-error').textContent='';
-    $('rdp-password-dialog').showModal(); return;
+    promptPassword(items[0],false); return;
   }
   if(act!=='stop'){perform(items[0],act);return;}
   pendingStop=items[0];
@@ -312,17 +312,27 @@ $('dx-result').onclick=event=>{
   $('stop-dialog').showModal();
 };
 let pendingPassword=null;
+function promptPassword(row,connect){
+  pendingPassword={row,connect};
+  $('rdp-password-name').textContent=row.server;
+  $('rdp-password-save').textContent=connect?'인증 후 접속':'인증 후 저장';
+  $('rdp-password').value=''; $('rdp-password-error').textContent='';
+  $('rdp-password-dialog').showModal();
+}
 $('rdp-password-cancel').onclick=()=>$('rdp-password-dialog').close();
 $('rdp-password-dialog').onclose=()=>{pendingPassword=null; $('rdp-password').value='';};
 $('rdp-password-form').onsubmit=async event=>{
   event.preventDefault();
-  const row=pendingPassword;
-  if(!row || !canControl(row,'password'))return;
+  if(!pendingPassword || $('rdp-password-save').disabled)return;
+  const {row,connect}=pendingPassword;
+  if(!canControl(row,'password'))return;
   const entry=current(row), key=serverKey(row), save=$('rdp-password-save');
+  const password=$('rdp-password').value;
+  $('rdp-password').value='';
   save.disabled=true; $('rdp-password-error').textContent='';
   try{
     const result=await request(row.cloud==='GCP'?'gcp/control':'control',
-      {key,action:'password',region:entry.region,confirmed:true,password:$('rdp-password').value});
+      {key,action:connect?'rdp':'password',region:entry.region,confirmed:true,password});
     if(!result.ok){$('rdp-password-error').textContent=result.message;return;}
     $('rdp-password-dialog').close(); message('접속 암호를 저장했습니다.');
   }catch{$('rdp-password-error').textContent='암호를 저장하지 못했습니다. 다시 시도해 주세요.';}

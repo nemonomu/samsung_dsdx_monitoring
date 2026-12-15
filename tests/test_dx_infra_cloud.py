@@ -68,7 +68,8 @@ class WebsiteTests(SimpleTestCase):
         return mocker.start()
 
     def setUp(self):
-        self.saved_password = self.mock('apps.dx.dx_infra.passwords.get', return_value=None)
+        self.saved_password = self.mock('apps.dx.dx_infra.passwords.get', return_value='already-verified')
+        self.verify_password = self.mock('apps.dx.dx_infra.cloud_views.verify_password', return_value=True)
         self.save_password = self.mock('apps.dx.dx_infra.passwords.save')
         self.signer = self.mock('apps.dx.dx_infra.rdp.GATEWAY_KEY')
         self.signer.read_bytes.return_value = b'45' * 16
@@ -142,7 +143,7 @@ class WebsiteTests(SimpleTestCase):
         self.assertEqual(params['username'], 'test_windows' if provider == 'gcp' else 'Administrator')
         self.assertEqual(params['security'], 'nla')
         self.assertEqual(params['cert-tofu'], 'true')
-        self.assertNotIn('password', params)
+        self.assertEqual(params['password'], 'already-verified')
         self.assertNotIn('ignore-cert', params)
 
     def test_shared_password_is_bound_to_checked_instance(self):
@@ -156,6 +157,46 @@ class WebsiteTests(SimpleTestCase):
         self.assertTrue(binding)
         self.assertNotIn(value, str(self.session()))
         self.assertEqual(self.control('password', password='').json()['ok'], False)
+
+    def test_first_connection_prompts_then_saves_only_a_verified_password(self):
+        self.vm['State']['Name'] = 'running'
+        self.saved_password.return_value = None
+        self.post('aws/status', keys=[AWS_KEY])
+        self.assertEqual(self.control('rdp').json(), {'ok': False, 'password_required': True})
+        self.verify_password.assert_not_called()
+        self.verify_password.return_value = False
+        failed = self.control('rdp', password='incorrect-input').json()
+        self.assertFalse(failed['ok'])
+        self.assertNotIn('incorrect-input', str(failed))
+        self.save_password.assert_not_called()
+        self.verify_password.return_value = True
+        connected = self.control('rdp', password='verified-input').json()
+        self.assertTrue(connected['ok'])
+        self.assertNotIn('verified-input', str(connected))
+        self.assertEqual(self.save_password.call_args.args[1], 'verified-input')
+        self.verify_password.assert_called_with('192.0.2.10', 'aws', 'verified-input')
+
+    def test_failed_password_update_keeps_existing_password(self):
+        self.vm['State']['Name'] = 'running'
+        self.post('aws/status', keys=[AWS_KEY])
+        self.verify_password.return_value = False
+        self.assertFalse(self.control('password', password='failed-change').json()['ok'])
+        self.save_password.assert_not_called()
+        self.assert_launch(self.control('rdp'), 'aws', '192.0.2.10')
+
+    def test_freerdp_requires_explicit_authentication_success(self):
+        run = self.mock('apps.dx.dx_infra.rdp.subprocess.run')
+        result = run.return_value
+        result.returncode, result.stdout = 0, b''
+        result.stderr = b'[freerdp_connect_begin]: Authentication only, exit status 0\n'
+        self.assertFalse(rdp.verify_password('192.0.2.10', 'aws', 'candidate'))
+        result.stderr = b'[freerdp_connect_begin]: Authentication only, exit status 1\n'
+        self.assertTrue(rdp.verify_password('192.0.2.10', 'aws', 'candidate'))
+        self.assertNotIn('candidate', ' '.join(run.call_args.args[0]))
+        self.assertIn(b'/p:candidate\n', run.call_args.kwargs['input'])
+        run.reset_mock()
+        self.assertFalse(rdp.verify_password('192.0.2.10', 'aws', 'invalid\n/option'))
+        run.assert_not_called()
 
     def test_shared_password_is_used_in_encrypted_launch_only(self):
         self.vm['State']['Name'] = 'running'
