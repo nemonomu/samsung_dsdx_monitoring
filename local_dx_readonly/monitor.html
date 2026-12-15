@@ -116,6 +116,16 @@
       </form>
     </dialog>
 <!-- /desktop -->
+    <dialog id="rdp-password-dialog" class="monitor-dialog" aria-labelledby="rdp-password-title">
+      <h2 id="rdp-password-title">원격 접속 암호 설정</h2>
+      <p id="rdp-password-name"></p>
+      <p>저장한 암호는 모든 DX 사용자의 접속에 사용됩니다. 다른 DX 사용자도 변경할 수 있습니다.</p>
+      <form id="rdp-password-form" autocomplete="off">
+        <label>Windows 암호<input id="rdp-password" type="password" autocomplete="new-password" required></label>
+        <p id="rdp-password-error" class="warning" role="alert"></p>
+        <div class="modal-actions"><button id="rdp-password-cancel" class="basic" type="button">취소</button><button id="rdp-password-save" class="strong" type="submit">저장</button></div>
+      </form>
+    </dialog>
     <dialog id="stop-dialog" class="monitor-dialog" aria-labelledby="stop-title">
       <h2 id="stop-title">AWS 서버를 중지할까요?</h2>
       <p id="stop-name" class="selected-name"></p>

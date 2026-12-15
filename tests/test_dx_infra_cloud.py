@@ -68,6 +68,8 @@ class WebsiteTests(SimpleTestCase):
         return mocker.start()
 
     def setUp(self):
+        self.saved_password = self.mock('apps.dx.dx_infra.passwords.get', return_value=None)
+        self.save_password = self.mock('apps.dx.dx_infra.passwords.save')
         self.signer = self.mock('apps.dx.dx_infra.rdp.GATEWAY_KEY')
         self.signer.read_bytes.return_value = b'45' * 16
         self.gcp_user = self.mock('apps.dx.dx_infra.rdp.GCP_WINDOWS_USER')
@@ -142,6 +144,49 @@ class WebsiteTests(SimpleTestCase):
         self.assertEqual(params['cert-tofu'], 'true')
         self.assertNotIn('password', params)
         self.assertNotIn('ignore-cert', params)
+
+    def test_shared_password_is_bound_to_checked_instance(self):
+        self.vm['State']['Name'] = 'running'
+        self.post('aws/status', keys=[AWS_KEY])
+        result = self.control('password', password='fake-secret-for-test')
+        self.assertTrue(result.json()['ok'])
+        binding, value = self.save_password.call_args.args
+        self.assertEqual(value, 'fake-secret-for-test')
+        self.assertNotIn(value, result.content.decode())
+        self.assertTrue(binding)
+        self.assertNotIn(value, str(self.session()))
+        self.assertEqual(self.control('password', password='').json()['ok'], False)
+
+    def test_shared_password_is_used_in_encrypted_launch_only(self):
+        self.vm['State']['Name'] = 'running'
+        self.post('aws/status', keys=[AWS_KEY])
+        self.saved_password.return_value = 'fake-secret-for-test'
+        result = self.control('rdp')
+        self.assertTrue(result.json()['ok'])
+        self.assertNotIn('fake-secret-for-test', result.content.decode())
+        self.saved_password.assert_called_once()
+        grant = parse_qs(urlsplit(result.json()['launch_url']).fragment.removeprefix('/?'))['data'][0]
+        cipher = Cipher(algorithms.AES(b'E' * 16), modes.CBC(bytes(16))).decryptor()
+        padded = cipher.update(base64.b64decode(grant)) + cipher.finalize()
+        unpadder = padding.PKCS7(128).unpadder()
+        signed = unpadder.update(padded) + unpadder.finalize()
+        self.assertEqual(json.loads(signed[32:])['connections']['DX AWS']['parameters']['password'],
+                         'fake-secret-for-test')
+
+    def test_changed_instance_cannot_save_shared_password(self):
+        self.vm['State']['Name'] = 'running'
+        self.post('aws/status', keys=[AWS_KEY])
+        self.vm['InstanceId'] = 'i-' + 'b' * 17
+        self.assertFalse(self.control('password', password='fake').json()['ok'])
+        self.save_password.assert_not_called()
+
+    def test_shared_password_requires_https(self):
+        data = {'action':'password', 'key':AWS_KEY, 'region':REGION,
+                'confirmed':True, 'password':'fake'}
+        result = self.client.post(BASE + 'api/aws/control/', data=json.dumps(data),
+                                  content_type='application/json', HTTP_X_CSRFTOKEN=self.token)
+        self.assertEqual(result.status_code, 403)
+        self.save_password.assert_not_called()
 
     def test_dx_member_sees_monitor_without_cloud_access_on_get(self):
         self.assertEqual(200, self.page.status_code)

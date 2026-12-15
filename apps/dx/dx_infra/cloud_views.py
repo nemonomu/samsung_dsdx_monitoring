@@ -12,7 +12,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 
 from local_dx_readonly.build_view import web_assets
-from . import cloud
+from . import cloud, passwords
 from .rdp import launch_url
 
 logger = logging.getLogger(__name__)
@@ -81,12 +81,16 @@ def _progress(client, snapshot, registry):
         snapshot['checked_at'] = now
 
 
-def _control(client, snapshot, provider, data):
+def _control(client, snapshot, provider, data, actor):
     key, action = data.get('key'), data.get('action')
-    if (set(data) != {'action', 'key', 'region', 'confirmed'} or data['confirmed'] is not True
-            or action not in ('start', 'stop', 'rdp') or not isinstance(key, str)
+    expected_fields = {'action', 'key', 'region', 'confirmed'} | ({'password'} if action == 'password' else set())
+    if (set(data) != expected_fields or data['confirmed'] is not True
+            or action not in ('start', 'stop', 'rdp', 'password') or not isinstance(key, str)
             or key not in cloud.REGISTRY[provider]):
         raise cloud.CloudError('등록된 서버와 요청을 확인해 주세요.')
+    if action == 'password' and (not isinstance(data['password'], str) or not data['password']
+                                 or len(data['password'].encode('utf-8')) > 1024):
+        raise cloud.CloudError('암호를 확인해 주세요.')
     row = snapshot.get('servers', {}).get(key, {})
     expected = 'stopped' if action == 'start' else 'running'
     if (not row.get('binding') or row.get('region') != data['region'] or row['state'] != expected):
@@ -96,9 +100,20 @@ def _control(client, snapshot, provider, data):
             or current['state'] != expected):
         snapshot['servers'][key] = {'state': 'unknown'}
         raise cloud.CloudError('연결된 서버나 상태가 달라졌습니다. 다시 연결해 주세요.')
+    if action == 'password':
+        try:
+            passwords.save(row['binding'], data['password'])
+        except Exception:
+            raise cloud.CloudError('접속 암호를 저장할 수 없습니다. 홈페이지 설정을 확인해 주세요.') from None
+        logger.info('DX %s RDP password changed by user %s for %s', provider, actor, row['binding'])
+        return JsonResponse({'ok': True})
     output = client.execute(key, action)
     if action == 'rdp':
-        return JsonResponse({'ok': True, 'launch_url': launch_url(output, provider)})
+        try:
+            password = passwords.get(row['binding'])
+        except Exception:
+            raise cloud.CloudError('저장된 암호를 읽지 못했습니다. 접속 암호를 다시 설정해 주세요.') from None
+        return JsonResponse({'ok': True, 'launch_url': launch_url(output, provider, password)})
     state = 'pending' if action == 'start' else 'stopping'
     related = [k for k, item in snapshot['servers'].items() if item.get('binding') == row['binding']]
     for k in related:
@@ -122,7 +137,7 @@ def cloud_request(request, provider, operation):
     except (ValueError, RecursionError):
         return JsonResponse({'ok': False, 'message': '요청 형식을 확인해 주세요.'}, status=400)
 
-    if data.get('action') == 'rdp' and not request.is_secure():
+    if data.get('action') in ('rdp', 'password') and not request.is_secure():
         return JsonResponse({'ok': False, 'message': 'HTTPS로 접속해 주세요.'}, status=403)
 
     slot = SESSION + provider
@@ -153,8 +168,8 @@ def cloud_request(request, provider, operation):
             elif operation == 'progress':
                 _progress(client, snapshot, registry)
             else:
-                result = _control(client, snapshot, provider, data)
-                if data['action'] != 'rdp':
+                result = _control(client, snapshot, provider, data, request.user.pk)
+                if data['action'] not in ('rdp', 'password'):
                     request.session[slot] = snapshot
                 return result
         request.session[slot] = snapshot

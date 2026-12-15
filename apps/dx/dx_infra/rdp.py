@@ -31,7 +31,7 @@ def _encrypt(grant):
     return quote(base64.b64encode(encrypted), safe='')
 
 
-def launch_url(address, provider):
+def launch_url(address, provider, password=None):
     try:
         host = ipaddress.IPv4Address(address)
         if (not isinstance(address, str) or host.is_loopback or host.is_link_local
@@ -52,6 +52,8 @@ def launch_url(address, provider):
             'cert-tofu': 'true', 'resize-method': 'display-update',
             'disable-audio': 'true', 'enable-drive': 'false', 'enable-printing': 'false',
         }
+        if password is not None:
+            params['password'] = password
         ticket = _encrypt({
             'username': '',  # Isolate each tab. The website authenticates the DX member.
             'expires': int(time.time() * 1000) + 60000,
