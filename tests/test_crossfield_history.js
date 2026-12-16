@@ -5,11 +5,13 @@ const vm = require('vm');
 const source = fs.readFileSync(path.join(__dirname,
     '../apps/dx/dx_layer3/static/dx_layer3/js/cross-field.js'), 'utf8');
 const card = {innerHTML: ''};
+const title = {textContent: 'Amazon review history (1건)'};
 const sandbox = {
     window: {}, console,
     document: {
         addEventListener() {},
         querySelector(selector) {
+            if (selector === '.inline-detail-title') return title;
             return selector.startsWith('.rule-summary-card[')
                 ? {querySelector: () => card} : null;
         },
@@ -60,3 +62,9 @@ for (const days of [3, 4]) {
     assert(card.innerHTML.includes('0건'));
 }
 console.log('Cross-field history display, edit scope and recount tests passed.');
+sandbox.window.crossfieldValidationType = 'amazon_review_body_history';
+title.textContent = 'Amazon review history (1건)';
+sandbox.window._cfDetailState.normalReviews = {};
+sandbox._cfSortAndRender();
+assert(title.textContent.includes('(1건)'), 'comparison rows must not replace the finding count');
+assert(sandbox._cfBuildDisplayQueryBox('SELECT 1', 'Amazon', 3).includes('13일치 Item 조회 SQL'));

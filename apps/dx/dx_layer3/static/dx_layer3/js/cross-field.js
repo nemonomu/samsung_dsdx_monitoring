@@ -18,6 +18,7 @@ function backToCrossfieldSummary() {
 
 function _cfBuildDisplayQueryBox(query, retailerSafe, days, byId = false) {
     if (!query) return '';
+    if (window.crossfieldValidationType === 'amazon_review_body_history') days += 10;
     const queryId = `cf-display-query-${retailerSafe}`;
     return `
         <div class="query-box">
@@ -639,7 +640,17 @@ function _cfSortAndRender() {
     // 헤더 타이틀 건수 갱신
     var titleEl = document.querySelector('.inline-detail-title');
     if (titleEl) {
-        titleEl.textContent = titleEl.textContent.replace(/\(\d+건\)/, '(' + dataArr.length + '건)');
+        var titleCount = dataArr.length;
+        if (window.crossfieldValidationType === 'amazon_review_body_history') {
+            var reviewCols = window.crossfieldReviewColumns || st.editableCols || new Set();
+            titleCount = dataArr.filter(function(row) {
+                if (row._rowRole !== 'target') return false;
+                return !Array.from(reviewCols).some(function(col) {
+                    return (st.normalReviews || {})[row._rowId + '_' + col];
+                });
+            }).length;
+        }
+        titleEl.textContent = titleEl.textContent.replace(/\(\d+건\)/, '(' + titleCount + '건)');
     }
 }
 
@@ -995,7 +1006,8 @@ async function reloadCfDays() {
                         : null;
                     if (queryTitle) {
                         const label = window.crossfieldRecordIdQuery || (productLine === 'seuk_tv' && !items.length) ? 'ID' : 'Item';
-                        queryTitle.textContent = days + '일치 ' + label + ' 조회 SQL';
+                        var queryDays = days + (window.crossfieldValidationType === 'amazon_review_body_history' ? 10 : 0);
+                        queryTitle.textContent = queryDays + '일치 ' + label + ' 조회 SQL';
                     }
                 }
 
