@@ -19,13 +19,35 @@ NOW = datetime(2026, 12, 4, 12, tzinfo=progress.KST)
 
 
 class CollectionProgressTests(TestCase):
+    def test_dday_running_collection_is_abnormal_after_instance_stop(self):
+        now = datetime(2026, 12, 4, 17, 0, tzinfo=progress.KST)
+        row = {'retailer': 'Costco', 'product': 'TV', 'count': 100, 'main_count': 100,
+               'bsr_count': 100, 'batch_id': 'batch', 'status': 'collecting',
+               'collection_phase': 'collecting'}
+        with patch.object(progress, 'progress_records', return_value={}), \
+             patch.object(progress, 'receipt_state', return_value='running'):
+            progress.apply_dday_progress('SEA', [row], DAY, now)
+        self.assertEqual(('overdue', 'complete'), (row['status'], row['collection_phase']))
+
+    def test_deadlines_match_infrastructure_catalog(self):
+        expected = {'SEM': {'coppel': (15, 30), 'liverpool': (15, 30)},
+                    'SIEL': {'jiomart': (15, 30)}, 'SEG': {'amazon': (13, 0)},
+                    'SEIB': {'mediamarkt': (6, 0), 'eci': (6, 0)},
+                    'SEA': {'costco': (17, 0), 'homedepot': (17, 0), 'walmart': (17, 45)},
+                    'SEUK': {'ao': (6, 0)}, 'TSE': {'homepro': (11, 30)}}
+        for country, retailers in expected.items():
+            for retailer, (hour, minute) in retailers.items():
+                with self.subTest(country=country, retailer=retailer):
+                    self.assertEqual((hour, minute), (progress.INSTANCE_STOP[country][retailer].hour,
+                                                      progress.INSTANCE_STOP[country][retailer].minute))
+
     def test_bsr_alone_does_not_override_collection_progress(self):
         for bsr, now, applicable, status, phase in (
             (99, datetime(2026, 12, 4, 9, tzinfo=progress.KST), True, 'COLLECTING', 'collecting'),
             (100, datetime(2026, 12, 4, 9, tzinfo=progress.KST), True, 'COLLECTING', 'collecting'),
             (101, datetime(2026, 12, 4, 9, tzinfo=progress.KST), True, 'COLLECTING', 'collecting'),
             (100, datetime(2026, 12, 4, 9, tzinfo=progress.KST), False, 'COLLECTING', 'collecting'),
-            (20, datetime(2026, 12, 4, 10, tzinfo=progress.KST), True, 'COLLECTING', 'collecting'),
+            (20, datetime(2026, 12, 4, 10, tzinfo=progress.KST), True, 'CRITICAL', 'complete'),
         ):
             with self.subTest(bsr=bsr, now=now, applicable=applicable):
                 row = {'retailer': 'Amazon', 'status': 'COLLECTING', 'count': 150,
@@ -64,7 +86,7 @@ class CollectionProgressTests(TestCase):
                                             'categories': [{'name': 'TV', 'retailers': [row]}]}}
                         with patch.object(progress, 'receipt_state', return_value='running'):
                             progress.apply_progress(Mock(), country, result, DAY, now)
-                        self.assertEqual('COLLECTING', row['status'])
+                        self.assertEqual('CRITICAL' if expired else 'COLLECTING', row['status'])
                         self.assertEqual(expired, row['instance_deadline_passed'])
 
     def test_pending_to_running_to_completed_or_confirmed_missing(self):

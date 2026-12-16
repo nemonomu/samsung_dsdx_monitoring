@@ -120,6 +120,12 @@
                         row.volume_comparison_state = 'unavailable';
                         row.verification_state = row.status === 'ERROR' ? 'error' : complete ? 'waiting' : received(row, country) ? 'waiting' : 'collecting';
                         if (row.status === 'ERROR') return;
+                        if (row.instance_overdue) {
+                            row.status = 'CRITICAL';
+                            row.collection_phase = 'complete';
+                            row.verification_state = 'ready';
+                            return;
+                        }
                         if (row.preview_mode) {
                             row.status = received(row, country) ? 'OK' : 'PENDING';
                             row.observation_state = 'preview';

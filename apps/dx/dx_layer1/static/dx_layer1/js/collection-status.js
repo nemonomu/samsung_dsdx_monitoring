@@ -18,7 +18,7 @@ function ddayStatusBadge(status, reason) {
         unconfirmed: ['pending', '완료 미확인'],
         received: ['ok', '수집 확인'], partial: ['collecting', '일부 수집'],
         error: ['warning', '조회 실패'], uncollected: ['critical', '미수집'],
-        abnormal: ['critical', 'BSR 이상'], rank_mismatch: ['critical', '이상']
+        abnormal: ['critical', 'BSR 이상'], rank_mismatch: ['critical', '이상'], overdue: ['critical', '이상']
     };
     const entry = styles[status] || styles.error;
     const title = reason ? ' title="' + esc(reason).replace(/"/g, '&quot;') + '"' : '';
@@ -30,6 +30,7 @@ function ddaySummary(rows) {
     const mainCount = rows.reduce((total, row) => total + (Number(row.main_count) || 0), 0);
     const bsrCount = rows.reduce((total, row) => total + (Number(row.bsr_count) || 0), 0);
     const status = rows.some(row => row.status === 'error') ? 'error'
+        : rows.some(row => row.status === 'overdue') ? 'overdue'
         : rows.some(row => row.status === 'rank_mismatch') ? 'rank_mismatch'
         : rows.some(row => row.status === 'abnormal') ? 'abnormal'
         : rows.some(row => row.status === 'collecting') ? 'collecting'

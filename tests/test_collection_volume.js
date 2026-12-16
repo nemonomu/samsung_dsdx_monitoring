@@ -31,6 +31,13 @@ function fixture(country='SIEL', product='TV', base='OK') {
 }
 function apply(f) {volume.decorate(f.data, f.payload, day, f.summaries); return f.row.status;}
 
+{
+    const f = fixture('SEM', 'REF', 'CRITICAL');
+    Object.assign(f.row, {main_count:300, bsr_count:100, actual:300, raw_count:300,
+        instance_deadline_passed:true, instance_overdue:true, collection_phase:'complete'});
+    assert.equal(apply(f), 'CRITICAL', 'an overdue running collection remains abnormal even with normal counts');
+}
+
 // Instance deadlines use existing count rules, regardless of producer receipts.
 for (const [main, bsr, expired, expected] of [
     [300,100,false,'OK'], [300,100,true,'OK'], [200,100,false,'COLLECTING'],

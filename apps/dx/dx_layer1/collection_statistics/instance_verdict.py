@@ -39,7 +39,7 @@ def _compare(metric, current, rule):
 
 def apply_instance_verdict(row, country):
     expired = row.get('instance_deadline_passed')
-    if country == 'TSE' or not isinstance(expired, bool) or row.get('preview_mode') or row.get('state') == 'error':
+    if not isinstance(expired, bool) or row.get('preview_mode') or row.get('state') == 'error':
         return row
     rules = row.get('rules') if row.get('observation_state') == 'ready' else {}
     main, bsr = row.get('main'), row.get('bsr')

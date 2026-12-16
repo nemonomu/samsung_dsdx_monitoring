@@ -43,7 +43,7 @@ class InstanceVerdictTests(TestCase):
         del row['instance_deadline_passed']
         self.assertEqual(row, apply_instance_verdict(row, 'SEA'))
         row = self.row(main=200, expired=True)
-        self.assertEqual(row, apply_instance_verdict(row, 'TSE'))
+        self.assertEqual('complete', apply_instance_verdict(row, 'TSE')['state'])
 
     def test_metric_review_sees_same_deadline_alert(self):
         row = apply_instance_verdict(self.row(main=200, expired=True), 'SEA')

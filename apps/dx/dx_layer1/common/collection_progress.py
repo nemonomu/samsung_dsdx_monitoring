@@ -4,6 +4,8 @@ from datetime import date, datetime, time, timedelta
 from hashlib import sha256
 import logging
 import re
+import json
+from pathlib import Path
 
 from django.core.cache import cache
 from django.conf import settings
@@ -22,16 +24,17 @@ PROVISIONAL = {'PENDING', 'COLLECTING', 'VERIFYING'}
 PRIORITY = ('OK', 'UNASSESSED', 'PENDING', 'COLLECTING', 'VERIFYING', 'INSUFFICIENT',
             'REVIEW', 'WARNING', 'VOLUME_HIGH', 'VOLUME_LOW', 'CRITICAL', 'ERROR')
 
-# Instance stop times are in KST on the inspection day (not the source date).
-INSTANCE_STOP = {
-    'SIEL': {'amazon': time(8, 30), 'jiomart': time(15, 30)},
-    'SEM': dict.fromkeys(('liverpool', 'homedepot', 'coppel', 'samsclub', 'walmart'), time(15, 30)),
-    'SEIB': dict.fromkeys(('mediamarkt', 'carrefour', 'eci'), time(6)),
-    'SEUK': dict.fromkeys(('currys', 'amazon', 'argos'), time(6)),
-    'SEG': {'otto': time(12), 'expert': time(12), 'mediamarkt': time(12), 'amazon': time(13)},
-    'SEA': {'bestbuy': time(17, 30), 'lowes': time(17, 30),
-            'homedepot': time(17), 'costco': time(17), 'amazon': time(10)},
-}
+def _instance_stops():
+    catalog = Path(__file__).resolve().parents[4] / 'local_dx_readonly' / 'catalog.json'
+    stops = {}
+    for country, retailer, _products, _provider, _server, window in json.loads(catalog.read_text(encoding='utf-8')):
+        if window:
+            end = window.split('~')[-1].strip()
+            stops.setdefault(country, {})[re.sub(r'[^a-z0-9]', '', retailer.casefold())] = time.fromisoformat(end)
+    return stops
+
+
+INSTANCE_STOP = _instance_stops()
 
 # These launch paths publish a complete product scope in a single transaction.
 # Flipkart also has a per-item legacy path, so its mode needs producer evidence.
@@ -336,6 +339,7 @@ def apply_progress(cursor, country, result, inspection_date, now, *, defer=False
                 if count[0] is None:
                     continue
                 retailer = row['retailer']
+                row.pop('instance_overdue', None)
                 stop = stops.get(retailer_key(retailer))
                 if stop is not None:
                     row['instance_deadline_passed'] = now.time().replace(tzinfo=None) >= stop
@@ -348,6 +352,9 @@ def apply_progress(cursor, country, result, inspection_date, now, *, defer=False
                                                   and not row.get('collection_progress')))
                 status, complete = live_decision(day, now, count[0], entry,
                                                  receipt, awaiting_start=awaiting_start)
+                if row.get('instance_deadline_passed') and status in PROVISIONAL:
+                    status, complete = 'CRITICAL', True
+                    row['instance_overdue'] = True
                 if status is None:
                     row.pop('collection_progress', None)
                     if complete:
@@ -359,8 +366,9 @@ def apply_progress(cursor, country, result, inspection_date, now, *, defer=False
                     row.update(status=status, collection_phase=phase, collection_progress=status)
                 decision_by_scope[(product, retailer_key(retailer))] = (row['status'], bool(count[0]))
                 if status == 'CRITICAL':
-                    missing.append(dict(source=f'{country} {product} ({retailer})', actual=0,
-                                        error_type='수집 건수 없음', timestamp=str(day), expected=row.get('expected')))
+                    missing.append(dict(source=f'{country} {product} ({retailer})', actual=count[0],
+                                        error_type='인스턴스 종료 후 수집 미완료' if row.get('instance_overdue') else '수집 건수 없음',
+                                        timestamp=str(day), expected=row.get('expected')))
             slot['status'] = highest(slot.get('retailers', ()))
         if category.get('time_slots'):
             category['status'] = highest(slots)
@@ -408,6 +416,10 @@ def apply_dday_progress(country, rows, day, now):
                            and ('running' in receipts or any(t and now < t for t in cutoffs)))
             status, complete = live_decision(day, now, row['count'], entry, receipt,
                                              awaiting_start=cohort_wait or row.get('status') == 'scheduled')
+            stop = INSTANCE_STOP.get(country, {}).get(retailer_key(retailer))
+            if stop is not None and now.time().replace(tzinfo=None) >= stop and status in PROVISIONAL:
+                row.update(status='overdue', collection_phase='complete')
+                continue
             if status is None and not complete:
                 continue
             row.pop('status_reason', None)
