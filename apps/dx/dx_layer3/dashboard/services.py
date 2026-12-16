@@ -566,6 +566,7 @@ def validate_crossfield(target_date, section='tv_retail', cursor=None, rule_id=N
 
 
 def _validate_crossfield(cursor, target_date, section, rule_id, *, strict=False):
+    from apps.common import amazon_review_history
     rules = load_crossfield_rules(cursor, strict=strict)
     results = {
         'total_errors': 0,
@@ -593,10 +594,33 @@ def _validate_crossfield(cursor, target_date, section, rule_id, *, strict=False)
                 table_name=table_name, country='SEA', product_line='TV',
             )
 
-        error_count, error_details = execute_crossfield_query(
-            rule, table_name, date_col, target_date, section, page_exclusions,
-            cursor=cursor, strict=strict,
-        )
+        comparison_rows = []
+        if section == 'tv_retail' and rule.get('validation_type') == amazon_review_history.RULE_KEY:
+            from apps.dx.dx_layer3.cross_field.sea_services import parse_sea_number
+            excluded = [entry['record_id'] for entry in (page_exclusions or [])]
+            cursor.execute("""
+                SELECT * FROM tv_retail_com
+                WHERE crawl_datetime >= %s AND crawl_datetime < %s
+                  AND LOWER(BTRIM(account_name)) = 'amazon'
+                  AND (UPPER(BTRIM(CAST(country AS TEXT))) = 'SEA' OR country IS NULL
+                       OR BTRIM(CAST(country AS TEXT)) = '')
+                  AND LOWER(BTRIM(CAST(page_type AS TEXT))) IN ('main', 'bsr')
+                  AND redirect IS NOT TRUE AND NOT (id = ANY(%s))
+            """, (str(target_date), str(target_date + timedelta(days=1)), excluded))
+            columns = [col[0] for col in cursor.description]
+            rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+            findings, comparison_rows = amazon_review_history.load_findings(
+                cursor, 'SEA', 'tv', rows,
+                date_of=lambda row, column: str(row[column])[:10], parse_number=parse_sea_number,
+            )
+            error_details = [{**row, **findings[str(row['id'])]} for row in rows
+                             if str(row['id']) in findings]
+            error_count = len(error_details)
+        else:
+            error_count, error_details = execute_crossfield_query(
+                rule, table_name, date_col, target_date, section, page_exclusions,
+                cursor=cursor, strict=strict,
+            )
 
         results['total_errors'] += error_count
         results['rule_results'].append({
@@ -610,6 +634,7 @@ def _validate_crossfield(cursor, target_date, section, rule_id, *, strict=False)
             'error_message': rule.get('error_message'),
             'error_count': error_count,
             'error_details': error_details,
+            'comparison_rows': comparison_rows,
             'query': rule.get('query', ''),
             'select_fields': rule.get('select_fields', '')
         })
@@ -640,6 +665,25 @@ def get_crossfield_normal_counts(target_date, table_name=None, excluded_record_i
     """크로스필드 정상 처리 건수를 rule_id별로 반환."""
     with _crossfield_cursor(cursor) as cursor:
         return _read_crossfield_normal_counts(cursor, target_date, table_name, excluded_record_ids, strict=strict)
+
+
+def restrict_amazon_history_normal_counts(cursor, inspection_date, rules, counts):
+    """Only subtract confirmations that still belong to the current finding set."""
+    for rule in rules:
+        if rule.get('validation_type') != 'amazon_review_body_history':
+            continue
+        ids = [row['id'] for row in rule.get('error_details', []) if row.get('id') is not None]
+        if not ids:
+            counts[rule['rule_id']] = 0
+            continue
+        cursor.execute("""
+            SELECT COUNT(DISTINCT record_id) FROM monitoring_corrections
+            WHERE layer = 3 AND correction_type = 'cross_field' AND status = 'normal'
+              AND crawl_date = %s AND table_name = 'tv_retail_com'
+              AND rule_id = %s AND record_id = ANY(%s)
+        """, (str(inspection_date), rule['rule_id'], ids))
+        counts[rule['rule_id']] = cursor.fetchone()[0]
+    return counts
 
 
 def _read_crossfield_normal_counts(cursor, target_date, table_name, excluded_record_ids, *, strict=False):

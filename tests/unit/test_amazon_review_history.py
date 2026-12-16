@@ -29,12 +29,14 @@ def day(day_number, body_id=None, item='B000000001'):
 class AmazonReviewHistoryTests(unittest.TestCase):
     def evaluate(self, rows=None, summaries=(), evidence=(), country='SEG', product=None):
         service = seg_services if country == 'SEG' else siel_services
-        parser = service.parse_seg_number if country == 'SEG' else service.parse_siel_number
+        parser = {'SEG': seg_services.parse_seg_number, 'SIEL': siel_services.parse_siel_number,
+                  'SEA': lambda value: float(str(value).replace(',', '')) if value is not None else None}[country]
         cursor = ScriptedCursor([{'fetchall': summaries}, {'fetchall': evidence}])
         findings, comparisons = history.load_findings(
             cursor, country, product or country.lower() + '_tv',
             [row(country)] if rows is None else rows,
-            date_of=service._detail_row_source_date, parse_number=parser,
+            date_of=(lambda value, column: str(value[column])[:10]) if country == 'SEA'
+            else service._detail_row_source_date, parse_number=parser,
         )
         return findings, comparisons, cursor
 
@@ -131,6 +133,26 @@ class AmazonReviewHistoryTests(unittest.TestCase):
             history.load_findings(cursor, 'SEG', 'seg_tv', [row()],
                                   date_of=seg_services._detail_row_source_date,
                                   parse_number=seg_services.parse_seg_number)
+
+    def test_sea_tv_history_window_and_missing_history(self):
+        current = row('SEA', crawl_datetime='2026-09-30 08:00:00')
+        for summaries, expected in (([day(20, 80)], True), ([day(19, 80), day(29)], False),
+                                    ([day(29)], False), ([], True)):
+            with self.subTest(summaries=summaries):
+                findings, _, cursor = self.evaluate(rows=[current], country='SEA',
+                                                     product='tv', summaries=summaries)
+                self.assertEqual(expected, '100' in findings)
+                sql, params = cursor.calls[0]
+                self.assertIn('public.tv_retail_com', sql)
+                self.assertIn('source.country IS NULL', sql)
+                self.assertIn('source.redirect IS NOT TRUE', sql)
+                self.assertIn('LEFT(BTRIM(CAST(source.crawl_datetime AS TEXT)), 10)', sql)
+                self.assertNotIn('source.crawl_datetime >= %s::date', sql)
+                self.assertEqual(('2026-09-20', '2026-09-30', 'SEA', ['B000000001']), params)
+        for changes in ({'star_rating': '0'}, {'count_of_star_ratings': '0'},
+                        {'detailed_review_content': 'review1 - good'}, {'redirect': True}):
+            self.assertNotIn('100', self.evaluate(rows=[{**current, **changes}], country='SEA',
+                                                  product='tv')[0])
 
 
 class AmazonReviewIntegrationTests(unittest.TestCase):

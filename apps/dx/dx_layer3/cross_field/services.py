@@ -10,6 +10,7 @@ from apps.dx.dx_layer3.dashboard.services import (
     validate_crossfield,
     validate_review_detail_match,
     get_crossfield_normal_counts,
+    restrict_amazon_history_normal_counts,
     get_all_no_review_texts,
     load_crossfield_rules,
 )
@@ -33,6 +34,7 @@ def get_cross_field_rule_detail(
             table_name = crossfield_result.get('table_name', '')
             date_col = crossfield_result.get('date_col', '')
             validation_type = rule_result.get('validation_type', '')
+            is_amazon_history = validation_type == 'amazon_review_body_history'
 
             # 에러 아이템 추출 (account_name + item 쌍)
             error_pairs = set()
@@ -64,6 +66,8 @@ def get_cross_field_rule_detail(
                 select_fields_raw = rule_result.get('select_fields', '')
                 if select_fields_raw:
                     dynamic_cols = [f.strip() for f in select_fields_raw.split('|') if f.strip()]
+                    if is_amazon_history:
+                        dynamic_cols = [f for f in dynamic_cols if f not in ('issue_type', 'previous_source_date')]
                 else:
                     exclude = {'id', 'item', 'account_name', 'page_type', date_col, 'product_url'}
                     dynamic_cols = []
@@ -145,8 +149,13 @@ def get_cross_field_rule_detail(
                                if str(row.get(date_col) or '').strip()[:10] == str(target_date)
                                and (str(row.get('id')) in target_ids
                                     or (row.get('account_name'), row.get('item')) in target_pairs)]
+            if is_amazon_history:
+                finding_by_id = {str(row['id']): row for row in rule_result['error_details']}
+                target_findings = [{**row, **finding_by_id.get(str(row.get('id')), {})}
+                                   for row in target_findings]
             anomalies = build_detail_history(
                 anomalies, target_findings, target_date, date_col, days,
+                comparison_rows=rule_result.get('comparison_rows', ()),
             )
 
             # editable 컬럼 수집 (리테일러별 합집합)
@@ -246,6 +255,8 @@ def get_cross_field_rule_detail(
 def build_display_query(table_name, date_column, source_date, rule, *, days=3):
     """Raw three-day lookup for the SEA TV/HHP rule SQL button."""
     end = date.fromisoformat(str(source_date))
+    if rule.get('validation_type') == 'amazon_review_body_history':
+        days += 10
     if rule.get('retailer') == 'Costco':
         from . import sea_services
         pairs = [('Costco', row.get('item')) for row in rule.get('error_details') or []
@@ -325,6 +336,8 @@ def get_cross_field_summary(
             [entry['record_id'] for entry in crossfield_result.get('page_exclusions', [])],
             cursor=cursor,
         )
+        restrict_amazon_history_normal_counts(cursor, correction_date,
+                                               crossfield_result['rule_results'], normal_counts)
 
     rule_summary = []
     total_anomalies = 0

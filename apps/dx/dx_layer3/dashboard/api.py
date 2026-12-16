@@ -38,6 +38,7 @@ from .services import (
     validate_all_category_specs,
     validate_crossfield,
     get_crossfield_normal_counts,
+    restrict_amazon_history_normal_counts,
     get_status,
 )
 
@@ -375,6 +376,8 @@ def layer_stats(request):
                     tv_normal = get_crossfield_normal_counts(
                         target_date, 'tv_retail_com', excluded_ids, strict=True,
                     )
+                    restrict_amazon_history_normal_counts(
+                        cursor, target_date, tv_crossfield_result['rule_results'], tv_normal)
                     tv_cross_errors = sum(max(0, rule['error_count'] - (
                         0 if rule.get('retailer') == 'Costco' else tv_normal.get(rule['rule_id'], 0)
                     )) for rule in tv_crossfield_result['rule_results'])

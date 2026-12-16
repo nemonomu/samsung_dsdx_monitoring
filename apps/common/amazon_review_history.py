@@ -4,6 +4,7 @@ from datetime import date, timedelta
 
 from apps.common.seg_retail import get_seg_source
 from apps.common.siel_retail import SIEL_BUSINESS_TIMEZONE, get_siel_source
+from apps.common.sea_retail import get_sea_retail_source
 
 RULE_KEY = 'amazon_review_body_history'
 LOOKBACK_DAYS = 10
@@ -39,7 +40,7 @@ def _dict_rows(cursor):
 
 
 def load_findings(cursor, country, product_line, rows, *, date_of, parse_number):
-    source = {'SEG': get_seg_source, 'SIEL': get_siel_source}[country](product_line)
+    source = {'SEG': get_seg_source, 'SIEL': get_siel_source, 'SEA': get_sea_retail_source}[country](product_line)
     if 'Amazon' not in source['retailers']:
         return {}, []
     column = source['date_column']
@@ -52,13 +53,16 @@ def load_findings(cursor, country, product_line, rows, *, date_of, parse_number)
     start, end = min(days) - timedelta(days=LOOKBACK_DAYS), max(days)
     items = sorted({_item(row) for row in candidates})
     table = source['table_name']
-    if country == 'SEG':
+    if country in ('SEG', 'SEA'):
         day_sql = f'LEFT(BTRIM(CAST(source.{column} AS TEXT)), 10)'
         range_sql = f'{day_sql} >= %s AND {day_sql} < %s'
-    else:
+    elif country == 'SIEL':
         day_sql = f"(source.{column} AT TIME ZONE '{SIEL_BUSINESS_TIMEZONE}')::date"
         range_sql = (f"source.{column} >= (%s::date::timestamp AT TIME ZONE '{SIEL_BUSINESS_TIMEZONE}') "
                      f"AND source.{column} < (%s::date::timestamp AT TIME ZONE '{SIEL_BUSINESS_TIMEZONE}')")
+    country_sql = ("(UPPER(BTRIM(CAST(source.country AS TEXT))) = %s OR source.country IS NULL "
+                   "OR BTRIM(CAST(source.country AS TEXT)) = '')" if country == 'SEA'
+                   else 'UPPER(BTRIM(CAST(source.country AS TEXT))) = %s')
     item_sql = 'BTRIM(CAST(source.item AS TEXT))'
     body_sql = ("LOWER(BTRIM(COALESCE(CAST(source.detailed_review_content AS TEXT), ''), "
                 "' ' || CHR(9) || CHR(10) || CHR(13))) NOT IN ('', '-', 'none', 'null', 'n/a')")
@@ -70,7 +74,7 @@ def load_findings(cursor, country, product_line, rows, *, date_of, parse_number)
                MAX(source.id) FILTER (WHERE {body_sql}) AS body_record_id
         FROM {table} source
         WHERE {range_sql}
-          AND UPPER(BTRIM(CAST(source.country AS TEXT))) = %s
+          AND {country_sql}
           AND LOWER(BTRIM(CAST(source.account_name AS TEXT))) = 'amazon'
           AND LOWER(BTRIM(CAST(source.page_type AS TEXT))) IN ('main', 'bsr')
           AND source.redirect IS NOT TRUE

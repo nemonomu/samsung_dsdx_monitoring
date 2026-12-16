@@ -40,6 +40,7 @@ config/create_admin.py
 *.p12
 *.pfx
 *.sql
+!sql/seed_sea_amazon_review_body_history.sql
 !sql/update_amazon_savings_percent.sql
 !sql/update_lowes_ref_capacity_liter.sql
 !sql/update_lowes_ref_discount_pickup.sql
