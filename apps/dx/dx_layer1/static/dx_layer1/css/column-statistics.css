@@ -58,6 +58,7 @@
 .ccs-note-history p,.ccs-note-legacy p {margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .ccs-note-history small,.ccs-note-legacy small {color:#516a76}
 .ccs-note-legacy h4 {margin:0;font-size:13px}
+.ccs-note-legacy button[hidden] {display:none}
 .ccs-note-dialog label {display:block;margin:16px 0 6px;font-size:13px;font-weight:600}
 .ccs-note-dialog textarea {box-sizing:border-box;width:100%;min-height:106px;padding:9px 10px;resize:vertical;border:1px solid #b9cad8;border-radius:6px;font:inherit}
 .ccs-note-error {margin:8px 0 0;color:#b3263a;font-size:12px}

@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from hashlib import sha256
 from importlib import import_module
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -82,21 +83,34 @@ class ColumnStatisticsNoteTests(TestCase):
 
     def test_legacy_backfill_uses_explicit_dates_and_screenshot_evidence(self):
         explicit = self.legacy_note('판정 데이터일: 2026년 11월 24일\n기존 본문', column='item')
-        screenshot = self.legacy_note(
-            '12월 17일 Ego Lite로 Lowe’s 냉장고 상위 300개 상품을 확인한 결과, '
-            '할인 문구가 있는 상품은 14개였')
+        excerpt = '12월 17일에 확인한 할인 상품은 14개였습니다.'
+        screenshot = self.legacy_note(excerpt + '\n\n12/9 discount_type 확인 안내')
         ambiguous = self.legacy_note('수집일: 2026-11-24\n판정 데이터일: 2026-11-25', column='sku')
         unknown = self.legacy_note('12월 17일 확인함', column='review_body')
         ColumnStatisticsNote.objects.all().update(
             updated_at=datetime(2026, 12, 16, 16, tzinfo=timezone.utc))
         backfill = import_module('apps.dx.dx_layer1.migrations.0013_dated_column_statistics_notes')
-        backfill.backfill_source_dates(apps, SimpleNamespace(connection=connection))
-        for note, expected in ((explicit, self.data_date), (screenshot, '2026-12-16'),
+        editor = SimpleNamespace(connection=connection)
+        backfill.backfill_source_dates(apps, editor)
+        self.assertFalse(ColumnStatisticsNoteEntry.objects.exists())
+        with patch.object(backfill, 'LOWES_ORIGINAL_DIGEST', sha256(screenshot.text.encode()).hexdigest()):
+            backfill.backfill_source_dates(apps, editor)
+            backfill.backfill_source_dates(apps, editor)
+        for note, expected in ((explicit, self.data_date), (screenshot, None),
                                (ambiguous, None), (unknown, None)):
             before = (note.text, note.revision)
             note.refresh_from_db()
             self.assertEqual(expected, note.source_date and note.source_date.isoformat())
             self.assertEqual(before, (note.text, note.revision))
+        entry = ColumnStatisticsNoteEntry.objects.get(legacy_source=screenshot)
+        self.assertEqual(excerpt, entry.text)
+        self.assertEqual(screenshot.updated_at, entry.created_at)
+        data = self.read('2026-12-16')
+        self.assertEqual(excerpt, data['notes'][self.column][0]['text'])
+        self.assertTrue(data['unassigned'][self.column]['has_excerpt'])
+        self.assertEqual(screenshot.text, data['unassigned'][self.column]['text'])
+        self.assertEqual({}, self.read('2026-12-09')['notes'])
+        self.assertEqual(409, self.post(legacy_id=screenshot.pk, revision=3).status_code)
 
     def test_notes_are_separated_by_scope_and_environment(self):
         self.assertEqual(201, self.post().status_code)

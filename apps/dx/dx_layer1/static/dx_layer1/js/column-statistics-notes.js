@@ -81,8 +81,11 @@
         const previous = editor.data.unassigned.get(editor.column);
         legacy.hidden = !previous;
         if (previous) {
+            document.getElementById('ccs-note-legacy-title').textContent =
+                previous.has_excerpt ? '날짜를 확인한 부분이 있는 기존 원문' : '데이터일 미확인 기존 비고';
             document.getElementById('ccs-note-legacy-meta').textContent = legacyTime(previous);
             document.getElementById('ccs-note-legacy-text').textContent = previous.text;
+            assign.hidden = previous.has_excerpt;
             assign.textContent = `${editor.scope.source_date}에 연결`;
         }
     }

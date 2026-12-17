@@ -96,6 +96,8 @@ class ColumnStatisticsNoteEntry(models.Model):
     created_by = models.CharField(max_length=150)
     created_at = models.DateTimeField(auto_now_add=True)
     request_id = models.UUIDField(unique=True, editable=False)
+    legacy_source = models.OneToOneField(
+        ColumnStatisticsNote, null=True, on_delete=models.PROTECT, related_name='dated_excerpt')
 
     class Meta:
         indexes = [models.Index(

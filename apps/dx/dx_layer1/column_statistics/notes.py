@@ -7,7 +7,7 @@ import re
 from uuid import UUID
 
 from django.db import DatabaseError
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -50,7 +50,7 @@ def serialize(note):
     item = {'text': note.text, 'created_at': note.created_at.isoformat()}
     if isinstance(note, ColumnStatisticsNote):
         return {**item, 'legacy_id': note.pk, 'revision': note.revision,
-                'updated_at': note.updated_at.isoformat()}
+                'updated_at': note.updated_at.isoformat(), 'has_excerpt': getattr(note, 'has_excerpt', False)}
     return {**item, 'created_by': note.created_by}
 
 
@@ -63,7 +63,8 @@ def list_notes(data):
         grouped[note.column].append(serialize(note))
     unassigned = {}
     legacy = ColumnStatisticsNote.objects.filter(**scope).filter(
-        Q(source_date=day) | Q(source_date__isnull=True)).exclude(text='')
+        Q(source_date=day) | Q(source_date__isnull=True)).exclude(text='').annotate(has_excerpt=Exists(
+            ColumnStatisticsNoteEntry.objects.filter(legacy_source_id=OuterRef('pk'))))
     for note in legacy:
         if note.source_date is None:
             unassigned[note.column] = serialize(note)
@@ -77,7 +78,7 @@ def assign_legacy(identity, day, legacy_id, revision):
             or type(revision) is not int or not 1 <= revision < 2**31:
         raise ValueError('연결할 기존 비고를 확인해주세요.')
     matching = ColumnStatisticsNote.objects.filter(
-        **identity, pk=legacy_id, revision=revision).exclude(text='')
+        **identity, pk=legacy_id, revision=revision, dated_excerpt__isnull=True).exclude(text='')
     matching.filter(source_date__isnull=True).update(source_date=day)
     note = matching.filter(source_date=day).first()
     if note is None:
