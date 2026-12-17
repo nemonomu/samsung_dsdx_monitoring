@@ -342,7 +342,8 @@ def apply_progress(cursor, country, result, inspection_date, now, *, defer=False
                 row.pop('instance_overdue', None)
                 stop = stops.get(retailer_key(retailer))
                 if stop is not None:
-                    row['instance_deadline_passed'] = now.time().replace(tzinfo=None) >= stop
+                    stop_day = day if country == 'SEA' and retailer_key(retailer) != 'amazon' else now.date()
+                    row['instance_deadline_passed'] = now >= datetime.combine(stop_day, stop, KST)
                 entry = evidence.get(retailer_key(retailer))
                 launch = (row.get('active_from') or row.get('observation_start') or (entry and entry['launch']))
                 first_day = str(launch) == str(day)

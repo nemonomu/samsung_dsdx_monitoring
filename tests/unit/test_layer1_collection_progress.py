@@ -86,8 +86,22 @@ class CollectionProgressTests(TestCase):
                                             'categories': [{'name': 'TV', 'retailers': [row]}]}}
                         with patch.object(progress, 'receipt_state', return_value='running'):
                             progress.apply_progress(Mock(), country, result, DAY, now)
-                        self.assertEqual('CRITICAL' if expired else 'COLLECTING', row['status'])
-                        self.assertEqual(expired, row['instance_deadline_passed'])
+                        deadline_passed = expired or (country == 'SEA' and retailer != 'amazon')
+                        self.assertEqual('CRITICAL' if deadline_passed else 'COLLECTING', row['status'])
+                        self.assertEqual(deadline_passed, row['instance_deadline_passed'])
+
+    def test_sea_previous_day_completed_receipt_and_amazon_today(self):
+        now = datetime(2026, 12, 4, 9, tzinfo=progress.KST)
+        for retailer, receipt, expected in (('Costco', 'committed', 'OK'),
+                                             ('Costco', 'running', 'CRITICAL'),
+                                             ('Amazon', 'running', 'COLLECTING')):
+            with self.subTest(retailer=retailer, receipt=receipt):
+                row = {'retailer': retailer, 'status': 'COLLECTING', 'count': 150}
+                result = {'check': {'status': 'COLLECTING', 'source_date': str(DAY - timedelta(days=1)),
+                                    'categories': [{'name': 'TV', 'retailers': [row]}]}}
+                with patch.object(progress, 'receipt_state', return_value=receipt):
+                    progress.apply_progress(Mock(), 'SEA', result, DAY, now)
+                self.assertEqual(expected, row['status'])
 
     def test_pending_to_running_to_completed_or_confirmed_missing(self):
         evidence = {'past': {}, 'count': 0}
