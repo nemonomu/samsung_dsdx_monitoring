@@ -116,7 +116,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelectorAll('#cca-body .ccs-note-cell').length === 6")
     assert len(summary_requests) == 1, 'batch memo summaries by inspection range'
     first = page.locator('#cca-body tr').first
-    assert first.locator('.ccs-volatility-link').inner_text() == '평소 36~93건'
+    assert first.locator('.ccs-volatility-link').inner_text() == '건수 범위 36~93건'
     assert 'column=sku_status' in first.locator('.ccs-volatility-link').get_attribute('href')
     assert page.locator('.cca-table thead th.ccs-target').bounding_box()['width'] <= 122
     assert '메모 1건' in first.locator('.ccs-note-cell').inner_text()
@@ -175,8 +175,8 @@ with sync_playwright() as p:
         page.add_script_tag(path=str(STATIC / 'js' / script))
     page.locator('#ccs-body .ccs-note-cell').first.wait_for()
     assert '메모 2건' in page.locator('#ccs-body .ccs-note-cell').first.inner_text()
-    assert page.locator('#ccs-body .ccs-volatility').inner_text() == '평소 36~93건'
-    assert '수집률 평소 36~93%' in page.locator('#ccs-body .ccs-volatility').get_attribute('title')
+    assert page.locator('#ccs-body .ccs-volatility').inner_text() == '건수 범위 36~93건'
+    assert '수집률 범위 36~93%' in page.locator('#ccs-body .ccs-volatility').get_attribute('title')
     page.locator('#ccs-body .ccs-note-cell').first.click()
     page.locator('#ccs-note-history li').first.wait_for()
     assert page.locator('#ccs-note-history li').count() == 2

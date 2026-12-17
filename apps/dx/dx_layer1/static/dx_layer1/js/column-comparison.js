@@ -23,15 +23,15 @@
     function volatility(row, linkToStatistics = false) {
         if (!['abnormal', 'review'].includes(row.status)) return '';
         const range = row.volatility;
-        if (!range) return '<small>평소 범위 자료 없음</small>';
+        if (!range) return '<small>건수 범위 자료 없음</small>';
         const low = Math.round(range.count_low);
         const high = Math.round(range.count_high);
-        const label = `평소 ${number(low)}~${number(high)}건`;
+        const label = `건수 범위 ${number(low)}~${number(high)}건`;
         if (linkToStatistics) {
             return `<a class="ccs-volatility-link" href="${esc(detail(row, row.column))}" aria-label="${esc(row.column)} ${label}, 통계 상세 보기">${label}</a>`;
         }
         const current = range.current_pct == null ? '' : ` · 당일 ${number(range.current_pct)}%`;
-        const rate = `수집률 평소 ${number(range.p10)}~${number(range.p90)}%${current}`;
+        const rate = `수집률 범위 ${number(range.p10)}~${number(range.p90)}%${current}`;
         return `<div class="ccs-volatility" title="${esc(rate)}"><strong>${label}</strong></div>`;
     }
     const group = row => row.status === 'not_applicable' ? row.status : row.review?.active ? 'confirmed'

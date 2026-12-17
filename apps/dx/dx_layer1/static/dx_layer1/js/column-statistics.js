@@ -61,7 +61,7 @@
     }
     function renderTable(panel, data, status) {
         panel.querySelector('.ccs-status-filters').innerHTML = comparison.tabs(data.comparisons, status, false);
-        panel.querySelector('thead').innerHTML = '<tr><th scope="col">수집 항목</th><th scope="col">검수 판정</th><th scope="col">평소 기준<small>이전 28일 중앙값</small></th>' + data.dates.map(day => `<th scope="col" class="${day === data.comparison_date ? 'ccs-target' : ''}">${esc(day.slice(5))}<small>${day === data.comparison_date ? '비교일' : '수집 건수'}</small></th>`).join('') + '<th scope="col">기준 대비<small>현재 ÷ 기준</small></th><th scope="col">증감 건수<small>현재 − 기준</small></th><th scope="col" class="ccs-note-col">메모<small>판정 데이터일 기준</small></th></tr>';
+        panel.querySelector('thead').innerHTML = '<tr><th scope="col">수집 항목</th><th scope="col">검수 판정</th><th scope="col">기준 건수<small>이전 28일 중앙값</small></th>' + data.dates.map(day => `<th scope="col" class="${day === data.comparison_date ? 'ccs-target' : ''}">${esc(day.slice(5))}<small>${day === data.comparison_date ? '비교일' : '수집 건수'}</small></th>`).join('') + '<th scope="col">기준 대비<small>현재 ÷ 기준</small></th><th scope="col">증감 건수<small>현재 − 기준</small></th><th scope="col" class="ccs-note-col">메모<small>판정 데이터일 기준</small></th></tr>';
         let html = '<tr class="ccs-total"><th scope="row">실제 수집 데이터</th><td colspan="2">전체 건수</td>' + data.daily.map(day => `<td class="${day.date === data.comparison_date ? 'ccs-target' : ''}"><span class="${day.total === 0 ? 'ccs-zero' : ''}">${number(day.total)}</span>${day.total === 0 ? '<small>수집 데이터 없음</small>' : ''}</td>`).join('') + '<td>—</td><td>—</td><td>—</td></tr>';
         const visible = data.comparisons.filter(row => comparison.matches(row, status));
         html += visible.map(row => {

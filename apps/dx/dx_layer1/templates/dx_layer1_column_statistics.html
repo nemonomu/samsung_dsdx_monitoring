@@ -4,7 +4,7 @@
 {% block layer1_css %}<link rel="stylesheet" href="{% static 'dx_layer1/css/column-statistics.css' %}?v=20261217-note-history"><link rel="stylesheet" href="{% static 'dx_layer1/css/column-review.css' %}?v=20261113-evidence">{% endblock %}
 {% block layer1_content %}
 <section class="cs-page ccs-page" aria-label="컬럼별 수집데이터 통계">
-    <div class="cs-intro"><div><p class="cs-eyebrow">collected fields</p><p>수집 항목별 건수와 평소 기준 대비 변화를 확인하세요.</p></div><span id="ccs-updated" class="cs-muted"></span></div>
+    <div class="cs-intro"><div><p class="cs-eyebrow">collected fields</p><p>수집 항목별 건수와 기준 건수와 비교하세요.</p></div><span id="ccs-updated" class="cs-muted"></span></div>
     <form id="ccs-filters" class="cs-filters">
         <label>국가<select id="ccs-country" name="country" required></select></label>
         <label>제품군<select id="ccs-product" name="product" required></select></label>
@@ -42,4 +42,4 @@
 {% include 'includes/_column_statistics_note_dialog.html' %}
 {{ column_catalog|json_script:'ccs-catalog' }}
 {% endblock %}
-{% block layer1_js %}<script src="{% static 'dx_layer1/js/column-comparison.js' %}?v=20261217-volatility"></script><script src="{% static 'dx_layer1/js/column-review.js' %}?v=20261204-optional-image"></script><script src="{% static 'dx_layer1/js/column-statistics-notes.js' %}?v=20261217-note-history"></script><script src="{% static 'dx_layer1/js/column-statistics.js' %}?v=20261217-notes-volatility"></script>{% endblock %}
+{% block layer1_js %}<script src="{% static 'dx_layer1/js/column-comparison.js' %}?v=20261217-count-range"></script><script src="{% static 'dx_layer1/js/column-review.js' %}?v=20261204-optional-image"></script><script src="{% static 'dx_layer1/js/column-statistics-notes.js' %}?v=20261217-note-history"></script><script src="{% static 'dx_layer1/js/column-statistics.js' %}?v=20261217-count-range"></script>{% endblock %}
