@@ -1,7 +1,7 @@
 """Column count comparisons, independent of dashboard volume alerts."""
 from datetime import date, datetime, timedelta, timezone
 from importlib import import_module
-from statistics import median
+from statistics import median, quantiles
 from apps.common.dryer_onboarding import config as dryer_config, OPERATIONAL_FROM
 from apps.common.seib_retail import (CARREFOUR_OBSERVATION_START, ECI_APPLIANCE_START,
                                     ECI_OBSERVATION_DAYS, carrefour_observation_day,
@@ -96,15 +96,17 @@ def compare_columns(data, target, completed):
         history = [day for day in history if day['date'] >= str(ECI_APPLIANCE_START)]
     if carrefour:
         history = [day for day in history if day['date'] >= str(CARREFOUR_OBSERVATION_START)]
+    required_days = minimum_days(data)
     rows = []
     for column in data['columns']:
         count = current['counts'][column]
         if column == excluded:
             rows.append({'column': column, 'current': count, 'baseline': None, 'history_days': 0,
-                         'ratio': None, 'delta': None, 'status': 'not_applicable'})
+                         'ratio': None, 'delta': None, 'status': 'not_applicable', 'volatility': None})
             continue
-        values = [day['counts'][column] for day in history if column in day['counts']]
-        baseline = median(values) if len(values) >= minimum_days(data) else None
+        observations = [(day['counts'][column], day['total']) for day in history if column in day['counts']]
+        counts = [populated for populated, _ in observations]
+        baseline = median(counts) if len(counts) >= required_days else None
         ratio = count / baseline * 100 if baseline is not None and baseline > 0 else None
         delta = count - baseline if baseline is not None else None
         if current['total'] and ((eci_appliance and is_eci_appliance_preview(data['product'], data['retailer'], target))
@@ -133,8 +135,19 @@ def compare_columns(data, target, completed):
             status = 'review'
         else:
             status = 'normal'
+        volatility = None
+        if status in ('abnormal', 'review'):
+            count_deciles = quantiles(counts, n=10, method='inclusive')
+            rates = [100 * populated / total for populated, total in observations]
+            rate_deciles = quantiles(rates, n=10, method='inclusive')
+            volatility = {
+                'count_low': count_deciles[0], 'count_high': count_deciles[-1],
+                'p10': rate_deciles[0], 'p90': rate_deciles[-1],
+                'current_pct': 100 * count / current['total'],
+            }
         rows.append({'column': column, 'current': count, 'baseline': baseline,
-                     'history_days': len(values), 'ratio': ratio, 'delta': delta, 'status': status})
+                     'history_days': len(observations), 'ratio': ratio, 'delta': delta, 'status': status,
+                     'volatility': volatility})
     return rows
 
 

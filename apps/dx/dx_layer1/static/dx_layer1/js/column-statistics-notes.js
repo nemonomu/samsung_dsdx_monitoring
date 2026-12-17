@@ -13,8 +13,8 @@
     const time = new Intl.DateTimeFormat('ko-KR', {
         timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short',
     });
-    const requests = new Map();
     let active;
+    let summaries = new WeakMap();
     let saving = false;
 
     function scopeOf({country, product, retailer, comparison_date}) {
@@ -30,20 +30,6 @@
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || '메모 요청을 처리하지 못했습니다.');
         return data;
-    }
-
-    function load(query, fresh = false) {
-        if (fresh || !requests.has(query)) {
-            const pending = request(endpoint + '?' + query).then(data => ({
-                notes: new Map(Object.entries(data.notes)),
-                unassigned: new Map(Object.entries(data.unassigned)),
-            }));
-            requests.set(query, pending);
-            pending.catch(() => {
-                if (requests.get(query) === pending) requests.delete(query);
-            });
-        }
-        return requests.get(query);
     }
 
     function updateControls() {
@@ -90,54 +76,89 @@
         }
     }
 
-    function renderCell(cell, scope, column, data) {
-        const entries = data.notes.get(column) || [];
-        const button = document.createElement('button');
+    function noteKey(scope, column, day = scope.source_date) {
+        const retailer = scope.retailer.toLowerCase().replace(/[^a-z0-9]/g, '');
+        return JSON.stringify([scope.country, scope.product, retailer, column, day]);
+    }
+
+    function renderCell(cell, scope, column, state) {
+        const count = state.counts.get(noteKey(scope, column)) || 0;
+        const button = cell.querySelector('.ccs-note-cell') || document.createElement('button');
         button.type = 'button';
         button.className = 'ccs-note-cell';
         button.setAttribute('aria-haspopup', 'dialog');
-        button.setAttribute('aria-label', `${column}의 ${scope.source_date} 메모`);
-        if (entries.length) {
-            const preview = document.createElement('span');
-            preview.className = 'ccs-note-text';
-            preview.textContent = entries[0].text;
-            button.append(preview);
+        const label = count ? `메모 ${count}건 · 보기 / 추가` : '메모 추가';
+        button.textContent = label + (state.counts.has(noteKey(scope, column, null)) ? ' · 기존 비고 있음' : '');
+        button.setAttribute('aria-label', `${column}의 ${scope.source_date} ${button.textContent}`);
+        button.onclick = () => open(button, scope, column, cell, state);
+        if (button.parentNode !== cell) cell.replaceChildren(button);
+    }
+
+    function renderTable(tbody, cells, filters) {
+        if (!cells.length) return;
+        const query = new URLSearchParams({summary: '1', ...filters}).toString();
+        let state = summaries.get(tbody);
+        if (state?.query !== query) {
+            state = {query};
+            summaries.set(tbody, state);
+            request(endpoint + '?' + query).then(({counts}) => {
+                state.counts = new Map(counts.map(entry => [JSON.stringify(entry.slice(0, -1)), entry.at(-1)]));
+            }).catch(() => {
+                state.failed = true;
+            }).finally(() => {
+                if (summaries.get(tbody) === state) state.paint();
+            });
         }
-        const label = document.createElement('small');
-        const count = entries.length ? `메모 ${entries.length}건 · 보기 / 추가` : '메모 추가';
-        label.textContent = count + (data.unassigned.has(column) ? ' · 기존 비고 있음' : '');
-        button.append(label);
-        button.onclick = () => open(button, scope, column, cell);
-        cell.replaceChildren(button);
+        state.paint = () => {
+            for (const {cell, row, column} of cells) {
+                if (!cell.isConnected) continue;
+                if (!row.comparison_date) {
+                    cell.textContent = '—';
+                } else if (state.counts) {
+                    renderCell(cell, {...scopeOf(row), inspection_date: row.inspection_date}, column, state);
+                } else if (state.failed) {
+                    const retry = document.createElement('button');
+                    retry.type = 'button';
+                    retry.className = 'ccs-link';
+                    retry.textContent = '메모 다시 조회';
+                    retry.onclick = () => {summaries.delete(tbody); renderTable(tbody, cells, filters);};
+                    cell.replaceChildren(retry);
+                } else {
+                    cell.textContent = '메모 확인 중…';
+                }
+            }
+        };
+        state.paint();
     }
 
     function render(tbody, data) {
-        const cells = tbody.querySelectorAll('[data-note-column]');
-        if (!cells.length) return;
-        const scope = {...scopeOf(data), inspection_date: data.inspection_date};
-        const query = new URLSearchParams(scopeOf(data)).toString();
-        load(query).then(payload => {
-            for (const cell of cells) {
-                if (cell.isConnected) renderCell(cell, scope, cell.dataset.noteColumn, payload);
-            }
-        }).catch(() => {
-            for (const cell of cells) {
-                if (!cell.isConnected) continue;
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'ccs-link';
-                button.textContent = '메모 다시 조회';
-                button.onclick = () => render(tbody, data);
-                cell.replaceChildren(button);
-            }
-        });
+        const {country, product, retailer, comparison_date} = data;
+        renderTable(tbody, [...tbody.querySelectorAll('[data-note-column]')].map(cell => ({
+            cell, row: data, column: cell.dataset.noteColumn,
+        })), {country, product, retailer, start_date: comparison_date, end_date: comparison_date});
     }
 
-    async function open(button, scope, column, cell) {
+    function renderAlerts(tbody, rows, filters) {
+        renderTable(tbody, rows.flatMap((row, index) => {
+            const cell = tbody.rows[index]?.querySelector('[data-note-row]');
+            return cell ? [{cell, row, column: row.column}] : [];
+        }), {...filters, inspection_range: '1'});
+    }
+
+    function updateSummary(editor) {
+        const {scope, column, data, state} = editor;
+        state.counts.set(noteKey(scope, column), data.notes.get(column)?.length || 0);
+        const archive = noteKey(scope, column, null);
+        if (data.unassigned.has(column)) state.counts.set(archive, 1);
+        else state.counts.delete(archive);
+        state.paint();
+    }
+
+    async function open(button, scope, column, cell, state) {
         if (dialog.open) return;
         const {inspection_date, ...identity} = scope;
         const query = new URLSearchParams(identity).toString();
-        const editor = {button, cell, scope, column, query, identity};
+        const editor = {button, cell, scope, column, identity, state};
         active = editor;
         document.getElementById('ccs-note-title').textContent = `${column} 메모`;
         const target = [scope.country, scope.product, scope.retailer].join(' · ');
@@ -150,10 +171,14 @@
         updateControls();
         dialog.showModal();
         try {
-            editor.data = await load(query, true);
+            const payload = await request(endpoint + '?' + query);
+            editor.data = {
+                notes: new Map(Object.entries(payload.notes)),
+                unassigned: new Map(Object.entries(payload.unassigned)),
+            };
             if (active === editor && dialog.open) {
                 showHistory(editor);
-                if (cell?.isConnected) renderCell(cell, scope, column, editor.data);
+                updateSummary(editor);
                 updateControls();
             }
         } catch (error) {
@@ -176,7 +201,6 @@
                 headers: {'Content-Type': 'application/json', 'X-CSRFToken': form.querySelector('[name=csrfmiddlewaretoken]').value},
                 body: JSON.stringify({...editor.identity, column: editor.column, ...values}),
             });
-            requests.delete(editor.query);
             const entries = editor.data.notes.get(editor.column) || [];
             if (values.legacy_id) {
                 editor.data.notes.set(editor.column, [...entries, added.note]);
@@ -187,7 +211,7 @@
                 editor.submission = null;
             }
             showHistory(editor);
-            if (editor.cell?.isConnected) renderCell(editor.cell, editor.scope, editor.column, editor.data);
+            updateSummary(editor);
         } catch (error) {
             notice.textContent = error.message;
             notice.hidden = false;
@@ -224,7 +248,6 @@
     });
 
     window.ColumnStatisticsNotes = {
-        render, reset: () => requests.clear(),
-        open: (button, row) => open(button, {...scopeOf(row), inspection_date: row.inspection_date}, row.column),
+        render, renderAlerts, reset: () => {summaries = new WeakMap();},
     };
 })();

@@ -23,6 +23,11 @@
 .ccs-table .ccs-target {background:#eef8f5}
 .ccs-table .ccs-focused>* {box-shadow:inset 0 2px #90c7bd,inset 0 -2px #90c7bd}
 .ccs-table .ccs-verdict {font-weight:700}
+.ccs-volatility {margin-top:6px;font-size:12px;color:#294452}
+.ccs-volatility strong {white-space:nowrap}
+.ccs-volatility-link {display:block;width:max-content;margin:6px auto 0;color:#245380;font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ccs-volatility-link:hover {color:#0f2f54}
+.ccs-volatility-link:focus-visible {outline:2px solid #527db9;outline-offset:3px;border-radius:2px}
 .ccs-table .abnormal,.ccs-text-abnormal {color:#cf2445}
 .ccs-table .review,.ccs-text-review {color:#c65320}
 .ccs-table .normal {color:#33796b}
@@ -43,11 +48,9 @@
 .ccs-manual-link span {margin-left:4px;font-size:11px}
 .ccs-table .ccs-note-col {width:225px;min-width:225px;max-width:225px;text-align:left}
 .ccs-table td.ccs-note-col {padding:6px 10px}
-.ccs-note-cell {display:block;width:100%;border:0;border-radius:4px;padding:5px 8px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.ccs-note-cell:hover {background:#eaf3f0}
+.ccs-note-cell {display:inline-block;max-width:100%;border:1px solid #c8e1d9;border-radius:5px;padding:6px 9px;background:#f1f8f5;color:#225e51;font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.ccs-note-cell:hover {background:#e3f2ec}
 .ccs-note-cell:focus-visible {outline:2px solid #33796b;outline-offset:1px}
-.ccs-note-text {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap}
-.ccs-note-cell small {display:block;margin-top:3px}
 .ccs-note-dialog {width:min(560px,calc(100% - 28px));max-height:calc(100% - 28px);margin:auto;padding:20px;border:1px solid #ccd9e3;border-radius:10px;color:#294452;box-sizing:border-box}
 .ccs-note-dialog::backdrop {background:#14263866}
 .ccs-note-dialog h3 {margin:0 0 5px;font-size:16px}
@@ -73,6 +76,7 @@
 .ccs-pagination button {padding:5px 10px;border:1px solid #dbe5eb;border-radius:4px;background:white;cursor:pointer}
 .ccs-pagination button:disabled {color:#aab7c1;cursor:default}
 .cca-table .cca-column {text-align:left;max-width:250px;overflow-wrap:anywhere;text-transform:none}
+.cca-table thead th.ccs-target {width:120px;max-width:120px;padding-inline:12px;white-space:normal;word-break:keep-all}
 .cca-loading {margin:0 20px 18px;padding:16px 18px;border:1px solid #dbe8ef;border-radius:8px;background:#f5f9fc;color:#334e68;font-size:13px}
 .cca-loading[hidden],.cca-sidebar-loading[hidden] {display:none}
 .cca-loading strong {font-weight:600}

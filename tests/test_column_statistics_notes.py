@@ -53,6 +53,27 @@ class ColumnStatisticsNoteTests(TestCase):
         self.assertEqual(['둘째 날 C', '둘째 날 B'], [n['text'] for n in self.read(self.other_day)['notes'][self.column]])
         self.assertEqual(3, ColumnStatisticsNoteEntry.objects.count())
 
+    def test_summary_counts_dated_entries_and_keeps_archive_separate(self):
+        self.legacy_note()
+        self.assertEqual(201, self.post().status_code)
+        self.assertEqual(201, self.post().status_code)
+        self.assertEqual(201, self.post(source_date=self.other_day).status_code)
+        self.assertEqual(201, self.post(source_date='2026-11-26').status_code)
+        ColumnStatisticsNoteEntry.objects.create(
+            country='SEA', product='REF', retailer='lowes', column=self.column,
+            environment='test', source_date=self.data_date, text='테스트 메모',
+            request_id=uuid4(),
+        )
+        response = self.read(
+            country='SEA', retailer='', summary='1', inspection_range='1',
+            start_date='2026-11-25', end_date='2026-11-26',
+        )
+        self.assertCountEqual([
+            ['SEA', 'REF', 'lowes', self.column, self.data_date, 2],
+            ['SEA', 'REF', 'lowes', self.column, self.other_day, 1],
+            ['SEA', 'REF', 'lowes', self.column, None, 1],
+        ], response['counts'])
+
     def test_retransmission_does_not_duplicate_or_overwrite_an_entry(self):
         key = str(uuid4())
         first = self.post(request_id=key)

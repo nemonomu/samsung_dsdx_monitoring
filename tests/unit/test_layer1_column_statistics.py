@@ -370,10 +370,34 @@ class ColumnComparisonTests(unittest.TestCase):
         self.assertEqual(row['history_days'], 28)
 
     def test_unavailable_states_never_generate_alert(self):
-        self.assertEqual(self.compare(0, [100] * 6)['status'], 'insufficient')
-        self.assertEqual(self.compare(0, [0] * 7)['status'], 'no_baseline')
-        self.assertEqual(self.compare(0, target_complete=False)['status'], 'pending')
+        insufficient = self.compare(0, [100] * 6)
+        self.assertEqual(insufficient['status'], 'insufficient')
+        self.assertIsNone(insufficient['volatility'])
+        all_zero = self.compare(0, [0] * 7)
+        self.assertEqual(all_zero['status'], 'no_baseline')
+        self.assertIsNone(all_zero['volatility'])
+        pending = self.compare(15, target_complete=False)
+        self.assertEqual(pending['status'], 'pending')
+        self.assertIsNone(pending['volatility'])
         self.assertEqual(self.compare(0, total=0)['status'], 'uncollected')
+
+    def test_volatility_uses_completed_daily_rates_for_lowes_ref_discount_type(self):
+        samples = [(10, 100), (20, 100), (30, 100), (40, 100), (100, 200),
+                   (120, 200), (140, 200), (160, 200), (180, 200), (200, 200)]
+        daily = [{'date': str(self.target - timedelta(days=i)), 'total': total,
+                  'counts': {'discount_type': populated}}
+                 for i, (populated, total) in enumerate([(0, 200), *samples, (0, 200), (0, 0), (0, 200)])]
+        daily[-1]['counts'] = {}
+        complete = {day['date']: True for day in daily}
+        complete[daily[-3]['date']] = False
+        data = {'country': 'SEA', 'product': 'REF', 'retailer': 'Lowes',
+                'columns': ['discount_type'], 'daily': daily}
+        row = compare_columns(data, self.target, complete)[0]
+        self.assertEqual(row['history_days'], 10)
+        self.assertEqual(row['baseline'], 110)
+        self.assertEqual(row['status'], 'abnormal')
+        self.assertEqual(row['volatility'],
+                         {'count_low': 19, 'count_high': 182, 'p10': 19, 'p90': 91, 'current_pct': 0})
 
     def test_pending_and_wholly_missing_history_are_excluded(self):
         daily = [{'date': str(self.target-timedelta(days=i)), 'total': 300, 'counts': {'item': 100}}

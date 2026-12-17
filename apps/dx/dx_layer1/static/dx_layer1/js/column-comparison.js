@@ -20,6 +20,20 @@
         return row.ratio.toLocaleString('ko-KR', {maximumFractionDigits: 2}) + '%';
     };
     const delta = row => comparable(row) ? (row.delta > 0 ? '+' : row.delta < 0 ? '−' : '') + number(Math.abs(row.delta)) + '건' : '—';
+    function volatility(row, linkToStatistics = false) {
+        if (!['abnormal', 'review'].includes(row.status)) return '';
+        const range = row.volatility;
+        if (!range) return '<small>평소 범위 자료 없음</small>';
+        const low = Math.round(range.count_low);
+        const high = Math.round(range.count_high);
+        const label = `평소 ${number(low)}~${number(high)}건`;
+        if (linkToStatistics) {
+            return `<a class="ccs-volatility-link" href="${esc(detail(row, row.column))}" aria-label="${esc(row.column)} ${label}, 통계 상세 보기">${label}</a>`;
+        }
+        const current = range.current_pct == null ? '' : ` · 당일 ${number(range.current_pct)}%`;
+        const rate = `수집률 평소 ${number(range.p10)}~${number(range.p90)}%${current}`;
+        return `<div class="ccs-volatility" title="${esc(rate)}"><strong>${label}</strong></div>`;
+    }
     const group = row => row.status === 'not_applicable' ? row.status : row.review?.active ? 'confirmed'
         : comparable(row) || row.status === 'uncollected' ? row.status : 'unavailable';
     const rank = row => row.review?.active ? 8 : ({abnormal: 0, review: 1, uncollected: 2, insufficient: 3, no_baseline: 4, pending: 5, normal: 6}[row.status] ?? 7);
@@ -38,5 +52,5 @@
         if (status === 'alerts') return ['abnormal', 'review', 'uncollected'].includes(statusGroup);
         return status === 'all' || statusGroup === status;
     }
-    window.ColumnComparison = {labels, esc, number, badge, ratio, delta, group, rank, detail, tabs, matches};
+    window.ColumnComparison = {labels, esc, number, badge, ratio, delta, volatility, group, rank, detail, tabs, matches};
 })();

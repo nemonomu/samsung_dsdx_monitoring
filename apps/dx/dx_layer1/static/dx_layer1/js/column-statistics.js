@@ -66,7 +66,7 @@
         const visible = data.comparisons.filter(row => comparison.matches(row, status));
         html += visible.map(row => {
             const column = row.column;
-            return `<tr data-column="${esc(column)}" class="${column === params.get('column') ? 'ccs-focused' : ''}"><th scope="row">${esc(column)}</th><td>${comparison.badge(row)}</td><td><strong>${comparison.number(row.baseline)}</strong><small>기준 이력 ${row.history_days}일</small></td>` + data.daily.map(day => {
+            return `<tr data-column="${esc(column)}" class="${column === params.get('column') ? 'ccs-focused' : ''}"><th scope="row">${esc(column)}</th><td>${comparison.badge(row)}${comparison.volatility(row)}</td><td><strong>${comparison.number(row.baseline)}</strong><small>기준 이력 ${row.history_days}일</small></td>` + data.daily.map(day => {
                 const target = day.date === data.comparison_date;
                 return `<td class="${target ? 'ccs-target ' + esc(row.status) : ''}"><strong class="${day.total && day.counts[column] === 0 ? 'ccs-zero' : ''}">${day.total ? number(day.counts[column]) : '—'}</strong></td>`;
             }).join('') + `<td class="ccs-verdict ${esc(row.status)}">${comparison.ratio(row)}</td><td class="ccs-verdict ${esc(row.status)}">${comparison.delta(row)}</td><td class="ccs-note-col" data-note-column="${esc(column)}">—</td></tr>`;
@@ -78,8 +78,8 @@
         notes.render(tbody, data);
         const scroll = panel.querySelector('.ccs-scroll');
         scroll.hidden = false;
-        scroll.scrollLeft = scroll.scrollWidth;
         const focused = panel.querySelector('.ccs-focused');
+        scroll.scrollLeft = focused ? 0 : scroll.scrollWidth;
         if (focused) scroll.scrollTop = focused.offsetTop - 65;
     }
 

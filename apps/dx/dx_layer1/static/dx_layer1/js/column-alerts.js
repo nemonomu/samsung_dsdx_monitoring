@@ -60,7 +60,10 @@
         const pages = Math.max(1, Math.ceil(visible.length / pageSize));
         page = Math.min(page, pages);
         const slice = visible.slice((page - 1) * pageSize, page * pageSize);
-        document.getElementById('cca-body').innerHTML = slice.map(row => `<tr><th scope="row"><strong>${c.esc(row.retailer)}</strong><small>${c.esc(row.country)} · ${c.esc(row.product)} · 데이터일 ${c.esc(row.comparison_date)} · 기준 이력 ${row.history_days}일</small></th><td>${c.esc(row.inspection_date)}</td><td class="cca-column">${c.esc(row.column)}${row.status === 'uncollected' ? ` <button type="button" class="ccs-link" data-collection-sql="${rows.indexOf(row)}">조회 SQL</button>` : ''}</td><td>${c.badge(row)}</td><td>${c.number(row.baseline)}</td><td class="ccs-target ${c.esc(row.status)}"><strong>${c.number(row.current)}</strong></td><td class="ccs-verdict ${c.esc(row.status)}">${c.ratio(row)}</td><td class="ccs-verdict ${c.esc(row.status)}">${c.delta(row)}</td><td>${row.column === '전체 미수집' ? '—' : `<button type="button" class="ccs-link" data-cca-note="${rows.indexOf(row)}" aria-haspopup="dialog">메모 보기 · 추가</button>`}</td>${window.ColumnManualGuides?.cell(row) || '<td>매뉴얼 확인 중…</td>'}</tr>`).join('') || `<tr><td colspan="10">${finished ? '조회된 결과 중 해당 조건의 항목이 없습니다.' : loading.hidden ? '선택한 조건으로 조회해주세요.' : '조회 중입니다. 완료되는 순서대로 표시합니다.'}</td></tr>`;
+        document.getElementById('cca-body').innerHTML = slice.map(row => `<tr><th scope="row"><strong>${c.esc(row.retailer)}</strong><small>${c.esc(row.country)} · ${c.esc(row.product)} · 데이터일 ${c.esc(row.comparison_date)} · 기준 이력 ${row.history_days}일</small></th><td>${c.esc(row.inspection_date)}</td><td class="cca-column">${c.esc(row.column)}${row.status === 'uncollected' ? ` <button type="button" class="ccs-link" data-collection-sql="${rows.indexOf(row)}">조회 SQL</button>` : ''}</td><td>${c.badge(row)}${c.volatility(row, true)}</td><td>${c.number(row.baseline)}</td><td class="ccs-target ${c.esc(row.status)}"><strong>${c.number(row.current)}</strong></td><td class="ccs-verdict ${c.esc(row.status)}">${c.ratio(row)}</td><td class="ccs-verdict ${c.esc(row.status)}">${c.delta(row)}</td><td class="ccs-note-col" ${row.column === '전체 미수집' ? '' : 'data-note-row'}>—</td>${window.ColumnManualGuides?.cell(row) || '<td>매뉴얼 확인 중…</td>'}</tr>`).join('') || `<tr><td colspan="10">${finished ? '조회된 결과 중 해당 조건의 항목이 없습니다.' : loading.hidden ? '선택한 조건으로 조회해주세요.' : '조회 중입니다. 완료되는 순서대로 표시합니다.'}</td></tr>`;
+        window.ColumnStatisticsNotes?.renderAlerts(document.getElementById('cca-body'), slice, {
+            start_date: startDay.value, end_date: endDay.value, country: country.value, product: product.value,
+        });
         document.getElementById('cca-pagination').innerHTML = `<span>${c.number(visible.length)}개 항목 · ${page} / ${pages}페이지</span><button type="button" data-page="${page - 1}" ${page === 1 ? 'disabled' : ''}>이전</button><button type="button" data-page="${page + 1}" ${page === pages ? 'disabled' : ''}>다음</button>`;
     }
     function invalidate() {
@@ -86,11 +89,6 @@
         if (button && !button.disabled) {page = Number(button.dataset.page); render();}
     });
     document.getElementById('cca-body').addEventListener('click', event => {
-        const note = event.target.closest('[data-cca-note]');
-        if (note) {
-            window.ColumnStatisticsNotes.open(note, rows[Number(note.dataset.ccaNote)]);
-            return;
-        }
         const button = event.target.closest('[data-collection-sql]');
         if (button && window.CollectionIssues) {
             const row = rows[Number(button.dataset.collectionSql)];
@@ -113,9 +111,10 @@
         const current = new AbortController();
         controller = current;
         rows = []; page = 1; finished = false;
+        window.ColumnStatisticsNotes?.reset();
         const selection = {country: country.value, product: product.value, start_date: startDay.value, end_date: endDay.value};
         const period = selection.start_date === selection.end_date ? selection.start_date : `${selection.start_date} ~ ${selection.end_date}`;
-        comparisonDate.textContent = '국가별 D-1/D0 · 행의 데이터일 확인';
+        comparisonDate.textContent = '국가별 D-1/D0';
         history.replaceState(null, '', '?' + new URLSearchParams(selection));
         const targets = catalog.filter(s => (!selection.country || s.country === selection.country) && (!selection.product || s.product === selection.product))
             .flatMap(s => s.retailers.map(retailer => ({country: s.country, product: s.product, retailer})));

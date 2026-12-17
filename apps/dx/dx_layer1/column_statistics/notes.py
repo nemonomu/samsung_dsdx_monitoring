@@ -7,13 +7,14 @@ import re
 from uuid import UUID
 
 from django.db import DatabaseError
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
+from apps.common.inspection_dates import COUNTRY_OFFSETS
 from apps.dx.dx_document.manual import dx_access
 from apps.dx.dx_document.manual_catalog import retailer_token
 from apps.dx.dx_layer1.collection_issues.retry import retry_locked_write
@@ -73,6 +74,30 @@ def list_notes(data):
     return JsonResponse({'notes': grouped, 'unassigned': unassigned})
 
 
+def note_summary(data):
+    start, end = (source_day(data.get(key)) for key in ('start_date', 'end_date'))
+    if start > end:
+        raise ValueError('메모 조회 시작일과 종료일을 확인해주세요.')
+    scope = {'environment': environment()}
+    for field in ('country', 'product'):
+        if data.get(field):
+            scope[field] = data[field]
+    if data.get('retailer'):
+        scope['retailer'] = retailer_token(data['retailer'])
+    if data.get('inspection_range') == '1':
+        offsets = [COUNTRY_OFFSETS.get(scope['country'], 0)] if 'country' in scope else COUNTRY_OFFSETS.values()
+        start += timedelta(days=max(min(offsets), 1 - start.toordinal()))
+        end += timedelta(days=max(offsets))
+    keys = ('country', 'product', 'retailer', 'column', 'source_date')
+    period = Q(source_date__range=(start, end))
+    entries = ColumnStatisticsNoteEntry.objects.filter(period, **scope).order_by().values_list(*keys)
+    counts = {tuple(fields): count for *fields, count in entries.annotate(count=Count('pk'))}
+    for key in ColumnStatisticsNote.objects.filter(period | Q(source_date__isnull=True), **scope).exclude(
+            text='').values_list(*keys):
+        counts[key] = counts.get(key, 0) + 1
+    return JsonResponse({'counts': [[*key, count] for key, count in counts.items()]})
+
+
 def assign_legacy(identity, day, legacy_id, revision):
     if type(legacy_id) is not int or not 1 <= legacy_id < 2**53 \
             or type(revision) is not int or not 1 <= revision < 2**31:
@@ -109,7 +134,10 @@ def append_note(identity, day, text, request_id, author):
 def notes(request):
     try:
         if request.method == 'GET':
-            return list_notes(request.GET.dict())
+            data = request.GET.dict()
+            if data.get('summary') == '1':
+                return note_summary(data)
+            return list_notes(data)
         if len(request.body) > 16000:
             return JsonResponse({'error': '비고는 최대 2000자까지 입력할 수 있습니다.'}, status=413)
         data = json.loads(request.body)
