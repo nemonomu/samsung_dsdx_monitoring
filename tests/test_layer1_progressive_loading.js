@@ -70,7 +70,7 @@ async function paint() {
         .replace('{% url "dx_layer1:api_stats" %}', '/dx/layer1/api/stats/');
     vm.runInContext(prime, sandbox);
     const first = sandbox.loadStats();
-    assert.deepStrictEqual(requests.map(r => r.kind), ['daily','columns']);
+    assert.deepStrictEqual(requests.map(r => r.kind), ['daily','columns','dday','summary']);
     assert.equal(requests[1].date, date);
     assert.equal(issueReads.length, 0);
     assert.equal(requests[0].date, date, 'URL date takes priority over stored date');
@@ -81,10 +81,10 @@ async function paint() {
     assert.equal(rendered.at(-1)._retailPending, true);
     assert.equal(rendered.at(-1)._periodicPending, true);
     await paint();
-    assert.equal(requests.length, 2, 'only columns overlap the first daily paint');
+    assert.equal(requests.length, 4, 'independent reads do not block the first daily paint');
     await paint();
-    assert.deepStrictEqual(requests.slice(2).map(r => r.kind),
-        ['periodic','dday','status','volume','review','summary']);
+    assert.deepStrictEqual(requests.slice(4).map(r => r.kind),
+        ['periodic','status','volume','review']);
     assert.deepStrictEqual(issueReads, [{date, refresh:false}]);
     requests.slice(1).forEach(request => complete(request));
     await first;
@@ -95,10 +95,10 @@ async function paint() {
     assert.equal(rendered.at(-1)._retailPending, false);
 
     const older = sandbox.loadStats();
-    const [old, oldColumns] = requests.slice(-2);
+    const [old, oldColumns, oldDday, oldSummary] = requests.slice(-4);
     date = '2026-09-16';
     const manual = sandbox.loadStats(true);
-    const [forcedDaily, forcedColumns] = requests.slice(-2);
+    const [forcedDaily, forcedColumns] = requests.slice(-4);
     assert.equal(columnResets, 3);
     assert.equal(forcedColumns.date, date);
     assert.equal(forcedColumns.force, true);
@@ -108,6 +108,8 @@ async function paint() {
     complete(old);
     await older;
     complete(oldColumns);
+    complete(oldDday);
+    complete(oldSummary);
     complete(forcedDaily);
     await flush();
     await paint();
@@ -159,7 +161,7 @@ async function paint() {
     assert(nodes['daily-checks-list'].innerHTML.includes('마지막 정상 확인'));
     assert(nodes['daily-checks-list'].innerHTML.includes('재조회 중'));
     assert.equal(storage.size, 0, 'consumption precedes the fresh read');
-    const [failedDaily, independentColumns] = requests.slice(-2);
+    const [failedDaily, independentColumns] = requests.slice(-4);
     complete(independentColumns);
     const consoleError = sandbox.console.error;
     sandbox.console = {...console, error() {}};
@@ -177,7 +179,7 @@ async function paint() {
     const manualWithoutPreview = sandbox.loadStats(true, true);
     assert(!nodes['daily-checks-list'].innerHTML.includes('data-confirmed-preview'));
     assert.equal(storage.size, 0, 'manual removes previous verification before reading');
-    complete(requests.at(-2));
+    complete(requests.at(-4));
     await flush();
     await paint();
     await paint();

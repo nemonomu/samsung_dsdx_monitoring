@@ -109,15 +109,23 @@
     <script src="{% static 'js/security.js' %}?v=3"></script>
     <script src="{% static 'js/format.js' %}?v=1"></script>
     <script src="{% static 'js/ui.js' %}?v=1"></script>
+    {% if request.path != '/dx/' %}
     <script src="{% static 'js/date.js' %}?v=3"></script>
+    {% endif %}
     <script src="{% static 'js/session.js' %}?v=2"></script>
+    {% if '/dx/' not in request.path %}
     <script src="{% static 'js/searchbox.js' %}?v=2"></script>
+    {% endif %}
+    {% if request.path != '/dx/' %}
     <script src="{% static 'js/pagination.js' %}?v=1"></script>
     <script src="{% static 'js/table.js' %}?v=2"></script>
     <script src="{% static 'js/buttons.js' %}?v=1"></script>
     <script src="{% static 'js/filter-bar.js' %}?v=1"></script>
+    {% if '/dx/' not in request.path or '/dx/documents/' in request.path %}
     <script src="{% static 'js/button-bar.js' %}?v=1"></script>
+    {% endif %}
     <script src="{% static 'js/modal.js' %}?v=2"></script>
+    {% endif %}
     <script src="{% static 'js/sidebar.js' %}?v=5"></script>
     {% if request.path == '/' or '/dx/' in request.path %}
     <script src="{% static 'js/dx-responsive.js' %}?v=1"></script>

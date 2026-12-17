@@ -36,7 +36,9 @@ async function finishDashboard(start, load) {
 }
 (async () => {
     let load = sandbox.loadData();
-    assert.equal(requests.length, 2, 'cross-field and category requests run concurrently');
+    assert.equal(requests.length, 3, 'two cross-field products and one category request run concurrently');
+    assert.equal(requests.filter(req => req.url.includes('section=cross_field')).length, 2);
+    assert(!requests.some(req => req.url.includes('type=all&section=cross_field')));
     assert(requests.every(req => !req.url.includes('section=time_series')),
         'dashboard does not run time-series queries in background');
     assert(get('categories-container').innerHTML.includes('시계열 검증 조회'));

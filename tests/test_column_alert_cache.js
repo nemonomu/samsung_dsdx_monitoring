@@ -21,7 +21,7 @@ function page(username = 'reviewer', blockedStorage = false, section = '') {
     return {cache: sandbox.ColumnAlertCache, requests};
 }
 const date = '2026-09-23';
-const jobs = Array.from({length:37}, (_, i) => ({country:'SEA', product:'TV', retailer:'Retailer'+i}));
+const jobs = Array.from({length:150}, (_, i) => ({country:'SEA', product:'TV', retailer:'Retailer'+i}));
 const result = {comparison_date:date, comparisons:[{column:'sku', status:'abnormal', current:0,
     baseline:100, ratio:0, delta:-100, history_days:28}], daily:[{raw:'not for storage'}]};
 const reply = (req, ok = true) => req.resolve({ok, json:async () => structuredClone(result)});
@@ -46,12 +46,13 @@ const reply = (req, ok = true) => req.resolve({ok, json:async () => structuredCl
 
     const first = page();
     const cold = jobs.map(job => first.cache.load(job, date));
-    assert.equal(first.requests.length, 37);
+    assert.equal(first.requests.length, 150);
     first.requests.forEach(req => reply(req));
     await Promise.all(cold);
     const nextPage = page();
-    const cached = await Promise.all(jobs.map(job => nextPage.cache.load(job, date)));
-    assert.equal(nextPage.requests.length, 0, 'same-tab navigation skips all 37 recent requests');
+    const recent = jobs.map(job => nextPage.cache.load(job, date));
+    assert.equal(nextPage.requests.length, 0, 'all 150 scopes fit in one tab');
+    const cached = await Promise.all(recent);
     assert.equal(cached[0].comparisons[0].current, 0);
     assert(![...storage.values()].join('').includes('not for storage'), 'only comparison counts are persisted');
     cached[0].comparisons[0].current = 999;
@@ -98,5 +99,5 @@ const reply = (req, ok = true) => req.resolve({ok, json:async () => structuredCl
     const invalidated=reviewed.cache.load(jobs[0],date);
     assert.equal(reviewed.requests.length,1,'a saved decision invalidates cached counts');
     reply(reviewed.requests[0]); await invalidated;
-    console.log('Column alert cache: 37 → 0 repeat requests, refresh, TTL, isolation, failures, cancellation and storage denial passed.');
+    console.log('Column alert cache: 150 → 0 repeat requests, refresh, TTL, isolation, failures, cancellation and storage denial passed.');
 })().catch(error => {console.error(error); process.exitCode = 1;});

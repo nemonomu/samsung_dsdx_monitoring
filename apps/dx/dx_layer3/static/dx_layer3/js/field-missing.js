@@ -939,12 +939,6 @@ function setupInfiniteScroll() {
     });
 }
 
-// 페이지 로드 시 필드 누락 데이터 로드
-document.addEventListener('DOMContentLoaded', function() {
-    setTimeout(loadAllRetailersMissing, 500);
-});
-
-
 // 검증 규칙 데이터
 // getValidationRules → common.js로 이동
 

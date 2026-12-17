@@ -74,12 +74,13 @@ assert(anomaly.includes('data.readonly_message'));
 assert(dashboard.includes(
     '당일 최신 배치의 Page Type + Item 중복 및 상품 매핑 충돌'
 ));
-assert(dashboard.includes("openRuleModal('${tableCode}', '${retailer.retailer}')"));
+assert(dashboard.includes('retailerCardAttributes(tableCode, retailer.retailer)'));
+assert(dashboard.includes('openRuleModal(this.dataset.table, this.dataset.retailer)'));
 for (const script of ['layer2-common', 'format_validation', 'dashboard']) {
     assert(formatTemplate.includes(`dx_layer2/js/${script}.js' %}?v=`));
 }
 
-const sandbox = {};
+const sandbox = {esc: String};
 vm.createContext(sandbox);
 vm.runInContext(dashboard, sandbox);
 const card = sandbox.renderDXTableDetail({type: 'duplicate'}, {
@@ -87,7 +88,8 @@ const card = sandbox.renderDXTableDetail({type: 'duplicate'}, {
     retailers: [{retailer: 'Jiomart', status: 'WARNING', duplicate_groups: 0, mapping_groups: 2}]
 });
 assert(card.includes('상품 매핑 확인 필요 2건'));
-assert(card.includes("openDetailModal('duplicate', 'SIEL TV', 'Jiomart', 2)"));
+assert(card.includes('data-table="SIEL TV" data-retailer="Jiomart" data-count="2"'));
+assert(card.includes("openDetailModal('duplicate', this.dataset.table, this.dataset.retailer, Number(this.dataset.count))"));
 assert(card.includes('>0건</span>'));
 assert(!card.includes('Page Type'));
 

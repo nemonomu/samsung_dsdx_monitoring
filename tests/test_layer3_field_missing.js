@@ -10,9 +10,6 @@ const template = fs.readFileSync(
 const dashboardTemplate = fs.readFileSync(
     'apps/dx/dx_layer3/templates/layer3_dashboard.html', 'utf8'
 );
-const indexTemplate = fs.readFileSync(
-    'apps/dx/dx_layer3/templates/layer3_index.html', 'utf8'
-);
 const commonSource = fs.readFileSync(
     'apps/dx/dx_layer3/static/dx_layer3/js/common.js', 'utf8'
 );
@@ -41,6 +38,8 @@ assert(source.includes('function _fmSubmitReviews'));
 assert(source.includes("cell.classList.add('cell-review-selected')"));
 assert(source.includes('return Promise.all(requests)'));
 assert(commonSource.includes('switchFieldMissingTab(detailCodeParam || focusParam.toLowerCase())'));
+assert(!source.includes('setTimeout(loadAllRetailersMissing'));
+assert(commonSource.includes("if (section === 'field_missing') return loadAllRetailersMissing()"));
 assert(/common\.js' %}\?v=[\w-]+/.test(template));
 assert(template.includes('id="field-missing-date-scope"'));
 assert(template.includes('data-pl="sea_ref"'));
@@ -51,7 +50,6 @@ assert(dashboardTemplate.includes('data-pl="sea_ref"'));
 assert(dashboardTemplate.includes('data-pl="sea_ldy"'));
 assert(dashboardTemplate.includes('data-retailer="Lowes"'));
 assert(/field-missing\.js' %\}\?v=[\w-]+/.test(dashboardTemplate));
-assert(/field-missing\.js' %\}\?v=[\w-]+/.test(indexTemplate));
 
 console.log('Layer3 SEA field-missing date tests passed.');
 

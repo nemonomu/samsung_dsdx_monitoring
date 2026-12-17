@@ -587,19 +587,7 @@ async function loadData() {
         }
 
         if (section === 'field_missing') {
-            // 필드 누락은 stats 필요 (탭 전환)
-            if (catContainer) catContainer.innerHTML = '<div class="loading">데이터를 불러오는 중...</div>';
-            try {
-                const sectionParam = `&section=${section}`;
-                const data = await layer3FetchAPI(`/layer3/api/stats/?date=${date}&type=all${sectionParam}`);
-                if (requestId !== layer3StatsRequestId) return;
-                currentData = data;
-                renderData(data);
-                switchFieldMissingTab(detailCodeParam || focusParam.toLowerCase());
-            } catch (error) {
-                console.error('Error:', error);
-                if (catContainer) catContainer.innerHTML = '<div class="loading">데이터 로드 실패</div>';
-            }
+            switchFieldMissingTab(detailCodeParam || focusParam.toLowerCase());
         } else if (section === 'time_series' && SECTION_CATEGORY_MAP[section]) {
             // 시계열 이상치: 사이드메뉴에서는 페이지 내 렌더링
             loadTimeSeriesPage(date, focusParam, detailCodeParam);
@@ -614,11 +602,12 @@ async function loadData() {
         return;
     }
 
+    if (!window.LAYER3?.phase2 && typeof retailerMissingCache !== 'undefined') retailerMissingCache = {};
+    if (section === 'field_missing') return loadAllRetailersMissing();
+
     if (catContainer) {
         catContainer.innerHTML = '<div class="loading">데이터를 불러오는 중...</div>';
     }
-
-    if (!window.LAYER3?.phase2 && typeof retailerMissingCache !== 'undefined') retailerMissingCache = {};
 
     // 시계열 검증은 직접 선택할 때만 조회하여 다른 검사의 DB 작업과 겹치지 않는다.
     if (section === 'dashboard') {
@@ -631,7 +620,8 @@ async function loadData() {
         renderData(state);
         await Promise.allSettled(sections.map(async function(statsSection) {
             try {
-                const data = statsSection === 'cross_field' ? await loadCrossFieldStats(date) : await layer3FetchAPI(
+                // The combined read can hit the gateway deadline before any product is returned.
+                const data = statsSection === 'cross_field' ? await loadCrossFieldProducts(date, false, requestId) : await layer3FetchAPI(
                     `/layer3/api/stats/?date=${encodeURIComponent(date)}&type=all&section=${statsSection}`
                 );
                 if (requestId !== layer3StatsRequestId) return;
@@ -661,11 +651,6 @@ async function loadData() {
         const recovered = section === 'cross_field' && await recoverCrossFieldProducts(data, date, requestId);
         if (requestId !== layer3StatsRequestId) return;
         if (!recovered) renderData(data);
-
-        // 필드 누락 데이터 로드
-        if (section === 'field_missing') {
-            loadAllRetailersMissing();
-        }
 
         // 인라인 상세보기 복원 (날짜 변경 시 같은 화면 유지)
         if (reopenDetail) {

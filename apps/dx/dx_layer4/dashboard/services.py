@@ -9,27 +9,16 @@ def get_dashboard_stats(target_date):
     """대시보드 통계 조회"""
     with dx_connection() as (conn, cursor):
         cursor.execute("""
-            SELECT status, COUNT(*) as cnt
-            FROM monitoring_corrections
-            WHERE crawl_date = %s AND status IS NOT NULL
-            GROUP BY status
-        """, (str(target_date),))
-        status_counts = {}
-        for row in cursor.fetchall():
-            status_counts[row[0]] = row[1]
-
-        cursor.execute("""
             SELECT correction_type, status, COUNT(*) as cnt
             FROM monitoring_corrections
             WHERE crawl_date = %s AND status IS NOT NULL
             GROUP BY correction_type, status
         """, (str(target_date),))
         type_counts = {}
-        for row in cursor.fetchall():
-            ct = row[0]
-            if ct not in type_counts:
-                type_counts[ct] = {}
-            type_counts[ct][row[1]] = row[2]
+        status_counts = {}
+        for kind, status, count in cursor.fetchall():
+            type_counts.setdefault(kind, {})[status] = count
+            status_counts[status] = status_counts.get(status, 0) + count
 
         cursor.execute("""
             SELECT reason, COUNT(*) as cnt
@@ -47,11 +36,8 @@ def get_dashboard_stats(target_date):
             GROUP BY table_name, status
         """, (str(target_date),))
         table_counts = {}
-        for row in cursor.fetchall():
-            tn = row[0]
-            if tn not in table_counts:
-                table_counts[tn] = {}
-            table_counts[tn][row[1]] = row[2]
+        for table, status, count in cursor.fetchall():
+            table_counts.setdefault(table, {})[status] = count
 
     total = sum(status_counts.values())
     return {

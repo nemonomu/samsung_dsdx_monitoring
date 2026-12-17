@@ -10,6 +10,7 @@ function node() {
     return {
         children: [], dataset: {}, textContent: '', classList: {add() {}},
         append(...children) { this.children.push(...children); },
+        insertBefore(child, next) { this.children.splice(this.children.indexOf(next), 0, child); },
         prepend(child) { this.children.unshift(child); },
         querySelector() { return node(); },
         setAttribute() {},
@@ -41,7 +42,7 @@ async function render(failures, stallSem = false) {
             {retailer: 'Carrefour', product: 'TV', status: 'observed', status_reason: '실제 수집 5건'}
         ]}]
     };
-    await vm.runInNewContext(script, {
+    const loaded = vm.runInNewContext(script, {
         window: {renderCountryFlagLabel: name => name},
         document: {querySelector: () => overview, createElement: node},
         AbortSignal: {timeout: delay => {
@@ -62,6 +63,12 @@ async function render(failures, stallSem = false) {
             return {ok: !failures.includes(url), json: async () => ({countries: countries[url]})};
         }
     });
+    if (stallSem) {
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(markets.children.length, 2);
+        assert.notEqual(message.hidden, true);
+    }
+    await loaded;
     const sellers = markets.children.flatMap(section =>
         section.children[1].children.map(row => row.children[0].textContent));
     const carrefourLink = markets.children.flatMap(section => section.children[1].children)

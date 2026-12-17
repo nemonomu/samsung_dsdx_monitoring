@@ -362,7 +362,7 @@ async function verifyIndependentLoading() {
     vm.runInContext(fs.readFileSync('apps/dx/dx_layer1/static/dx_layer1/js/dashboard.js', 'utf8'), page);
     vm.runInContext('renderLayer1Stats = recordRender;', page);
     const first = page.loadStats();
-    assert(!requests.some(r => r.kind === 'summary'), 'start with primary daily stats');
+    assert.deepStrictEqual(requests.map(r => r.kind), ['daily', 'summary']);
     const payload = {ok:true, json:async () => ({target_date:day, checks:[], summary:{}})};
     requests.find(r => r.kind === 'daily').resolve(payload);
     await new Promise(resolve => setImmediate(resolve));

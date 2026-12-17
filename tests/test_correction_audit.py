@@ -216,7 +216,6 @@ class CorrectionAuditTests(unittest.TestCase):
             {'fetchall':[('Currys','tester')]},
             {'fetchall':[('null_check',3),('format_check',1)]},
             {'fetchall':[('corrected',2),('normal',1)]},
-            {'fetchone':(2,)},
             {'fetchall':[row,tuple([8,*row[1:]])]},
         ])
         def enrich(_, logs, days):
@@ -227,6 +226,7 @@ class CorrectionAuditTests(unittest.TestCase):
         with patch.object(services,'dx_connection',lambda:connection(cursor)),patch.object(detail,'enrich_list',side_effect=enrich):
             result=services.get_corrections(date(2026,10,27),'null_check','corrected',
                 country='SEUK',product='TV',retailer='Currys',reviewer='tester',days=3)
+        self.assertEqual(4, len(cursor.calls))
         self.assertEqual(2,result['total'])
         self.assertEqual({'corrected':2,'normal':1,'error':0,'reverted':0},result['status_counts'])
         self.assertEqual({'null_check':3,'format_check':1},result['type_counts'])

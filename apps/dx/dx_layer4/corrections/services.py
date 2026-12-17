@@ -215,9 +215,8 @@ def get_corrections(target_date, correction_type='all', status='all',
             WHERE {base_where_sql}
             GROUP BY c.status
         """, base_params)
-        status_counts = {}
-        for row in cursor.fetchall():
-            status_counts[row[0]] = row[1]
+        status_counts = dict(cursor.fetchall())
+        total_count = sum(status_counts.values()) if status == 'all' else status_counts.get(status, 0)
 
         where_clauses = list(base_clauses)
         params = list(base_params)
@@ -226,9 +225,6 @@ def get_corrections(target_date, correction_type='all', status='all',
             params.append(status)
 
         where_sql = " AND ".join(where_clauses)
-
-        cursor.execute(f"SELECT COUNT(*) FROM {current_source} WHERE {where_sql}", params)
-        total_count = cursor.fetchone()[0]
 
         offset = (page - 1) * page_size
         cursor.execute(f"""

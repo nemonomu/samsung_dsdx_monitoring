@@ -1139,53 +1139,6 @@ def _append_tse_anomaly_stats(cursor, target_date, validation, category=None):
     return total_issues
 
 
-def _build_dup_delete_query(table, retailer=''):
-    """
-    중복 그룹에서 최신 1건만 남기고 삭제할 대상의 id + row_to_json 을 조회하는 쿼리를 생성.
-    반환: (sql, params)  — sql에는 %s 플레이스홀더, params는 (target_date,) 기준으로 외부에서 결합
-    """
-    cfg = _DUP_TABLE_CONFIG.get(table)
-    if not cfg:
-        return None, None
-
-    actual = cfg['actual']
-    date_col = cfg['date_col']
-    dup_keys = cfg['dup_keys']
-    use_period = cfg['use_period']
-    retailer_col = cfg['retailer_col']
-
-    # 오전/오후 구분이 필요한 경우
-    period_expr = ''
-    partition_extra = ''
-    if use_period:
-        period_expr = f"CASE WHEN EXTRACT(HOUR FROM {date_col}::timestamp) < 12 THEN 'AM' ELSE 'PM' END"
-        partition_extra = f', {period_expr}'
-
-    # 리테일러 필터
-    retailer_where = ''
-    if retailer_col and retailer:
-        retailer_where = f"AND {retailer_col} = %s"
-    validation_where = ''
-    if actual == 'tv_retail_com':
-        validation_where = f"AND {get_tv_validation_condition('t')}"
-
-    sql = f"""
-        SELECT sub.id, sub.record_data FROM (
-            SELECT t.id, row_to_json(t.*) as record_data,
-                   ROW_NUMBER() OVER (
-                       PARTITION BY {dup_keys}{partition_extra}
-                       ORDER BY {date_col} DESC
-                   ) as rn
-            FROM {actual} t
-            WHERE DATE({date_col}::timestamp) = %s
-              {validation_where}
-              {retailer_where}
-        ) sub
-        WHERE sub.rn > 1
-    """
-    return sql, retailer_where
-
-
 def get_anomaly_detail(cursor, target_date, table, retailer, days, page, page_size):
     """Attach a copy-only SELECT for the exact records returned on this page."""
     result = _get_anomaly_detail(cursor, target_date, table, retailer, days, page, page_size)

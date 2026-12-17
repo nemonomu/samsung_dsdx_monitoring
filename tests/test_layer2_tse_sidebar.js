@@ -6,19 +6,13 @@ const source = fs.readFileSync(
     'apps/dx/dx_layer2/static/dx_layer2/js/layer2-common.js',
     'utf8'
 );
-const indexSource = fs.readFileSync(
-    'apps/dx/dx_layer2/static/dx_layer2/js/index.js',
-    'utf8'
-);
 const sidebarSource = fs.readFileSync('static/js/sidebar.js', 'utf8');
 
 assert.ok(source.includes('/dx/layer1/retail/api/backup-status/'));
-assert.ok(indexSource.includes('/dx/layer1/retail/api/backup-status/'));
 for (const label of ['SEA TV:', 'TSE TV:', 'TSE REF:', 'TSE LDY:']) {
     assert.ok(source.includes(label));
-    assert.ok(indexSource.includes(label));
 }
-assert.ok(!indexSource.includes('/dx/layer1/api/backup-status/'));
+assert.ok(!source.includes('/dx/layer1/api/backup-status/'));
 
 let openedIndex = null;
 const sidebarItems = [

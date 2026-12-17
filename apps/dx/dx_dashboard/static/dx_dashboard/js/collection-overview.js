@@ -12,24 +12,13 @@ async function loadCollectionOverview() {
     };
     const routineStates = new Set(['scheduled', 'waiting', 'collecting', 'received']);
 
-    async function loadCountries(url, options) {
+    async function loadCountries(index, url, options) {
         const response = await fetch(url, options);
         if (!response.ok) throw new Error('Collection status unavailable');
         const {countries} = await response.json();
-        if (!Array.isArray(countries)) throw new Error('Collection status missing');
-        return countries;
-    }
-
-    try {
-        const results = await Promise.allSettled([
-            loadCountries(overview.dataset.statusUrl),
-            loadCountries(overview.dataset.semTvStatusUrl, {signal: AbortSignal.timeout(8000)}),
-            loadCountries(overview.dataset.carrefourTvStatusUrl, {signal: AbortSignal.timeout(8000)}),
-        ]);
-        const countries = results.flatMap(result => result.status === 'fulfilled' ? result.value : []);
-        const failures = results.filter(result => result.status === 'rejected').length;
-        if (failures === results.length) throw new Error('No collection status available');
-
+        if (!Array.isArray(countries) || countries.some(row => !Array.isArray(row?.retailers))) {
+            throw new Error('Collection status missing');
+        }
         for (const {country, source_date, retailers} of countries) {
             const issues = retailers.filter(row => !routineStates.has(row.status));
             if (!issues.length) continue;
@@ -88,15 +77,29 @@ async function loadCollectionOverview() {
             }
 
             market.append(list);
-            markets.append(market);
+            market.dataset.order = index;
+            const next = [...markets.children].find(node => Number(node.dataset.order) > index);
+            if (next) markets.insertBefore(market, next);
+            else markets.append(market);
         }
+        return countries.some(row => row.retailers.length);
+    }
+
+    try {
+        const results = await Promise.allSettled([
+            loadCountries(0, overview.dataset.statusUrl),
+            loadCountries(1, overview.dataset.semTvStatusUrl, {signal: AbortSignal.timeout(8000)}),
+            loadCountries(2, overview.dataset.carrefourTvStatusUrl, {signal: AbortSignal.timeout(8000)}),
+        ]);
+        const failures = results.filter(result => result.status === 'rejected').length;
+        if (failures === results.length) throw new Error('No collection status available');
 
         message.hidden = !failures && markets.childElementCount > 0;
         if (failures) {
             message.classList.add('is-error');
             message.textContent = '일부 수집 현황을 조회하지 못했습니다.';
         } else if (!message.hidden) {
-            message.textContent = countries.some(country => country.retailers.length > 0)
+            message.textContent = results.some(result => result.value)
                 ? '현재 확인이 필요한 크롤러가 없습니다.' : '조회할 수집 대상이 없습니다.';
         }
     } catch {

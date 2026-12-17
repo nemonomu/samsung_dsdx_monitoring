@@ -120,7 +120,8 @@ async function loadStats(refresh = false, reentry = false) {
     let reviewsReady = false;
     const liveSnapshots = new Map();
     currentCheckStatus = null;
-    resetSeaRetailSummaries();
+    const ddayRequest = updateDday(false);
+    const summaryRequest = loadSeaRetailSummaries(selectedDate, refresh);
     currentStatsData = null;
     const render = function() {
         if (active() && data) {
@@ -194,7 +195,6 @@ async function loadStats(refresh = false, reentry = false) {
         scheduleRender();
     });
 
-    const ddayRequest = updateDday(false);
     const statusRequest = loadCheckStatus(selectedDate, refresh).then(status => {
         if (!active() || !status || status.success === false) return;
         currentCheckStatus = status;
@@ -205,7 +205,7 @@ async function loadStats(refresh = false, reentry = false) {
     const retailRequest = Promise.allSettled([
         L1.collectionVolume?.load(selectedDate),
         L1.retailReview?.load(selectedDate),
-        loadSeaRetailSummaries(selectedDate, refresh)
+        summaryRequest
     ]).then(([result, review]) => {
         if (!active()) return;
         if (result.status === 'fulfilled') volume = result.value;

@@ -37,7 +37,7 @@ class RetailerCursor:
 
     def fetchall(self):
         if 'monitoring_validation_rules' in self.query:
-            source = getattr(self.module, 'SEUK_SOURCE_CONFIG', getattr(self.module, 'SEIB_SOURCE_CONFIG', {}))[self.key]
+            source = getattr(self.module, 'SEUK_SOURCE_CONFIG', getattr(self.module, 'SEIB_MONITORING_SOURCES', {}))[self.key]
             result = []
             for number, retailer in enumerate(source['retailers'], 1):
                 prefix = self.key + ('_' if retailer == self.module.RETAILER else '_' + retailer.lower() + '_')
@@ -115,7 +115,7 @@ class NovemberCrossfieldTests(unittest.TestCase):
         for product in ('ref','ldy','ldy_dryer'):
             self.assertEqual(set(),uk.evaluate_seuk_row(row()))
             self.assertEqual({'savings_amount_match'},uk.evaluate_seuk_row(row(savings='£19.99')))
-            query=uk.display_query(uk.get_seuk_source('seuk_'+product),DAY,3,retailer='AO')
+            query=uk.display_query(uk.SEUK_SOURCE_CONFIG['seuk_'+product],DAY,3,retailer='AO')
             self.assertIn("= 'ao'",query)
             self.assertNotIn("'currys'",query)
             self.assertIn("'2026-10-30'",query)
@@ -145,7 +145,7 @@ class NovemberCrossfieldTests(unittest.TestCase):
                 self.assertNotIn('savings',detail['retailer_columns']['ECI'])
 
     def test_retailer_rules_are_allowlisted_and_review_cannot_cross_accounts(self):
-        source=uk.get_seuk_source('seuk_ref')
+        source=uk.SEUK_SOURCE_CONFIG['seuk_ref']
         cursor=Mock()
         cursor.fetchall.return_value=[(1,'seuk_ref_ao_savings_amount_match','savings_amount_match','AO'),
                                      (2,'seuk_ref_ao_savings_amount_match','savings_amount_match','Currys'),

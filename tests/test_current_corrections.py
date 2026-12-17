@@ -37,7 +37,8 @@ class CurrentCorrectionsTests(unittest.TestCase):
         self.db.execute('INSERT INTO monitoring_corrections ('+', '.join(fields)+') VALUES ('+
                         ', '.join('?' for _ in fields)+')', list(fields.values()))
 
-    def read(self, **filters):
+    @contextmanager
+    def connection(self):
         db = self.db
 
         class Cursor:
@@ -65,17 +66,34 @@ class CurrentCorrectionsTests(unittest.TestCase):
                               and isinstance(value, str) else value for name, value in zip(names, row))
                         for row in self.cursor.fetchall()]
 
-            def fetchone(self):
-                return self.cursor.fetchone()
+        yield db, Cursor()
 
-        @contextmanager
-        def connection():
-            yield db, Cursor()
-
-        with patch.object(services, 'dx_connection', connection), \
+    def read(self, **filters):
+        with patch.object(services, 'dx_connection', self.connection), \
              patch.object(detail, '_sources', return_value={}), \
              patch.object(detail, 'enrich_list', return_value=[]):
             return services.get_corrections(date(2026, 10, 23), **filters)
+
+    def test_dashboard_counts_all_types_and_statuses_once(self):
+        from apps.dx.dx_layer4.dashboard import services as dashboard
+
+        self.add(1, 'corrected')
+        self.add(2, 'normal', reason='verified')
+        self.add(3, 'normal', correction_type='cross_field')
+        self.add(4, 'reverted')
+        self.add(5, 'error')
+        self.add(6, None)
+        self.add(7, 'normal', crawl_date='2026-10-22')
+        queries = []
+        self.db.set_trace_callback(queries.append)
+        with patch.object(dashboard, 'dx_connection', self.connection):
+            result = dashboard.get_dashboard_stats(date(2026, 10, 23))
+        self.assertEqual(len(queries), 3)
+        self.assertEqual([result[k] for k in ('total', 'corrected', 'normal', 'reverted')], [5, 1, 2, 1])
+        self.assertEqual(result['by_type']['cross_field'], {'normal': 1})
+        self.assertEqual(result['by_type']['null_check']['error'], 1)
+        self.assertEqual(result['by_table']['dx_seib.dx_seib_ref_retail_com']['normal'], 2)
+        self.assertCountEqual([r['reason'] for r in result['by_reason']], ['verified', '미지정'])
 
     def test_cancel_then_correct_counts_only_latest_and_preserves_audit_rows(self):
         self.add(1, 'reverted', '11:08:31', new_value=None,

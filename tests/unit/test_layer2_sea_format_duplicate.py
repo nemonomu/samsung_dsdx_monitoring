@@ -52,7 +52,17 @@ def resolve_date(inspection_date, _country, source_key):
 
 
 def common_stubs():
+    from apps.common import costco_layer2, dx_performance, sea_collection, sea_layer2
+    from apps.dx.dx_layer2.common import context
     return {
+        'apps.common.costco_layer2': costco_layer2,
+        'apps.common.dx_performance': dx_performance,
+        'apps.common.sea_collection': sea_collection,
+        'apps.common.sea_layer2': sea_layer2,
+        'apps.dx.dx_layer2.seuk_format_validation': module_stub(
+            'apps.dx.dx_layer2.seuk_format_validation', SEUK_SOURCE_CONFIG={},
+            product_line_for=lambda _value: None,
+        ),
         'apps': package_stub('apps'),
         'apps.common': package_stub('apps.common'),
         'apps.common.db': module_stub(
@@ -113,10 +123,7 @@ def common_stubs():
         'apps.dx.dx_layer2.common': package_stub(
             'apps.dx.dx_layer2.common'
         ),
-        'apps.dx.dx_layer2.common.context': module_stub(
-            'apps.dx.dx_layer2.common.context',
-            get_status=lambda count: 'OK' if count == 0 else 'CRITICAL',
-        ),
+        'apps.dx.dx_layer2.common.context': context,
     }
 
 
@@ -236,6 +243,13 @@ class SEAFormatValidationTests(unittest.TestCase):
         self.assertIn('detailed_review_content', result['editable_cols'])
 
 
+class StatsCursor(ScriptedCursor):
+    def execute(self, sql, params=None):
+        if sql.startswith(('SAVEPOINT ', 'RELEASE SAVEPOINT ')):
+            return
+        super().execute(sql, params)
+
+
 class SEADuplicateValidationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -259,7 +273,7 @@ class SEADuplicateValidationTests(unittest.TestCase):
                     self.assertIn('IS NOT DISTINCT FROM latest_batch.batch_id', sql)
 
     def test_dashboard_duplicate_counts_skip_unused_price_scan(self):
-        cursor = ScriptedCursor([{'fetchone': (100,)}, {'fetchall': []}])
+        cursor = StatsCursor([{'fetchone': (100,)}, {'fetchall': []}])
         with patch.object(self.service, 'get_duplicate_count', return_value={'Amazon': 2}), \
                 patch.object(self.service, '_append_sea_anomaly_stats', return_value=0), \
                 patch.object(self.service, '_append_siel_anomaly_stats', return_value=0), \
@@ -417,7 +431,7 @@ class SEADuplicateValidationTests(unittest.TestCase):
                 self.assertNotIn('page_type', result['select_cols']['group'])
                 self.assertEqual(source['table_name'], result['actual_table'])
 
-        cursor = ScriptedCursor([{}, {}])
+        cursor = StatsCursor([])
         validation = {'tables': []}
         with patch.object(self.service, '_fetch_sea_duplicate_rows',
                           side_effect=lambda _c, _d, _s, retailer: (

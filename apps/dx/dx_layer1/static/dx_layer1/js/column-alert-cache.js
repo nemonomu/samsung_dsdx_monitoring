@@ -13,7 +13,7 @@
         && Array.isArray(entry.data?.comparisons);
     function persist() {
         entries = Object.fromEntries(Object.entries(entries).filter(([, entry]) => fresh(entry))
-            .sort((a, b) => b[1].at - a[1].at).slice(0, 128));
+            .sort((a, b) => b[1].at - a[1].at).slice(0, 256));
         try { window.sessionStorage.setItem(storageKey, JSON.stringify(entries)); } catch (_) {}
     }
     function remember(job, date, data) {
@@ -34,8 +34,10 @@
         const key = keyFor(job, date);
         if (!force && !refresh && fresh(entries[key])) return {...structuredClone(entries[key].data), fromCache:true};
         // A failed manual refresh must not leave an earlier successful value behind.
-        delete entries[key];
-        persist();
+        if (Object.hasOwn(entries, key)) {
+            delete entries[key];
+            persist();
+        }
         const query = new URLSearchParams({...job, date, days: '5'});
         if (refresh) query.set('refresh', '1');
         else if (window.LAYER1.section === 'dashboard' && !force) query.set('reuse_history', '1');
