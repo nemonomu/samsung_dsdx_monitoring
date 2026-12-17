@@ -8,6 +8,7 @@ from apps.dx.dx_layer3.dashboard.services import (
     load_crossfield_rules,
     load_category_rules,
 )
+from apps.common.monitoring_exclusions import DISABLED_SOURCE_TABLES
 from apps.common.siel_retail import SIEL_SOURCE_CONFIG
 from apps.dx.dx_layer3.cross_field.seg_sources import SEG_SOURCE_CONFIG
 from apps.common.sem_retail import SEM_SOURCE_CONFIG
@@ -267,9 +268,6 @@ def _get_sidebar_items(failures=None):
             {'name': 'REF', 'label': 'REF', 'detail_code': 'sea_ref'},
             {'name': 'LDY', 'label': 'LDY', 'detail_code': 'sea_ldy'},
         ],
-    }, {
-        'name': 'SEM Retail',
-        'children': [{'name': 'SEM TV', 'label': 'TV', 'detail_code': 'sem_tv'}],
     }]
 
     return sidebar
@@ -371,6 +369,11 @@ def build_context(section, request):
         'section': section,
         'section_title': SECTION_TITLES.get(section, ''),
         'target_date': request.GET.get('date', ''),
+        'cross_field_products': [
+            'tv', 'sea_ref', 'sea_ldy', 'sea_ldy_dryer',
+            *SEDA_SOURCE_CONFIG, *SEIB_SOURCE_CONFIG, *SEUK_SOURCE_CONFIG,
+            *SIEL_SOURCE_CONFIG, *SEG_SOURCE_CONFIG, *SEM_SOURCE_CONFIG, *TSE_SOURCE_CONFIG,
+        ] + ([] if 'market_comp_product' in DISABLED_SOURCE_TABLES else ['market']),
         'sidebar_items': sidebar,
         'sidebar_unavailable': bool(failures),
         'sidebar_title': 'Layer 3 검증',

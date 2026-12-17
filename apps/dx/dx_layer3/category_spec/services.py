@@ -18,7 +18,7 @@ from apps.dx.dx_layer3.dashboard.services import (
 
 def resolve_target_category(display_name, product_line):
     """display_name 또는 type 파라미터로 section_code 결정"""
-    rules = load_category_rules()
+    rules = load_category_rules(strict=True)
 
     target_category = ''
     if display_name:
@@ -62,7 +62,11 @@ def get_rules_summary(cursor, target_date, target_category, rules):
         error_message = rule.get('error_message')
         query_template = rule.get('query', '')
 
-        if not query_template:
+        if not query_template or not query_template.strip():
+            rules_summary.append({
+                'rule_id': rule_id_val, 'detail_code': detail_code,
+                'detail_name': detail_name, 'error': 'query_missing',
+            })
             continue
 
         # date_column (빈값이면 날짜 필터 없음)
@@ -117,6 +121,12 @@ def get_rules_summary(cursor, target_date, target_category, rules):
             cursor.connection.rollback()
             raise_if_read_timeout(e)
             log_error(e)
+            rules_summary.append({
+                'rule_id': rule_id_val,
+                'detail_code': detail_code,
+                'detail_name': detail_name,
+                'error': 'query_failed',
+            })
 
     return rules_summary
 
@@ -244,7 +254,7 @@ def get_rule_detail(cursor, target_date, rule_id, product_line, rules):
 
 def get_filtered_rules(section_param, display_name):
     """section 또는 display_name으로 필터링된 규칙 목록 반환"""
-    rules = load_category_rules()
+    rules = load_category_rules(strict=True)
 
     # display_name으로 필터링 (section별 그룹 조회)
     if display_name:

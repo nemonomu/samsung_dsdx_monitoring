@@ -319,6 +319,7 @@ async function main() {
                 success: true, inspection_date: selectedDate, source_date: selectedDate,
                 active_from: '2026-11-27', retailers: selectedDate < '2026-11-27' ? [] : [
                     {name: "Sam's Club", collected: 300, checks: [
+                        {type: 'cross_field', label: '크로스필드', pending: 1, normal: 4, corrected: 2},
                         {type: 'field_missing', label: '필드 누락', pending: 0, normal: 7, corrected: 8}
                     ]}
                 ]
@@ -330,6 +331,7 @@ async function main() {
                 active_from: '2026-11-23', observation_day: selectedDate === '2026-12-04' ? 1 : 0,
                 retailers: selectedDate < '2026-11-23' ? [] : [
                     {name: 'Carrefour', collected: 10, checks: [
+                        {type: 'cross_field', label: '크로스필드', pending: 1, normal: 4, corrected: 2},
                         {type: 'field_missing', label: '필드 누락', pending: null, normal: 1, corrected: 0}
                     ]}
                 ]
@@ -364,15 +366,18 @@ async function main() {
 
     selectedDate = '2026-11-27';
     await loadMapping();
-    assert.ok(sem.innerHTML.includes('/dx/layer3/field-missing/?date=2026-11-27'));
+    assert.ok(!sem.innerHTML.includes('/dx/layer3/field-missing/?date=2026-11-27'));
     assert.ok(sem.innerHTML.includes('/dx/layer4/corrections/?date=2026-11-27&amp;country=SEM&amp;product=TV&amp;retailer=Sam&#039;s%20Club'));
-    assert.ok(sem.innerHTML.includes('>7</td><td>8</td>'));
+    assert.ok(!sem.innerHTML.includes('필드 누락'));
+    assert.ok(sem.innerHTML.includes('/dx/layer3/cross-field/'));
+    assert.ok(!sem.innerHTML.includes('>7</td><td>8</td>'));
 
     selectedDate = '2026-12-04';
     await loadMapping();
     assert.ok(requests.includes('/dx/layer4/api/unified-inspection/seib-tv/?date=2026-12-04'));
     assert.ok(seib.innerHTML.includes('관찰 1/5일'));
-    assert.ok(seib.innerHTML.includes('/dx/layer3/field-missing/?date=2026-12-04&amp;focus=SEIB%20TV&amp;detail_code=seib_tv'));
+    assert.ok(!seib.innerHTML.includes('필드 누락'));
+    assert.ok(!seib.innerHTML.includes('/dx/layer3/field-missing/?date=2026-12-04&amp;focus=SEIB%20TV&amp;detail_code=seib_tv'));
     assert.ok(seib.innerHTML.includes('country=SEIB&amp;product=TV&amp;retailer=Carrefour'));
     selectedDate = '2026-11-27';
 

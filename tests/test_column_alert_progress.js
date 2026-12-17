@@ -46,7 +46,7 @@ function setup(query = '?date=2026-09-23') {
     vm.runInContext(read(base + 'column-alert-cache.js'), sandbox);
     vm.runInContext(read(base + 'column-comparison.js'), sandbox);
     vm.runInContext(read(base + 'column-alerts.js'), sandbox);
-    const respond = (request, statuses, ok = true) => request.resolve({ok, json:async () => ({comparison_date:'2026-09-23', comparisons:statuses.map((status, i) => ({column:'field_'+i,status,history_days:7,baseline:10,current:1,ratio:10,delta:-9}))})});
+    const respond = (request, statuses, ok = true, extra = {}) => request.resolve({ok, json:async () => ({comparison_date:'2026-09-23', ...extra, comparisons:statuses.map((status, i) => ({column:'field_'+i,status,history_days:7,baseline:10,current:1,ratio:10,delta:-9}))})});
     const badge = () => link.querySelector('.sidebar-issue-badge');
     const spinner = () => link.children.find(c => c.className === 'cca-sidebar-loading');
     const submit = () => get('cca-filters').listeners.submit({preventDefault(){}});
@@ -90,6 +90,14 @@ function setup(query = '?date=2026-09-23') {
     assert.equal(failed.spinner().hidden, true);
     assert.match(failed.get('cca-progress').textContent, /조회 실패 1개/);
     assert.match(failed.get('cca-progress').textContent, /일부 결과/);
+
+    const unavailable = setup();
+    unavailable.respond(unavailable.pending[0], ['abnormal'], true, {review_error:true});
+    unavailable.respond(unavailable.pending[1], []); await tick();
+    unavailable.respond(unavailable.pending[2], []); await tick();
+    assert.equal(unavailable.badge(), null, 'a failed review lookup cannot publish a final count');
+    assert.match(unavailable.get('cca-progress').textContent, /검수 기록 조회 실패 1개/);
+    assert.match(unavailable.get('cca-body').innerHTML, /field_0/, 'comparison rows stay visible');
 
     const zero = setup();
     zero.respond(zero.pending[0], ['review']); zero.respond(zero.pending[1], ['normal']); await tick();

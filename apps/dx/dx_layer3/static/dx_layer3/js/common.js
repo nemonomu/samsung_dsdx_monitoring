@@ -101,15 +101,60 @@ async function layer3FetchAPI(url, forceRefresh = false, options) {
 
 let currentData = null;
 let layer3StatsRequestId = 0;
+let layer3DetailRequestId = 0;
 let dashboardTimeSeriesState = 'idle';
 let renderedLayer3Data = null;
 let renderedLayer3Parts = new Map();
 
+function crossFieldProducts() {
+    const products = window.LAYER3?.crossFieldProducts;
+    if (!products?.length || new Set(products).size !== products.length) {
+        throw new Error('Invalid cross-field product list');
+    }
+    return products;
+}
+
+function crossFieldProduct(check) {
+    if (check.detail_code) return check.detail_code;
+    if (check.name === 'TV Sentiment↔리뷰 일관성') return 'tv';
+    if (check.name === 'Comp Product 자사/경쟁사 구분') return 'market';
+}
+
+// A zero-count check is valid. An absent, duplicate or unrelated check is not a zero.
+function checkedCrossFieldRows(data, date, product) {
+    const products = product === 'all' ? crossFieldProducts() : [product];
+    const checks = data?.checks;
+    if (!Array.isArray(checks) || (data.date && data.date !== date)
+        || (data.product_line && data.product_line.toLowerCase() !== product)) {
+        throw new Error('Invalid cross-field response');
+    }
+    const rows = [];
+    for (const code of products) {
+        const group = checks.filter(row => crossFieldProduct(row) === code);
+        const expected = code === 'tv' ? 2 : 1;
+        if (group.length === expected && (code !== 'tv' || group.filter(row => row.detail_code === code).length === 1)
+            && group.every(row => row.category === SECTION_CATEGORY_MAP.cross_field &&
+                (row.status === 'ERROR' || row.load_error ||
+                (Number.isFinite(row.checked) && Number.isFinite(row.failed))))) {
+            rows.push(...group);
+        } else {
+            rows.push({category: SECTION_CATEGORY_MAP.cross_field, name: code, detail_code: code,
+                status: 'ERROR', error: 'incomplete', load_error: true});
+        }
+    }
+    if (checks.some(row => !products.includes(crossFieldProduct(row)))) {
+        rows.push({category: SECTION_CATEGORY_MAP.cross_field, name: '조회 대상 불일치',
+            status: 'ERROR', error: 'unexpected_product', load_error: true});
+    }
+    return rows;
+}
+
 async function loadCrossFieldStats(date, forceRefresh = false, product = 'all', signal = AbortSignal.timeout(60000)) {
     const requestId = layer3StatsRequestId;
     try {
-        return await layer3FetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=${encodeURIComponent(product)}&section=cross_field`,
+        const data = await layer3FetchAPI(`/layer3/api/stats/?date=${encodeURIComponent(date)}&type=${encodeURIComponent(product)}&section=cross_field`,
             forceRefresh, {signal});
+        return {...data, checks: checkedCrossFieldRows(data, date, product)};
     } catch (error) {
         if (product !== 'all' || requestId !== layer3StatsRequestId
             || !(isReadDelay(error) || error?.status === 502)) throw error;
@@ -118,7 +163,7 @@ async function loadCrossFieldStats(date, forceRefresh = false, product = 'all', 
 }
 
 async function loadCrossFieldProducts(date, forceRefresh, requestId) {
-    const products = LAYER3_CROSSFIELD_SIDEBAR_REGIONS.flatMap(region => region.detailCodes).concat('market');
+    const products = crossFieldProducts();
     const signal = AbortSignal.timeout(45000);
     const failures = new Map();
     const results = new Map();
@@ -128,7 +173,6 @@ async function loadCrossFieldProducts(date, forceRefresh, requestId) {
             const product = queue.shift();
             try {
                 const result = await loadCrossFieldStats(date, forceRefresh, product, signal);
-                if (!Array.isArray(result.checks)) throw new Error('Cross-field results missing');
                 results.set(product, result.checks);
             } catch (error) {
                 if (!signal.aborted && !isReadDelay(error) && error?.status !== 502) {
@@ -145,8 +189,8 @@ async function loadCrossFieldProducts(date, forceRefresh, requestId) {
     }])};
 }
 
-function isCrossFieldDelay(check) {
-    return check.category === SECTION_CATEGORY_MAP.cross_field && check.error === 'timeout';
+function isRetryableCrossField(check) {
+    return check.category === SECTION_CATEGORY_MAP.cross_field && ['timeout', 'incomplete'].includes(check.error);
 }
 
 function isReadDelay(error) {
@@ -154,8 +198,9 @@ function isReadDelay(error) {
 }
 
 async function recoverCrossFieldProducts(state, date, requestId) {
-    const supported = new Set(LAYER3_CROSSFIELD_SIDEBAR_REGIONS.flatMap(region => region.detailCodes));
-    const pending = new Set((state.checks || []).filter(check => isCrossFieldDelay(check) && supported.has(check.detail_code))
+    if (!state.checks?.some(isRetryableCrossField)) return false;
+    const supported = new Set(crossFieldProducts());
+    const pending = new Set((state.checks || []).filter(check => isRetryableCrossField(check) && supported.has(check.detail_code))
         .map(check => check.detail_code));
     if (pending.size === 0) return false;
 
@@ -169,10 +214,10 @@ async function recoverCrossFieldProducts(state, date, requestId) {
             try {
                 const result = await loadCrossFieldStats(date, true, product, signal);
                 if (requestId !== layer3StatsRequestId) return;
-                const check = (result.checks || []).find(row => row.category === SECTION_CATEGORY_MAP.cross_field
-                    && row.detail_code === product && row.status !== 'ERROR' && !row.load_error);
-                if (check) {
-                    state.checks = state.checks.map(row => isCrossFieldDelay(row) && row.detail_code === product ? check : row);
+                if (result.checks.every(row => row.status !== 'ERROR' && !row.load_error)) {
+                    state.checks = state.checks.filter(row => crossFieldProduct(row) !== product);
+                    state.checks.push(...result.checks);
+                    sortLayer3Checks(state.checks);
                     refreshLayer3Summary(state);
                 }
             } catch (error) {
@@ -194,7 +239,7 @@ async function recoverCrossFieldProducts(state, date, requestId) {
 
 async function retryLayer3CrossFieldStats() {
     const state = currentData;
-    if (!state || state.crossFieldLoading || state.crossFieldRecovering?.size || !(state.checks || []).some(isCrossFieldDelay)) return;
+    if (!state || state.crossFieldLoading || state.crossFieldRecovering?.size || !(state.checks || []).some(isRetryableCrossField)) return;
     const date = getSelectedDate();
     const requestId = layer3StatsRequestId;
     state.crossFieldLoading = true;
@@ -284,6 +329,7 @@ const ViewStack = {
     },
     pop() {
         if (this.stack.length === 0) return false;
+        layer3DetailRequestId++;
         const state = this.stack.pop();
         const container = this.getContainer();
         if (container) {
@@ -480,13 +526,16 @@ function refreshLayer3Summary(data) {
     const totalFailed = checks.reduce(function(sum, check) {
         return sum + Number(check.failed || 0);
     }, 0);
-    const passed = totalChecked - totalFailed;
+    const reviewNeeded = checks.reduce((sum, check) => sum + Number(check.review_needed || 0), 0);
+    const passed = checks.reduce((sum, check) => sum + Number(check.passed ??
+        ((check.checked || 0) - (check.failed || 0) - (check.review_needed || 0))), 0);
     data.summary = {
         total_checked: totalChecked,
         passed: passed,
+        review_needed: reviewNeeded,
         failed: totalFailed,
         pass_rate: totalChecked > 0 ? Math.round((passed / totalChecked) * 10000) / 100 : 0,
-        status: hasError ? 'PARTIAL' : (totalFailed === 0 ? 'OK' : 'WARNING'),
+        status: hasError ? 'PARTIAL' : totalFailed ? 'WARNING' : reviewNeeded ? 'REVIEW_NEEDED' : 'OK',
         has_error: hasError,
         has_results: checks.length > 0
     };
@@ -541,6 +590,7 @@ async function loadData() {
     const date = getSelectedDate();
     const section = (window.LAYER3 && window.LAYER3.section) || 'dashboard';
     const requestId = ++layer3StatsRequestId;
+    layer3DetailRequestId++;
     dashboardTimeSeriesState = 'idle';
 
     resetLayer3SidebarIssueBadges();
@@ -603,7 +653,11 @@ async function loadData() {
     }
 
     if (!window.LAYER3?.phase2 && typeof retailerMissingCache !== 'undefined') retailerMissingCache = {};
-    if (section === 'field_missing') return loadAllRetailersMissing();
+    if (section === 'field_missing') {
+        const product = detailCodeParam || urlParams.get('product_line') || urlParams.get('type');
+        if (product) return switchFieldMissingTab(product);
+        return loadAllRetailersMissing();
+    }
 
     if (catContainer) {
         catContainer.innerHTML = '<div class="loading">데이터를 불러오는 중...</div>';
@@ -736,6 +790,7 @@ function renderData(data) {
     if (!filterCategory) {
         const elChecked = document.getElementById('total-checked');
         const elPassed = document.getElementById('total-passed');
+        const elReview = document.getElementById('total-review-needed');
         const elFailed = document.getElementById('total-failed');
         const elRate = document.getElementById('pass-rate');
         const incomplete = data.summary.has_error || data.pending_sections > 0;
@@ -743,6 +798,7 @@ function renderData(data) {
         const prefix = incomplete && !noResults ? '부분 ' : '';
         if (elChecked) elChecked.textContent = noResults ? '-' : prefix + (data.summary.total_checked || 0).toLocaleString();
         if (elPassed) elPassed.textContent = noResults ? '-' : prefix + (data.summary.passed || 0).toLocaleString();
+        if (elReview) elReview.textContent = noResults ? '-' : prefix + (data.summary.review_needed || 0).toLocaleString();
         if (elFailed) elFailed.textContent = noResults ? '-' : prefix + (data.summary.failed || 0).toLocaleString();
         if (elRate) elRate.textContent = noResults ? '-' : prefix + (data.summary.pass_rate || 0) + '%';
     }
@@ -750,7 +806,7 @@ function renderData(data) {
     // 카테고리별 그룹화
     const categories = {};
     (data.checks || []).forEach(check => {
-        if (isCrossFieldDelay(check) && data.crossFieldRecovering?.has(check.detail_code)) return;
+        if (isRetryableCrossField(check) && data.crossFieldRecovering?.has(check.detail_code)) return;
         const cat = check.category || '기타';
         // 섹션 페이지에서는 해당 카테고리만 표시
         if (filterCategory && cat !== filterCategory) return;
@@ -797,10 +853,10 @@ function renderData(data) {
     };
 
     if ((!filterCategory || section === 'cross_field')
-        && (data.crossFieldLoading || (data.checks || []).some(isCrossFieldDelay))) {
-        html += data.crossFieldRecovering?.size ? '<div data-layer3-card="retry" class="category-summary" role="status">시간 초과된 크로스필드 항목을 다시 조회하고 있습니다.</div>'
+        && (data.crossFieldLoading || (data.checks || []).some(isRetryableCrossField))) {
+        html += data.crossFieldRecovering?.size ? '<div data-layer3-card="retry" class="category-summary" role="status">응답이 불완전하거나 지연된 크로스필드 항목을 다시 조회하고 있습니다.</div>'
             : data.crossFieldLoading ? '<div data-layer3-card="retry" class="category-summary" role="status">크로스필드 조회 중…</div>'
-            : `<div data-layer3-card="retry" class="category-summary"><span>${data.crossFieldRetryError ? '다시 조회하는 중 오류가 발생했습니다.' : '시간 제한에 도달한 결과가 있습니다.'}</span> <button type="button" class="btn btn-outline" onclick="retryLayer3CrossFieldStats()">크로스필드 다시 조회</button></div>`;
+            : `<div data-layer3-card="retry" class="category-summary"><span>${data.crossFieldRetryError ? '다시 조회하는 중 오류가 발생했습니다.' : '응답이 불완전하거나 지연된 결과가 있습니다.'}</span> <button type="button" class="btn btn-outline" onclick="retryLayer3CrossFieldStats()">크로스필드 다시 조회</button></div>`;
     }
 
     if (section === 'dashboard' && dashboardTimeSeriesState !== 'complete') {
@@ -947,7 +1003,7 @@ function renderData(data) {
                     regionGroups.siel.push(check);
                 } else if (/^seg_(tv|ref|ldy|ldy_dryer)$/.test(detailCode)) {
                     regionGroups.seg.push(check);
-                } else if (/^sem_(tv|ref|ldy)$/.test(detailCode)) {
+                } else if (/^sem_(tv|ref|ldy|ldy_dryer)$/.test(detailCode)) {
                     regionGroups.sem.push(check);
                 } else if (/^tse_(tv|ref|ldy)$/.test(detailCode)) {
                     regionGroups.tse.push(check);
@@ -1083,6 +1139,7 @@ function toggleCategory(idx) {
 
 // 상세 정보 표시
 async function showDetail(category, checkName, detailCode) {
+    const requestId = ++layer3DetailRequestId;
     const date = getSelectedDate();
     const section = (window.LAYER3 && window.LAYER3.section) || 'dashboard';
 
@@ -1134,7 +1191,8 @@ async function showDetail(category, checkName, detailCode) {
         } else {
             // TV/HHP 논리적 일관성
             let type = 'hhp';
-            if (['tv', 'sea_ref', 'sea_ldy', 'sea_ldy_dryer', 'seg_tv', 'seg_ref', 'seg_ldy', 'seg_ldy_dryer', 'seib_tv', 'seib_ref', 'seib_ldy', 'seib_ldy_dryer', 'seuk_tv', 'seuk_ref', 'seuk_ldy', 'seuk_ldy_dryer'].includes(detailCode)) type = detailCode;
+            if (detailCode && window.LAYER3?.crossFieldProducts?.includes(detailCode)) type = detailCode;
+            else if (['tv', 'sea_ref', 'sea_ldy', 'sea_ldy_dryer', 'seg_tv', 'seg_ref', 'seg_ldy', 'seg_ldy_dryer', 'seib_tv', 'seib_ref', 'seib_ldy', 'seib_ldy_dryer', 'seuk_tv', 'seuk_ref', 'seuk_ldy', 'seuk_ldy_dryer'].includes(detailCode)) type = detailCode;
             else if (detailCode === 'seda_tv' || checkName.includes('SEDA TV')) type = 'seda_tv';
             else if (detailCode === 'seda_ref' || checkName.includes('SEDA REF')) type = 'seda_ref';
             else if (detailCode === 'seda_ldy' || checkName.includes('SEDA LDY')) type = 'seda_ldy';
@@ -1168,8 +1226,16 @@ async function showDetail(category, checkName, detailCode) {
             `);
             try {
                 const data = await layer3FetchAPI(apiUrl);
-                renderCrossfieldSummaryContent(title, category, data);
+                if (requestId !== layer3DetailRequestId) return;
+                if (data.error || data.status === 'error') throw new Error('Cross-field query failed');
+                if (checkName.includes('Sentiment') || checkName.includes('Comp Product')) {
+                    renderDetailModal(title, category, data);
+                } else {
+                    if (!Array.isArray(data.rule_summary)) throw new Error('Missing rule summary');
+                    renderCrossfieldSummaryContent(title, category, data);
+                }
             } catch (error) {
+                if (requestId !== layer3DetailRequestId) return;
                 console.error('Error:', error);
                 const body = document.querySelector('.inline-detail-body');
                 if (body) body.innerHTML = '<p>데이터 로드 실패</p>';
@@ -1187,15 +1253,7 @@ async function showDetail(category, checkName, detailCode) {
                     <div class="inline-detail-body"><div class="loading">데이터를 불러오는 중...</div></div>
                 </div>
             `);
-            try {
-                const data = await layer3FetchAPI(apiUrl);
-                renderCatSpecSummaryContent(title, data);
-            } catch (error) {
-                console.error('Error:', error);
-                const body = document.querySelector('.inline-detail-body');
-                if (body) body.innerHTML = '<p>데이터 로드 실패</p>';
-            }
-            return;
+            return reloadCategorySpecData(date, checkName, title);
         }
     }
 
@@ -1208,8 +1266,11 @@ async function showDetail(category, checkName, detailCode) {
 
     try {
         const data = await layer3FetchAPI(apiUrl);
+        if (requestId !== layer3DetailRequestId) return;
+        if (data.error || data.status === 'error') throw new Error('Detail query failed');
         renderDetailModal(title, category, data);
     } catch (error) {
+        if (requestId !== layer3DetailRequestId) return;
         console.error('Error:', error);
         AppModal.setTitle('detail', title);
         AppModal.setBody('detail', '<p>데이터 로드 실패</p>');
@@ -1219,7 +1280,11 @@ async function showDetail(category, checkName, detailCode) {
 
 // 상세 모달 렌더링
 function renderDetailModal(title, category, data) {
-    AppModal.setTitle('detail', title + ` (${data.total_anomalies || data.anomaly_items || data.total_changes || data.total_duplicates || 0}건)`);
+    const standalone = category === '크로스 필드 검증' && (title.includes('Sentiment') || title.includes('Comp Product'));
+    const items = standalone ? data.anomalies : category === '시계열 이상치' ? data.items : data.rule_summary;
+    if (!Array.isArray(items)) throw new Error('Missing detail rows');
+    const heading = title + ` (${data.total_anomalies || data.anomaly_items || data.total_changes || data.total_duplicates || 0}건)`;
+    if (!isCrossFieldInline()) AppModal.setTitle('detail', heading);
 
     let html = '';
 
@@ -1232,7 +1297,7 @@ function renderDetailModal(title, category, data) {
         }
     } else if (category === '크로스 필드 검증') {
         // Sentiment 검증인 경우 기존 방식 유지
-        if (title.includes('Sentiment')) {
+        if (standalone) {
             const anomalies = data.anomalies || [];
             if (anomalies.length === 0) {
                 html = '<p>논리 오류 데이터가 없습니다.</p>';
@@ -1274,6 +1339,11 @@ function renderDetailModal(title, category, data) {
         html = '<p>상세 데이터를 표시할 수 없습니다.</p>';
     }
 
+    if (standalone && isCrossFieldInline()) {
+        const body = document.querySelector('.inline-detail-body');
+        if (body) body.innerHTML = _inlineTitle(esc(heading)) + html;
+        return;
+    }
     AppModal.setBody('detail', html);
     AppModal.open('detail');
 
@@ -1573,7 +1643,7 @@ function renderCatSpecSummaryContent(title, data) {
     window.categorySpecDisplayName = title;
 
     const ruleSummary = data.rule_summary || [];
-    const titleText = title + ` (${data.total_anomalies || 0}건)`;
+    const titleText = title + ` (${data.partial ? '부분 ' : ''}${data.total_anomalies || 0}건)`;
     const inline = isCatSpecInline();
 
     // 날짜 선택기: 모달에서만 표시 (인라인은 상단 필터바 사용)
@@ -1587,8 +1657,12 @@ function renderCatSpecSummaryContent(title, data) {
         </div>`;
     }
 
+    if (data.partial) {
+        const names = (data.failed_rules || []).map(rule => esc(rule.detail_name || rule.detail_code || rule.rule_id));
+        html += `<p role="alert">부분 집계 · 조회 실패 규칙 ${names.join(', ')}</p>`;
+    }
     if (ruleSummary.length === 0) {
-        html += '<p>범위 이탈 데이터가 없습니다.</p>';
+        if (!data.partial) html += '<p>범위 이탈 데이터가 없습니다.</p>';
     } else {
         html += '<div class="rule-summary-section">';
         if (isCatSpecInline()) html += `<div class="rule-summary-section-header">${_inlineTitle(titleText)}</div>`;
@@ -1646,6 +1720,7 @@ function toggleCrossfieldQuery(queryId) {
 
 // 크로스필드 데이터 날짜 변경 시 재로드
 async function reloadCrossfieldData(date, productLine, title) {
+    const requestId = ++layer3DetailRequestId;
     const inline = isCrossFieldInline();
     const bodyEl = inline ? document.querySelector('.inline-detail-body') : AppModal.getBody('detail');
     if (bodyEl) bodyEl.innerHTML = '<p style="text-align:center;">데이터를 불러오는 중...</p>';
@@ -1653,15 +1728,18 @@ async function reloadCrossfieldData(date, productLine, title) {
     try {
         const data = await layer3FetchAPI(`/layer3/api/cross-field-detail/?date=${date}&type=${productLine.toLowerCase()}`);
 
+        if (requestId !== layer3DetailRequestId) return;
         if (data.error) {
             if (bodyEl) bodyEl.innerHTML = `<p style="color: red;">오류: ${esc(data.error)}</p>`;
             return;
         }
 
         // 공통 렌더링 (모달/인라인 모두 처리)
+        if (!Array.isArray(data.rule_summary) || data.status === 'error') throw new Error('Missing rule summary');
         renderCrossfieldSummaryContent(title, '크로스 필드 검증', data);
 
     } catch (error) {
+        if (requestId !== layer3DetailRequestId) return;
         console.error('Error:', error);
         if (bodyEl) bodyEl.innerHTML = '<p style="color: red;">데이터 로드 실패</p>';
     }
@@ -1669,6 +1747,7 @@ async function reloadCrossfieldData(date, productLine, title) {
 
 // 크로스필드 검증 유형별 상세 데이터 로드
 async function loadCrossfieldRuleDetail(productLine, ruleId, date, ruleName) {
+    const requestId = ++layer3DetailRequestId;
     const inline = isCrossFieldInline();
     const historyDays = getDefaultCrossfieldHistoryDays(productLine);
 
@@ -1686,6 +1765,7 @@ async function loadCrossfieldRuleDetail(productLine, ruleId, date, ruleName) {
     try {
         const data = await layer3FetchAPI(`/layer3/api/cross-field-detail/?date=${date}&type=${productLine}&rule_id=${ruleId}&days=${historyDays}`);
 
+        if (requestId !== layer3DetailRequestId) return;
         if (data.error) {
             const errHtml = `<p style="color: red;">오류: ${esc(data.error)}</p>`;
             if (inline) {
@@ -1704,7 +1784,8 @@ async function loadCrossfieldRuleDetail(productLine, ruleId, date, ruleName) {
             html += `<button class="btn-back" onclick="backToCrossfieldSummary()">← 뒤로가기</button>`;
         }
 
-        const anomalies = data.anomalies || [];
+        if (!Array.isArray(data.anomalies) || data.status === 'error') throw new Error('Missing anomaly list');
+        const anomalies = data.anomalies;
         const retailerSummary = data.retailer_summary || {};
         if (anomalies.length === 0) {
             const coverage = Object.values(retailerSummary).filter(info => Object.hasOwn(info, 'checked'));
@@ -1795,6 +1876,7 @@ async function loadCrossfieldRuleDetail(productLine, ruleId, date, ruleName) {
         }
 
     } catch (error) {
+        if (requestId !== layer3DetailRequestId) return;
         console.error('Error:', error);
         const errHtml = '<p style="color: red;">데이터 로드 실패</p>';
         if (inline) {
@@ -1938,7 +2020,7 @@ async function showRulesModal(checkName) {
 
     try {
         const data = await layer3FetchAPI(apiUrl);
-        if (data.error_kind === 'timeout') {
+        if (data.error_kind === 'timeout' || data.status === 'error' || data.error) {
             AppModal.setBody('detail', '<p>검수 기준을 불러오지 못했습니다. 다시 시도해주세요.</p>');
             return;
         }

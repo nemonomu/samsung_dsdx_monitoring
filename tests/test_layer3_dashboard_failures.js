@@ -17,6 +17,9 @@ const sandbox = {
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync('apps/dx/dx_layer3/static/dx_layer3/js/common.js', 'utf8'), sandbox);
 
+const products = Array.from(vm.runInContext('LAYER3_CROSSFIELD_SIDEBAR_REGIONS.flatMap(region => region.detailCodes)', sandbox));
+sandbox.window.LAYER3.crossFieldProducts = products;
+const sentiment = {name: 'TV Sentiment↔리뷰 일관성', category: '크로스 필드 검증', checked: 0, failed: 0, status: 'OK'};
 const category = '카테고리별 특성';
 const healthy = {category, name: '정상', checked: 0, failed: 0, status: 'OK'};
 const failure = {category, name: '실패', checked: 0, failed: 0, status: 'ERROR', load_error: true};
@@ -99,8 +102,6 @@ assert.match(groupHeader, /부분 2/);
     const crossError = (product, error) => ({...failure, category: cross, detail_code: product, error});
     const load = sandbox.loadData();
     const tick = () => new Promise(resolve => setImmediate(resolve));
-    const products = Array.from(vm.runInContext('LAYER3_CROSSFIELD_SIDEBAR_REGIONS.flatMap(region => region.detailCodes)', sandbox));
-    products.push('market');
     assert.equal(requests.length, 3, 'two product reads and one category read');
     requests.find(request => request.url.includes('section=category_spec')).resolve({
         checks: [{...healthy, checked: 12}],
@@ -109,7 +110,7 @@ assert.match(groupHeader, /부분 2/);
         const request = requests.find(r => r.url.includes('type=' + product + '&'));
         const check = ['seib_tv', 'seuk_tv', 'sem_tv'].includes(product) ? crossError(product, 'timeout')
             : product === 'siel_tv' ? crossError(product, 'query_failed') : crossOK(product, product === 'tv' ? 10 : 0);
-        request.resolve({checks: [check]});
+        request.resolve({checks: product === 'tv' ? [check, sentiment] : [check]});
         await tick();
     }
     const initial = products.length + 1;
@@ -134,6 +135,7 @@ assert.match(groupHeader, /부분 2/);
     assert.doesNotMatch(get('categories-container').innerHTML, /항목을 다시 조회하고 있습니다/);
     assert.match(get('categories-container').innerHTML, /크로스필드 다시 조회/);
     await testGatewayRecovery();
+    await testIncompleteProducts();
     console.log('Cross-field isolation: targeted retries recover values, preserve other results and end at the shared deadline.');
 })().catch(error => {
     console.error(error);
@@ -154,13 +156,48 @@ async function testGatewayRecovery() {
         peak = Math.max(peak, ++active);
         await new Promise(resolve => setImmediate(resolve));
         active--;
-        return {checks: [{detail_code: type, status: 'OK'}]};
+        const row = {...healthy, category: cross, detail_code: type};
+        return {checks: type === 'tv' ? [row, sentiment] : [row]};
     };
-    const products = Array.from(vm.runInContext('LAYER3_CROSSFIELD_SIDEBAR_REGIONS.flatMap(region => region.detailCodes)', sandbox));
-    products.push('market');
     const response = await sandbox.loadCrossFieldStats('2026-12-03');
     assert.deepEqual(calls, ['all', ...products]);
     assert(peak <= 2);
-    assert.deepEqual(Array.from(response.checks, check => check.detail_code), products);
+    assert.deepEqual(Array.from(response.checks, check => check.detail_code).filter(Boolean), products);
     assert.deepEqual(Array.from(response.checks).filter(check => check.status === 'ERROR').map(check => check.detail_code), ['seg_tv']);
+}
+
+async function testIncompleteProducts() {
+    const date = '2026-12-17';
+    const seg = {...healthy, category: cross, detail_code: 'seg_tv', checked: 1231,
+        passed: 1166, review_needed: 62, failed: 3};
+    const zero = {...healthy, category: cross, detail_code: 'sea_ref'};
+    sandbox.window.LAYER3.crossFieldProducts = ['seg_tv', 'sea_ref'];
+    const invalid = checks => sandbox.checkedCrossFieldRows({checks}, date, 'seg_tv');
+    for (const checks of [[], [zero], [seg, seg], [{...seg, checked: null}]]) {
+        assert.equal(invalid(checks)[0].error, 'incomplete');
+    }
+    assert.throws(() => sandbox.checkedCrossFieldRows({date: '2026-12-16', checks: [seg]}, date, 'seg_tv'));
+    assert.equal(sandbox.checkedCrossFieldRows({checks: [zero]}, date, 'all')[0].error, 'incomplete');
+    assert.equal(sandbox.checkedCrossFieldRows({checks: [zero]}, date, 'sea_ref')[0].status, 'OK');
+    const calls = [];
+    let restore = false;
+    sandbox.fetchAPI = async url => {
+        const params = new URL(url, 'http://localhost').searchParams;
+        const type = params.get('type');
+        if (type === 'all') return {checks: [{...healthy, checked: 100, review_needed: 1}]};
+        calls.push(type);
+        return {checks: type === 'sea_ref' ? [zero] : restore && params.has('refresh') ? [seg] : []};
+    };
+    await sandbox.loadData();
+    assert.deepEqual(calls, ['seg_tv', 'sea_ref', 'seg_tv']);
+    assert.equal(get('total-checked').textContent, '부분 100');
+    assert.equal(get('total-passed').textContent, '부분 99');
+    assert.match(get('categories-container').innerHTML, /크로스필드 다시 조회/);
+    restore = true;
+    await sandbox.loadData();
+    assert.equal(get('total-checked').textContent, (1331).toLocaleString());
+    assert.equal(get('total-passed').textContent, (1265).toLocaleString());
+    assert.equal(get('total-review-needed').textContent, '63');
+    assert.equal(get('total-failed').textContent, '3');
+    assert.equal(get('pass-rate').textContent, '95.04%');
 }

@@ -1,4 +1,10 @@
+let timeSeriesDetailRequestId = 0;
+
 async function loadTimeSeriesPage(date, checkName, detailCode, days) {
+    const requestId = ++timeSeriesDetailRequestId;
+    const statsRequestId = typeof layer3StatsRequestId === 'undefined' ? null : layer3StatsRequestId;
+    const active = () => requestId === timeSeriesDetailRequestId
+        && (statsRequestId === null || statsRequestId === layer3StatsRequestId);
     days = days || 1;
     var catContainer = document.getElementById('categories-container') || document.getElementById('category-checks');
     if (!catContainer) return;
@@ -17,6 +23,10 @@ async function loadTimeSeriesPage(date, checkName, detailCode, days) {
         var apiUrl = '/layer3/api/time-series-detail/?date=' + date + '&detail_code=' + encodeURIComponent(detailCode) + '&days=' + days;
         var res = await fetch(apiUrl);
         var data = await res.json();
+        if (!active()) return;
+        if (!res.ok || !data || data.error || !Array.isArray(data.items)) {
+            throw new Error(data?.error || 'Time-series details unavailable');
+        }
 
         var anomalyCount = data.anomaly_count || 0;
         var itemCount = (data.items && data.items.length) || 0;
@@ -102,6 +112,7 @@ async function loadTimeSeriesPage(date, checkName, detailCode, days) {
             return h;
         });
     } catch (e) {
+        if (!active()) return;
         console.error(e);
         catContainer.innerHTML = '<div class="section-card"><h3>' + esc(checkName) + '</h3><p>오류가 발생했습니다.</p></div>';
     }

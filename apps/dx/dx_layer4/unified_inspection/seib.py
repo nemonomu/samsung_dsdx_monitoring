@@ -9,7 +9,6 @@ from apps.dx.dx_layer2.format_validation.services import get_format_stats
 from apps.dx.dx_layer2.seib_duplicate_validation import duplicate_detail
 from apps.dx.dx_layer2.seib_null_validation import append_null_stats
 from apps.dx.dx_layer3.cross_field.seib_services import get_seib_cross_field_summary
-from apps.dx.dx_layer3.field_missing.services import field_missing_detection
 from apps.dx.dx_layer4.corrections.services import saved_review_counts
 
 
@@ -20,7 +19,6 @@ def review_snapshot(cursor, mapping):
         return result
 
     inspection_day = date.fromisoformat(mapping['inspection_date'])
-    source_day = date.fromisoformat(mapping['source_date'])
     source = SEIB_MONITORING_SOURCES['seib_tv']
     section = source['section_code']
     validation = {'tables': []}
@@ -30,7 +28,7 @@ def review_snapshot(cursor, mapping):
                 if row['retailer'] == CARREFOUR)
     collected = null['total']
     labels = {'null_check': 'NULL 검증', 'format_check': '형식검증', 'duplicate_check': '중복검증',
-              'cross_field': '크로스필드', 'field_missing': '필드 누락'}
+              'cross_field': '크로스필드'}
     pending = dict.fromkeys(labels)
     format_reviews = None
     if collected:
@@ -47,11 +45,6 @@ def review_snapshot(cursor, mapping):
         cross = next((row for row in summary['retailers'] if row['retailer'] == CARREFOUR), {})
         if cross.get('total_checked'):
             pending['cross_field'] = cross['total_errors']
-        missing = field_missing_detection(
-            cursor, source_day, 'seib_tv', CARREFOUR, {}, inspection_date=inspection_day,
-        )['summary']
-        if missing['status'] != 'PENDING':
-            pending['field_missing'] = missing['total_missing_cases']
 
     saved = saved_review_counts(cursor, mapping['inspection_date'], source['table_name'], (CARREFOUR,))
     normal = {check: saved.get((CARREFOUR.lower(), check, 'normal'), 0) for check in labels}

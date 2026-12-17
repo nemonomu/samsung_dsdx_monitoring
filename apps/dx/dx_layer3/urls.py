@@ -1,3 +1,4 @@
+from django.http import JsonResponse
 from django.urls import path
 from functools import wraps
 from apps.common.dx_performance import phase2_enabled
@@ -25,6 +26,18 @@ def phase2_cached(view, scope=layer3_request):
         return cached(request, *args, **kwargs) if phase2_enabled() else view(request, *args, **kwargs)
 
     return dispatch
+
+def field_missing_read(view):
+    # Reject retired links before looking up their old cached results.
+    @wraps(view)
+    def sea_only(request, *args, **kwargs):
+        for key in ('type', 'product_line'):
+            if request.GET.get(key, 'tv').lower() not in ('tv', 'sea_ref', 'sea_ldy', 'ref', 'ldy'):
+                return JsonResponse({'error': '필드 누락은 미국 SEA만 지원합니다.'}, status=404)
+        return view(request, *args, **kwargs)
+
+    return scoped_read(sea_only)
+
 
 urlpatterns = [
     # 페이지
@@ -54,11 +67,11 @@ urlpatterns = [
     path('api/category-rules/', scoped_read(cs_api.category_rules), name='api_category_rules'),
 
     # API — 필드 누락
-    path('api/field-missing/', scoped_read(phase2_cached(fm_api.field_missing_detection, layer3_field_missing_detection_request)), name='api_field_missing'),
-    path('api/field-missing-summary/', scoped_read(fm_api.field_missing_summary), name='api_field_missing_summary'),
-    path('api/field-missing-detail-all/', scoped_read(phase2_cached(fm_api.field_missing_detail_all, layer3_field_missing_request)), name='api_field_missing_detail_all'),
-    path('api/field-missing-detail-problem/', scoped_read(phase2_cached(fm_api.field_missing_detail_problem, layer3_field_missing_request)), name='api_field_missing_detail_problem'),
-    path('api/field-missing-detail-by-field/', scoped_read(phase2_cached(fm_api.field_missing_detail_by_field, layer3_field_missing_by_field_request)), name='api_field_missing_detail_by_field'),
+    path('api/field-missing/', field_missing_read(phase2_cached(fm_api.field_missing_detection, layer3_field_missing_detection_request)), name='api_field_missing'),
+    path('api/field-missing-summary/', field_missing_read(fm_api.field_missing_summary), name='api_field_missing_summary'),
+    path('api/field-missing-detail-all/', field_missing_read(phase2_cached(fm_api.field_missing_detail_all, layer3_field_missing_request)), name='api_field_missing_detail_all'),
+    path('api/field-missing-detail-problem/', field_missing_read(phase2_cached(fm_api.field_missing_detail_problem, layer3_field_missing_request)), name='api_field_missing_detail_problem'),
+    path('api/field-missing-detail-by-field/', field_missing_read(phase2_cached(fm_api.field_missing_detail_by_field, layer3_field_missing_by_field_request)), name='api_field_missing_detail_by_field'),
 
     # API — 셀 수정 / 정상 처리
     path('api/update-cell/', edit_api.update_cell, name='api_update_cell'),

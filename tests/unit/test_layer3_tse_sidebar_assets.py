@@ -8,7 +8,7 @@ from tests.unit.support import REPO_ROOT
 class Layer3TseSidebarAssetTests(unittest.TestCase):
     def test_shared_sidebar_renders_clickable_expanded_subgroup(self):
         template_path = REPO_ROOT / 'templates/includes/_sidebar.html'
-        template = Engine(debug=True).from_string(
+        template = Engine(debug=True, dirs=[REPO_ROOT / 'templates']).from_string(
             template_path.read_text(encoding='utf-8')
         )
         rendered = template.render(Context({
@@ -112,7 +112,7 @@ class Layer3TseSidebarAssetTests(unittest.TestCase):
             source,
         )
         self.assertIn(
-            "if (detailCode === 'tv') type = 'tv';",
+            "if (detailCode && window.LAYER3?.crossFieldProducts?.includes(detailCode)) type = detailCode;",
             source,
         )
         self.assertIn(

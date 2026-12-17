@@ -6,7 +6,6 @@ from apps.common.sem_retail import SEM_TV_OBSERVATION_RETAILERS, SEM_TV_OBSERVAT
 from apps.dx.dx_layer2 import sem_validation
 from apps.dx.dx_layer2.format_validation.services import get_format_stats
 from apps.dx.dx_layer3.cross_field.sem_services import get_sem_cross_field_summary
-from apps.dx.dx_layer3.field_missing.sea_services import field_missing_detection
 from apps.dx.dx_layer4.corrections.services import saved_review_counts
 
 
@@ -26,7 +25,6 @@ def review_snapshot(cursor, mapping):
         return payload
 
     inspection_day = date.fromisoformat(mapping['inspection_date'])
-    source_day = date.fromisoformat(mapping['source_date'])
 
     null_stats = {'tables': []}
     sem_validation.append_null_stats(cursor, inspection_day, null_stats, _SECTION)
@@ -48,7 +46,6 @@ def review_snapshot(cursor, mapping):
         format_reviews = format_result.get('format_review_counts')
         collected = null.get('total', 0)
         cross_check = cross_checks.get(retailer, {})
-        missing = field_missing_detection(cursor, source_day, _PRODUCT, retailer)['summary']
         format_pending = max(0, format_result.get('issue_count', 0) - (format_reviews or {}).get('error', 0))
         checks = (
             ('null_check', 'NULL 검증', null.get('total_null_count', 0) if collected else None),
@@ -57,7 +54,6 @@ def review_snapshot(cursor, mapping):
              duplicates.get(retailer, {}).get('duplicate_groups', 0) if collected else None),
             ('cross_field', '크로스필드',
              cross_check['failed'] + cross_check['review_count'] if cross_check.get('checked') else None),
-            ('field_missing', '필드 누락', missing['total_missing_cases'] if missing['status'] != 'PENDING' else None),
         )
         seller_key = retailer.lower()
         normal = {check: saved_counts.get((seller_key, check, 'normal'), 0) for check, _, _ in checks}

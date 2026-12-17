@@ -28,13 +28,13 @@ def get_time_series_detail(cursor, target_date, detail_code, days=1):
         return {'error': '규칙을 찾을 수 없습니다.', 'status_code': 404}
 
     source_table, date_column, stored_query = rule
-    stored_query = apply_tv_validation_scope(stored_query, source_table, inline=True)
     if source_table in {'hhp_retail_com', 'hhp_item_mst'}:
         return {'items': [], 'total': 0, 'anomaly_count': 0}
     _validate_table_name(source_table)
 
-    if not stored_query:
-        return {'items': [], 'total': 0, 'anomaly_count': 0}
+    if not stored_query or not stored_query.strip():
+        return {'error': '시계열 검증 쿼리가 정의되지 않았습니다.', 'status_code': 500}
+    stored_query = apply_tv_validation_scope(stored_query, source_table, inline=True)
 
     # 이상치 item의 원본 데이터 조회 (일수 범위)
     date_select = f'd.{date_column} AS crawl_datetime' if date_column != 'crawl_datetime' else 'd.crawl_datetime'

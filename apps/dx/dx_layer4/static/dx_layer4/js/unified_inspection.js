@@ -174,9 +174,6 @@
         if (type === 'cross_field') {
             return '/dx/layer3/cross-field/?date=' + date + '&focus=' + focus + '&detail_code=' + key;
         }
-        if (type === 'field_missing') {
-            return '/dx/layer3/field-missing/?date=' + date + '&focus=' + focus + '&detail_code=' + key;
-        }
         var paths = {null_check: 'null', format_check: 'format', duplicate_check: 'anomaly'};
         return paths[type] ? '/dx/layer2/' + paths[type] + '/?date=' + date + '&focus=' + key + '_retail' : '';
     }
@@ -209,7 +206,7 @@
                 if (data.observation_day) {
                     name += '<br><small>신규 판매처 관찰 ' + escapeHtml(data.observation_day) + '/5일</small>';
                 }
-                return retailer.checks.map(function(check) {
+                return retailer.checks.filter(check => check.type !== 'field_missing' || country === 'SEA').map(function(check) {
                     var href = tvReviewUrl(country, check.type, data.inspection_date);
                     var label = escapeHtml(check.label);
                     var breakdown = check.findings && check.pending > 0

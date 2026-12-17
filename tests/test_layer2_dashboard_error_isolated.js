@@ -42,6 +42,23 @@ assert.equal(saved.sections.null_validation.data.validation_types[0].status, 'ER
 state.pending_sections = 1;
 sandbox.renderDXSummary(state);
 assert.equal(get('dx-totalIssues').textContent, '부분 3');
+const formatFailure = sandbox.createLayer2StatsState('2026-12-02');
+sandbox.markLayer2SectionError(formatFailure, 'format_validation');
+sandbox.renderDXSummary(formatFailure);
+assert.equal(get('dx-totalIssues').textContent, '-');
+assert.equal(get('dx-formatIssues').textContent, '-');
+sandbox.mergeLayer2Stats(formatFailure, {validation_types:[ok]});
+sandbox.renderDXSummary(formatFailure);
+sandbox.renderDXValidationTypes(formatFailure);
+assert.equal(formatFailure.summary.overall_status, 'ERROR');
+assert.equal(get('dx-totalIssues').textContent, '부분 0');
+assert.equal(get('dx-formatIssues').className, 'value error');
+assert.match(get('dx-validation-container').innerHTML, /조회 실패/);
+sandbox.mergeLayer2Stats(formatFailure, {validation_types:[{...ok, type:'format'}]});
+sandbox.renderDXSummary(formatFailure);
+assert.equal(formatFailure.summary.overall_status, 'OK');
+assert.equal(get('dx-totalIssues').textContent, '0');
+assert.equal(get('dx-formatIssues').textContent, '0');
 console.log('L2 synthetic dashboard error, partial, zero and sidebar cache passed.');
 
 (async () => {

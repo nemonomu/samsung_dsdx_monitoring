@@ -223,5 +223,15 @@ function setupStats(search) {
     assert.deepEqual(pastIssueReads, [], 'dashboard schedules the past list separately');
     assert.equal(grouped.nodes.get('l1-column-alert-total').textContent, '일부 조회 실패');
     assert.match(grouped.nodes.get('l1-column-alert-breakdown').textContent, /2\/3개 대상 조회 완료 · 조회된 이상 1건 · 확인 필요 0건/);
+    const unavailable = setup('dashboard');
+    const unavailableRun = unavailable.sandbox.ColumnAlertSummary.load('2026-09-23');
+    unavailable.respond(unavailable.pending[0], [], true, {country:'SEA', inspection_date:'2026-09-23',
+        review_error:true, rows:['Amazon','Bestbuy','Walmart'].map(retailer => ({
+            product:'TV', retailer, comparisons: retailer === 'Amazon' ? [{status:'abnormal'}] : [],
+        }))});
+    await unavailableRun;
+    assert.equal(unavailable.nodes.get('l1-column-alert-total').textContent, '검수 기록 조회 실패');
+    assert.equal(unavailable.badge(), null);
+    assert.match(unavailable.nodes.get('l1-column-alert-breakdown').textContent, /검수 반영 전 이상 1건/);
     console.log('Layer1 column alert summary: global badge, totals, links, loading, retries, failures, stale dates and statistics pages passed.');
 })().catch(error => {console.error(error); process.exitCode = 1;});

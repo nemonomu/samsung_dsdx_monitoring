@@ -308,7 +308,7 @@ function loadPage(
         fetch: (url, options) => {
             requests.push({ url, options });
             if (url.startsWith('/dx/layer1/api/stats/')) {
-                return response(statsData);
+                return typeof statsData === 'function' ? statsData(url) : response(statsData);
             }
             if (url.includes('email-check')) {
                 return response({ count: 0 });
@@ -317,6 +317,7 @@ function loadPage(
                 return response(integratedEmailData);
             }
             if (url.startsWith('/dx/layer4/api/collection-status/')) {
+                if (typeof collectionData === 'function') return collectionData(url);
                 if (collectionData.byCategory) {
                     const category = new URL('http://test' + url).searchParams.get('category');
                     return response(collectionData.byCategory[category] || { success: true, retailers: [] });
@@ -965,6 +966,23 @@ async function run() {
     assert(dailyHtml.includes('YouTube 영상 데이터 (HHP)'));
     assert(!dailyHtml.includes('YouTube 국가 실행 (HHP)'));
     assert(dailyHtml.includes('예상건수'));
+
+    for (const [focus, containerId, newerData] of [
+        ['일일 수집 현황', 'cs-daily-container', {checks: []}],
+        ['항목별 NULL 현황', 'cs-container', {success: true, retailers: []}]
+    ]) {
+        let finishPrevious;
+        const previous = new Promise(resolve => { finishPrevious = resolve; });
+        const read = url => url.includes('2026-07-29') ? previous : response(newerData);
+        const page = loadPage('?focus=' + encodeURIComponent(focus), read, read);
+        page.L4._sectionHandler.collection_status();
+        page.selectedDate.value = '2026-07-30';
+        page.L4._sectionHandler.collection_status();
+        await flushPromises();
+        finishPrevious(await response({success: false, error: '이전 날짜 조회 실패'}));
+        await flushPromises();
+        assert(page.elements[containerId].innerHTML.includes('수집 데이터가 없습니다.'));
+    }
 
     const seib = loadPage('?focus=' + encodeURIComponent('일일 수집 현황'), {checks: [{
         check_type: 'seib_retail', name: 'SEIB Retail', actual: 87,

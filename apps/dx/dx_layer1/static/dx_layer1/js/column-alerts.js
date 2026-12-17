@@ -124,6 +124,7 @@
         }
         let next = 0, completed = 0;
         const failed = [], historyFailed = [];
+        let reviewFailures = 0;
         form.querySelector('button').disabled = true;
         sidebar('loading');
         function update() {
@@ -140,6 +141,9 @@
             } else if (failed.length) {
                 progress.textContent = `검수일 ${period} · ${jobs.length - failed.length}개 대상 확인 · 조회 실패 ${failed.length}개 (${failed.join(', ')}) — 일부 결과입니다. 다시 조회해주세요.`;
                 sidebar('incomplete');
+            } else if (reviewFailures) {
+                progress.textContent = `검수일 ${period} · 수집 건수 조회 완료 · 검수 반영 전 이상 ${abnormal}건 · 확인 필요 ${review}건 · 전체 미수집 ${missing}건`;
+                sidebar('incomplete');
             } else {
                 progress.textContent = `검수일 ${period} · 전체 ${jobs.length}개 대상 확인 완료 · 이상 ${abnormal}건 · 확인 필요 ${review}건 · 전체 미수집 ${missing}건`;
                 sidebar('complete', abnormal + missing, `${period} · 이상 컬럼 ${abnormal}건 · 전체 미수집 ${missing}건`);
@@ -147,7 +151,7 @@
             if (finished && historyFailed.length) {
                 progress.textContent += ` · 이력 저장 실패 ${historyFailed.length}개 (${historyFailed.join(', ')}) — 현재 조회 결과는 표시했지만 이력 보존은 서버 확인이 필요합니다.`;
             }
-            if (rows.some(row => row.review_error)) progress.textContent += ' · 검수 기록 조회 실패: 다시 조회해주세요.';
+            if (reviewFailures) progress.textContent += ` · 검수 기록 조회 실패 ${reviewFailures}개: 다시 조회해주세요.`;
             render();
         }
         refreshProgress = update;
@@ -162,10 +166,11 @@
                         const diagnostic = data.issue_history_diagnostic || {};
                         historyFailed.push(`${date} ${job.country} ${job.product} ${job.retailer}: ${diagnostic.error || '이력 저장 오류'} ${diagnostic.action || ''}`);
                     }
+                    if (data.review_error) reviewFailures++;
                     const comparisons = data.comparisons.some(row => row.status === 'uncollected')
                         ? [{column: '전체 미수집', status: 'uncollected', current: 0, baseline: null, history_days: 0, ratio: null, delta: null}]
                         : data.comparisons;
-                    rows.push(...comparisons.map(row => ({...row, ...job, review_error:!!data.review_error, comparison_date: data.comparison_date, inspection_date: data.inspection_date || date})));
+                    rows.push(...comparisons.map(row => ({...row, ...job, comparison_date: data.comparison_date, inspection_date: data.inspection_date || date})));
                 } catch (error) {
                     if (current.signal.aborted) return;
                     failed.push(`${date} ${job.country} ${job.product} ${job.retailer}`);

@@ -83,8 +83,6 @@ class Layer3TseSidebarContextTests(unittest.TestCase):
             'apps/dx/dx_layer3/common/context.py',
             'layer3_tse_sidebar_context_under_test',
             stubs={
-                'apps': package_stub('apps'),
-                'apps.common': package_stub('apps.common'),
                 'apps.common.siel_retail': module_stub(
                     'apps.common.siel_retail',
                     SIEL_SOURCE_CONFIG=SIEL_SOURCE_CONFIG,
@@ -108,9 +106,9 @@ class Layer3TseSidebarContextTests(unittest.TestCase):
                 ),
                 'apps.dx.dx_layer3.dashboard.services': module_stub(
                     'apps.dx.dx_layer3.dashboard.services',
-                    load_timeseries_rules=lambda: [],
-                    load_crossfield_rules=lambda: crossfield_rules,
-                    load_category_rules=lambda: [],
+                    load_timeseries_rules=lambda **kw: [],
+                    load_crossfield_rules=lambda **kw: crossfield_rules,
+                    load_category_rules=lambda **kw: [],
                 ),
             },
         )
@@ -322,6 +320,8 @@ class Layer3TseSidebarContextTests(unittest.TestCase):
             if item['name'] == 'TSE Retail'
         )
 
+        self.assertIn('tse_ldy', result['cross_field_products'])
+        self.assertNotIn('market', result['cross_field_products'])
         self.assertEqual('2026-08-10', result['target_date'])
         self.assertTrue(tse_parent['active'])
         self.assertTrue(tse_parent['children'][0]['active'])
@@ -332,6 +332,7 @@ class Layer3TseSidebarContextTests(unittest.TestCase):
         field_missing_group = context._build_sidebar_groups(
             'field_missing', focus='REF', detail_code='sea_ref'
         )[3]
+        self.assertEqual(['SEA Retail'], [item['name'] for item in field_missing_group['items']])
         sea_parent = field_missing_group['items'][0]
 
         self.assertEqual('SEA Retail', sea_parent['name'])

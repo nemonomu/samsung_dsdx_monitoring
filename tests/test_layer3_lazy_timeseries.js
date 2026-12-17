@@ -9,7 +9,7 @@ const get = id => {
 };
 const sandbox = {
     console, URLSearchParams, AbortSignal,
-    window: {LAYER3:{section:'dashboard',phase2:true}, location:{search:''}},
+    window: {LAYER3:{section:'dashboard',phase2:true,crossFieldProducts:['sea_ref','sea_ldy']}, location:{search:''}},
     document:{addEventListener(){}, getElementById:get},
     getSelectedDate: () => date,
     esc: value => String(value),
@@ -21,7 +21,14 @@ vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync('apps/dx/dx_layer3/static/dx_layer3/js/common.js', 'utf8'), sandbox);
 sandbox.checkBackupStatus = () => {};
 sandbox.loadAllRetailersMissing = () => {};
-const complete = req => req.resolve({checks:[], summary:{}});
+const complete = req => {
+    const query = new URL(req.url, 'http://localhost').searchParams;
+    const type = query.get('type');
+    const products = type === 'all' ? sandbox.window.LAYER3.crossFieldProducts : [type];
+    const checks = query.get('section') === 'cross_field'
+        ? products.map(detail_code => ({category:'크로스 필드 검증',detail_code,checked:0,failed:0,status:'OK'})) : [];
+    req.resolve({checks, summary:{}});
+};
 const tick = () => new Promise(resolve => setImmediate(resolve));
 async function finishDashboard(start, load) {
     let done = false;
@@ -75,7 +82,7 @@ async function finishDashboard(start, load) {
     manual = sandbox.loadDashboardTimeSeries();
     requests.at(-1).reject(Error('query failed')); await manual;
     assert(get('categories-container').innerHTML.includes('데이터 로딩 실패'));
-    assert.equal(get('total-failed').textContent, '-', 'query errors do not appear as zero anomalies');
+    assert.equal(get('total-failed').textContent, '부분 0', 'valid zero-count product checks must still show the time-series failure as partial');
     assert(get('categories-container').innerHTML.includes('다시 조회'), 'transport errors offer a retry');
     before = requests.length;
     manual = sandbox.loadDashboardTimeSeries();

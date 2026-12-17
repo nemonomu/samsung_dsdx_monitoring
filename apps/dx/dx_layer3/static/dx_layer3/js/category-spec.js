@@ -1,15 +1,22 @@
+let categorySpecReadId = 0;
+
+function categorySpecBody(inline) {
+    return inline ? document.querySelector('.inline-detail-body') : AppModal.getBody('detail');
+}
+
 // 카테고리별 특성 데이터 날짜 변경 시 재로드
 async function reloadCategorySpecData(date, displayName, title) {
+    const requestId = ++categorySpecReadId;
     const inline = isCatSpecInline();
-    const bodyEl = inline ? document.querySelector('.inline-detail-body') : AppModal.getBody('detail');
+    const bodyEl = categorySpecBody(inline);
     if (bodyEl) bodyEl.innerHTML = '<p style="text-align:center;">데이터를 불러오는 중...</p>';
 
     try {
         const data = await layer3FetchAPI(`/layer3/api/category-spec-detail/?date=${date}&display_name=${encodeURIComponent(displayName)}&mode=summary`);
 
-        if (data.error) {
-            if (bodyEl) bodyEl.innerHTML = `<p style="color: red;">오류: ${esc(data.error)}</p>`;
-            return;
+        if (requestId !== categorySpecReadId || categorySpecBody(inline) !== bodyEl) return;
+        if (data.error || data.status === 'error' || !Array.isArray(data.rule_summary)) {
+            throw new Error(data.error || data.message || '데이터 로드 실패');
         }
 
         // 공통 렌더링 (모달/인라인 모두 처리)
@@ -17,7 +24,9 @@ async function reloadCategorySpecData(date, displayName, title) {
 
     } catch (error) {
         console.error('Error:', error);
-        if (bodyEl) bodyEl.innerHTML = '<p style="color: red;">데이터 로드 실패</p>';
+        if (requestId === categorySpecReadId && bodyEl && categorySpecBody(inline) === bodyEl) {
+            bodyEl.innerHTML = `<p style="color: red;">데이터 로드 실패 · ${esc(error.message)}</p>`;
+        }
     }
 }
 
@@ -33,6 +42,7 @@ let specPendingChanges = new Map();
 let specOriginalValues = new Map();  // Map<mst_id, { is_product, is_checked }>
 
 async function loadCategorySpecRuleDetail(displayName, ruleId, date, ruleName) {
+    const requestId = ++categorySpecReadId;
     const inline = isCatSpecInline();
 
     if (inline) {
@@ -48,13 +58,13 @@ async function loadCategorySpecRuleDetail(displayName, ruleId, date, ruleName) {
         AppModal.setBody('detail', '<p style="text-align:center;">데이터를 불러오는 중...</p>');
     }
 
+    const bodyEl = categorySpecBody(inline);
     try {
         const data = await layer3FetchAPI(`/layer3/api/category-spec-detail/?date=${date}&display_name=${encodeURIComponent(displayName)}&rule_id=${ruleId}`);
 
-        if (data.error) {
-            const errTarget = inline ? document.querySelector('.inline-detail-body') : AppModal.getBody('detail');
-            if (errTarget) errTarget.innerHTML = `<p style="color: red;">오류: ${esc(data.error)}</p>`;
-            return;
+        if (requestId !== categorySpecReadId || categorySpecBody(inline) !== bodyEl) return;
+        if (data.error || data.status === 'error' || !Array.isArray(data.anomalies)) {
+            throw new Error(data.error || data.message || '데이터 로드 실패');
         }
 
         // 리테일러별 탭으로 표시
@@ -63,8 +73,9 @@ async function loadCategorySpecRuleDetail(displayName, ruleId, date, ruleName) {
 
     } catch (error) {
         console.error('Error:', error);
-        const errTarget = inline ? document.querySelector('.inline-detail-body') : AppModal.getBody('detail');
-        if (errTarget) errTarget.innerHTML = '<p style="color: red;">데이터 로드 실패</p>';
+        if (requestId === categorySpecReadId && bodyEl && categorySpecBody(inline) === bodyEl) {
+            bodyEl.innerHTML = `<p style="color: red;">데이터 로드 실패 · ${esc(error.message)}</p>`;
+        }
     }
 }
 

@@ -33,23 +33,35 @@ def category_spec_detail(request):
 
     try:
         target_category, rules = services.resolve_target_category(display_name, product_line)
+        if display_name and not target_category:
+            return JsonResponse({'error': '카테고리 규칙을 찾을 수 없습니다.'}, status=404)
 
         with dx_connection() as (conn, cursor):
             # mode=summary: 규칙별 요약 반환
             if mode == 'summary':
                 rules_summary = services.get_rules_summary(cursor, target_date, target_category, rules)
+                failed_rules = [rule for rule in rules_summary if rule.get('error')]
+                rules_summary = [rule for rule in rules_summary if not rule.get('error')]
+                if failed_rules and not rules_summary:
+                    return JsonResponse({
+                        'error': '카테고리별 특성 규칙 결과를 조회하지 못했습니다.',
+                        'failed_rules': failed_rules,
+                    }, status=500)
 
                 total_checked = sum(r['total'] for r in rules_summary)
                 total_anomalies = sum(r['anomaly'] for r in rules_summary)
 
-                return JsonResponse({
+                result = {
                     'date': str(target_date),
                     **rule_date_mapping(target_date, 'tv_retail_com' if target_category == 'tv_retail' else ''),
                     'product_line': display_name or target_category.upper(),
                     'total_checked': total_checked,
                     'total_anomalies': total_anomalies,
                     'rule_summary': rules_summary
-                })
+                }
+                if failed_rules:
+                    result.update(partial=True, failed_rules=failed_rules)
+                return JsonResponse(result)
 
             # rule_id로 상세 데이터 조회
             target_rule, anomalies, display_columns, table_name, check_type, is_master_table, retailer_data = \

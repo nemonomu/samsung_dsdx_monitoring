@@ -79,20 +79,30 @@
         'market_competitor_event': true
     };
 
+    var dailyRequestId = 0;
+
     function loadDailyStatus() {
         var date = getSelectedDate();
         if (!date) return;
+        var requestId = ++dailyRequestId;
 
         var container = document.getElementById('cs-daily-container');
         container.innerHTML = '<div class="l4-empty-state"><p>조회 중...</p></div>';
 
         fetch('/dx/layer1/api/stats/?date=' + encodeURIComponent(date))
-            .then(function(r) { return r.json(); })
+            .then(function(r) {
+                if (!r.ok) throw new Error('Layer1 stats unavailable');
+                return r.json();
+            })
             .then(function(data) {
-                if (!data || data.error) throw new Error('Layer1 stats unavailable');
+                if (requestId !== dailyRequestId) return;
+                if (!data || data.error || !Array.isArray(data.checks)) {
+                    throw new Error('Layer1 stats unavailable');
+                }
                 renderDailyStatus(data, date);
             })
             .catch(function(e) {
+                if (requestId !== dailyRequestId) return;
                 console.error(e);
                 container.innerHTML = '<div class="l4-empty-state"><p>오류가 발생했습니다.</p></div>';
             });
@@ -161,10 +171,12 @@
     };
     var requestedCategory = new URLSearchParams(window.location.search).get('category');
     var currentCategory = VALID_NULL_CATEGORIES[requestedCategory] ? requestedCategory : 'tv';
+    var nullRequestId = 0;
 
     function loadNullStatus() {
         var date = getSelectedDate();
         if (!date) return;
+        var requestId = ++nullRequestId;
 
         var container = document.getElementById('cs-container');
         container.innerHTML = '<div class="l4-empty-state"><p>조회 중...</p></div>';
@@ -174,15 +186,22 @@
             + '&category=' + encodeURIComponent(currentCategory);
 
         fetch(url)
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                if (!data.success) {
-                    container.innerHTML = '<div class="l4-empty-state"><p>' + L4.escapeHtml(data.error || '조회 실패') + '</p></div>';
+            .then(function(r) {
+                return r.json().then(function(data) {
+                    return { ok: r.ok, data: data };
+                });
+            })
+            .then(function(result) {
+                if (requestId !== nullRequestId) return;
+                var data = result.data;
+                if (!result.ok || !data || !data.success || !Array.isArray(data.retailers)) {
+                    container.innerHTML = '<div class="l4-empty-state"><p>' + L4.escapeHtml((data && data.error) || '조회 실패') + '</p></div>';
                     return;
                 }
                 renderNullStatus(data.retailers);
             })
             .catch(function(e) {
+                if (requestId !== nullRequestId) return;
                 console.error(e);
                 container.innerHTML = '<div class="l4-empty-state"><p>오류가 발생했습니다.</p></div>';
             });

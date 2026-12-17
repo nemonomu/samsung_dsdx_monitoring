@@ -17,7 +17,7 @@ def test_crossfield_recovery_updates_cards_without_replacing_open_view():
         page.add_style_tag(path=CSS)
         page.add_script_tag(path=JS)
         page.evaluate("""() => {
-            window.LAYER3 = {section: 'cross_field'};
+            window.LAYER3 = {section: 'cross_field', crossFieldProducts: ['tv', 'sea_ref', 'seg_tv', 'siel_tv']};
             window.esc = window.escJs = window.renderCountryFlagLabel = String;
             window.getSelectedDate = () => '2026-12-03';
             window.AppModal = {getTitle: () => ''};

@@ -58,12 +58,13 @@
         }
         spinner.hidden = false;
         let next = 0, completed = 0, failures = 0, abnormal = 0, review = 0, missing = 0;
-        let usedNetwork = false;
+        let usedNetwork = false, reviewUnavailable = false;
         const historyFailures = [];
         function consume(job, data) {
             if (!data || data.error || !Array.isArray(data.comparisons)) {
                 failures++;
             } else {
+                reviewUnavailable ||= data.review_error === true;
                 if (data.issue_history_error) {
                     const diagnostic = data.issue_history_diagnostic || {};
                     historyFailures.push(`${job.country} · ${job.product} · ${job.retailer}: ${diagnostic.error || '이력 저장 오류'} ${diagnostic.action || '다시 조회해 주세요.'}`);
@@ -84,6 +85,7 @@
             if (data.country !== country || data.inspection_date !== date || !Array.isArray(data.rows)) {
                 throw new Error('Unexpected column overview');
             }
+            reviewUnavailable ||= data.review_error === true;
             return new Map(data.rows.map(row => [scopeKey(row), row]));
         }
         async function worker() {
@@ -126,9 +128,12 @@
                 historyNotice.hidden = false;
                 historyDetail.textContent = `${historyFailures.length}개 대상 · 조회된 통계는 표시됩니다. ${historyFailures.join(' / ')}`;
             }
-            if (failures || !jobs.length) {
-                if (total) { total.textContent = '일부 조회 실패'; }
-                if (breakdown) breakdown.textContent = `${jobs.length - failures}/${jobs.length}개 대상 조회 완료 · 조회된 이상 ${abnormal}건 · 확인 필요 ${review}건 · 전체 미수집 ${missing}건. 전체 건수는 아직 확정할 수 없습니다.`;
+            if (failures || !jobs.length || reviewUnavailable) {
+                if (total) {
+                    total.textContent = failures || !jobs.length ? '일부 조회 실패' : '검수 기록 조회 실패';
+                    total.classList.remove('is-loading');
+                }
+                if (breakdown) breakdown.textContent = `${jobs.length - failures}/${jobs.length}개 대상 조회 완료 · ${reviewUnavailable ? '검수 반영 전' : '조회된'} 이상 ${abnormal}건 · 확인 필요 ${review}건 · 전체 미수집 ${missing}건. 전체 건수는 아직 확정할 수 없습니다.${reviewUnavailable ? ' 검수 기록을 불러오지 못했습니다.' : ''}`;
                 if (menu) menu.title = `${date} · 컬럼 수집 상태 조회 실패 · 메뉴에서 다시 확인해주세요.`;
                 return;
             }

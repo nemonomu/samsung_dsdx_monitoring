@@ -13,7 +13,7 @@ const context = vm.createContext({
         getElementById() { return null; },
     },
     getSelectedDate() { return '2026-10-11'; },
-    fetchAPI: async url => { calls.push(url); return {}; },
+    fetchAPI: async url => { calls.push(url); return {rule_summary: []}; },
     renderCrossfieldSummaryContent() {},
 });
 vm.runInContext(fs.readFileSync(`${root}/static/dx_layer3/js/common.js`, 'utf8'), context);
@@ -44,7 +44,7 @@ vm.runInContext(fs.readFileSync(`${root}/static/dx_layer3/js/common.js`, 'utf8')
         const html = fs.readFileSync(`${root}/templates/${file}`, 'utf8');
         for (const line of html.split('\n')) {
             if (line.includes('dx_layer3/js/common.js')) {
-                assert(line.includes('?v=20261217-product-reads'), `${file}: stale common.js version`);
+                assert(line.includes('?v=20261217-complete-checks'), `${file}: stale common.js version`);
             }
             if (line.includes('dx_layer3/js/cross-field.js')) {
                 assert(line.includes('?v=20261216-amazon-history'), `${file}: stale cross-field.js version`);

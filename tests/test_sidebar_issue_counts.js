@@ -56,7 +56,7 @@ let search = '?date=2026-09-18&focus=SIEL%20TV&detail_code=siel_tv';
 const container = { innerHTML: '' };
 const sandbox = {
     console, URLSearchParams, AbortSignal,
-    window: { LAYER3: { section: 'cross_field' }, location: {
+    window: { LAYER3: { section: 'cross_field', crossFieldProducts: ['siel_tv'] }, location: {
         get search() { return search; }, pathname: '/dx/layer3/cross-field/'
     } },
     history: { replaceState() {} },
@@ -77,7 +77,7 @@ vm.runInContext(read('static/js/sidebar.js'), sandbox);
 vm.runInContext(read(layer3Path + 'common.js'), sandbox);
 sandbox.checkBackupStatus = () => {};
 const check = (name, detail_code, failed, category = '크로스 필드 검증') =>
-    ({ name, detail_code, failed, category });
+    ({ name, detail_code, checked: 10, failed, category });
 const count = item => item.badge ? Number(item.badge.textContent.replaceAll(',', '')) : 0;
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
@@ -176,7 +176,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
     for (const file of fs.readdirSync('apps/dx/dx_layer3/templates')) {
         const source = read('apps/dx/dx_layer3/templates/' + file);
         if (source.includes('dx_layer3/js/common.js')) {
-            assert(source.includes("common.js' %}?v=20261217-product-reads"), file);
+            assert(source.includes("common.js' %}?v=20261217-complete-checks"), file);
         }
     }
     console.log('Sidebar counts: focus, hierarchy, aliases, zero reset, dates and stale requests passed.');

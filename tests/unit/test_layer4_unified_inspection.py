@@ -108,19 +108,17 @@ class UnifiedInspectionApiTests(unittest.TestCase):
             patch.object(seib, 'duplicate_detail', return_value={'results': {'total_groups': 0}}) as duplicate,
             patch.object(seib, 'get_seib_cross_field_summary', return_value={'retailers': [
                 {'retailer': 'Carrefour', 'total_checked': 9, 'total_errors': 2}]}),
-            patch.object(seib, 'field_missing_detection', return_value={'summary': {
-                'status': 'PENDING', 'total_missing_cases': 0}}),
             patch.object(seib, 'saved_review_counts', return_value={('carrefour', 'cross_field', 'corrected'): 1}),
         ):
             missing = seib.review_snapshot(cursor, resolve('2026-12-04'))
             self.assertEqual(1, missing['observation_day'])
-            self.assertEqual([None] * 5, [row['pending'] for row in missing['retailers'][0]['checks']])
+            self.assertEqual([None] * 4, [row['pending'] for row in missing['retailers'][0]['checks']])
             duplicate.assert_not_called()
             null['total'] = 10
             checked = seib.review_snapshot(cursor, resolve('2026-12-08'))
             self.assertEqual(5, checked['observation_day'])
             checks = checked['retailers'][0]['checks']
-            self.assertEqual([0, 2, 0, 2, None], [row['pending'] for row in checks])
+            self.assertEqual([0, 2, 0, 2], [row['pending'] for row in checks])
             self.assertEqual(3, checks[0]['normal'])
             self.assertEqual(3, checks[1]['normal'])
             self.assertEqual(1, checks[3]['corrected'])
@@ -213,7 +211,6 @@ class UnifiedInspectionApiTests(unittest.TestCase):
             'Walmart': {'received': 2, 'checked': 1, 'failed': 0, 'review_count': 1},
             "Sam's Club": {'received': 0, 'checked': 0, 'failed': 0, 'review_count': 0},
         }}
-        missing = {'summary': {'status': 'PENDING', 'total_missing_cases': 0}}
         cursor.fetchall.return_value = [
             ('walmart', 'cross_field', 'normal', 2),
             ('walmart', 'cross_field', 'corrected', 1),
@@ -222,14 +219,13 @@ class UnifiedInspectionApiTests(unittest.TestCase):
         with patch.object(sem.sem_validation, 'append_null_stats', side_effect=append_nulls), \
              patch.object(sem.sem_validation, 'append_duplicate_stats', side_effect=append_duplicates), \
              patch.object(sem, 'get_format_stats', create=True, return_value=(formats, 2)), \
-             patch.object(sem, 'get_sem_cross_field_summary', return_value=cross), \
-             patch.object(sem, 'field_missing_detection', return_value=missing):
+             patch.object(sem, 'get_sem_cross_field_summary', return_value=cross):
             snapshot = sem.review_snapshot(cursor, mapping)
         walmart, sams = snapshot['retailers']
         self.assertTrue(snapshot['read_only'])
         self.assertEqual('2026-11-27', snapshot['source_date'])
         self.assertEqual(
-            [(1, 3, 0), (1, 3, 0), (1, 0, 0), (1, 2, 1), (None, 0, 3)],
+            [(1, 3, 0), (1, 3, 0), (1, 0, 0), (1, 2, 1)],
             [(check['pending'], check['normal'], check['corrected']) for check in walmart['checks']],
         )
         self.assertEqual({'failed': 0, 'review_count': 1}, walmart['checks'][3]['findings'])

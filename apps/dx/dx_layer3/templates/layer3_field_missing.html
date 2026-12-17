@@ -5,103 +5,10 @@
 
 {% block layer3_content %}
 <!-- 필드 누락 탐지 섹션 -->
-<div class="category-section" id="field-missing-section">
-    <div class="category-header" onclick="toggleFieldMissing()">
-        <div class="category-title">
-            <div class="category-icon" style="background: #fef3c7; color: #d97706;">🔍</div>
-            <span>필드 누락 탐지 (직전 2일 비교)</span>
-            <span class="toggle-icon expanded" id="field-missing-toggle">▶</span>
-        </div>
-        <div class="category-summary">
-            <div class="category-stat">
-                <div class="value" id="field-missing-total">-</div>
-                <div class="label">누락 케이스</div>
-            </div>
-            <div class="category-stat">
-                <div class="value" id="field-missing-fields">-</div>
-                <div class="label">문제 필드</div>
-            </div>
-            <span class="status-badge" id="field-missing-status">-</span>
-        </div>
-    </div>
-    <div class="category-content show" id="field-missing-content">
-        <div class="field-missing-date-scope" id="field-missing-date-scope"></div>
-        <!-- SEA 제품군 탭 -->
-        <div class="field-missing-tabs">
-            <button class="field-missing-tab active" data-pl="tv" onclick="switchFieldMissingTab('tv')">TV</button>
-            <button class="field-missing-tab" data-pl="sea_ref" onclick="switchFieldMissingTab('sea_ref')">REF</button>
-            <button class="field-missing-tab" data-pl="sea_ldy" onclick="switchFieldMissingTab('sea_ldy')">LDY</button>
-            <button class="field-missing-tab" data-pl="sem_tv" onclick="switchFieldMissingTab('sem_tv')">SEM TV</button>
-            <button class="field-missing-tab" data-pl="seib_tv" onclick="switchFieldMissingTab('seib_tv')">SEIB TV</button>
-        </div>
-        <!-- 리테일러 카드들 -->
-        <div class="field-missing-retailers" id="field-missing-retailers">
-            <div class="field-missing-retailer-card" data-retailer="Amazon">
-                <div class="retailer-card-header">
-                    <span class="retailer-name" id="retailer-name-Amazon">TV_Amazon</span>
-                    <span class="retailer-badge" id="badge-tv-Amazon">-</span>
-                </div>
-                <div class="retailer-card-actions">
-                    <button class="btn-view-summary" onclick="viewMissingSummary('Amazon')">누락분 보기</button>
-                    <button class="btn-view-3days" onclick="view3DaysData('Amazon')">3일치 보기</button>
-                </div>
-            </div>
-            <div class="field-missing-retailer-card" data-retailer="Bestbuy">
-                <div class="retailer-card-header">
-                    <span class="retailer-name" id="retailer-name-Bestbuy">TV_Bestbuy</span>
-                    <span class="retailer-badge" id="badge-tv-Bestbuy">-</span>
-                </div>
-                <div class="retailer-card-actions">
-                    <button class="btn-view-summary" onclick="viewMissingSummary('Bestbuy')">누락분 보기</button>
-                    <button class="btn-view-3days" onclick="view3DaysData('Bestbuy')">3일치 보기</button>
-                </div>
-            </div>
-            <div class="field-missing-retailer-card" data-retailer="Walmart">
-                <div class="retailer-card-header">
-                    <span class="retailer-name" id="retailer-name-Walmart">TV_Walmart</span>
-                    <span class="retailer-badge" id="badge-tv-Walmart">-</span>
-                </div>
-                <div class="retailer-card-actions">
-                    <button class="btn-view-summary" onclick="viewMissingSummary('Walmart')">누락분 보기</button>
-                    <button class="btn-view-3days" onclick="view3DaysData('Walmart')">3일치 보기</button>
-                </div>
-            </div>
-            <div class="field-missing-retailer-card" data-retailer="Sam's Club" style="display: none;">
-                <div class="retailer-card-header">
-                    <span class="retailer-name">Sam's Club</span>
-                    <span class="retailer-badge">-</span>
-                </div>
-                <div class="retailer-card-actions">
-                    <button class="btn-view-summary" onclick="viewMissingSummary(this.closest('.field-missing-retailer-card').dataset.retailer)">누락분 보기</button>
-                    <button class="btn-view-3days" onclick="view3DaysData(this.closest('.field-missing-retailer-card').dataset.retailer)">3일치 보기</button>
-                </div>
-            </div>
-            <div class="field-missing-retailer-card" data-retailer="Carrefour" style="display: none;">
-                <div class="retailer-card-header">
-                    <span class="retailer-name">SEIB TV_Carrefour</span>
-                    <span class="retailer-badge">-</span>
-                </div>
-                <div class="retailer-card-actions">
-                    <button class="btn-view-summary" onclick="viewMissingSummary('Carrefour')">누락분 보기</button>
-                    <button class="btn-view-3days" onclick="view3DaysData('Carrefour')">3일치 보기</button>
-                </div>
-            </div>
-            <div class="field-missing-retailer-card" data-retailer="Lowes" style="display: none;">
-                <div class="retailer-card-header">
-                    <span class="retailer-name" id="retailer-name-Lowes">REF_Lowes</span>
-                    <span class="retailer-badge" id="badge-sea_ref-Lowes">-</span>
-                </div>
-                <div class="retailer-card-actions">
-                    <button class="btn-view-summary" onclick="viewMissingSummary('Lowes')">누락분 보기</button>
-                    <button class="btn-view-3days" onclick="view3DaysData('Lowes')">3일치 보기</button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+{% include '_layer3_field_missing_section.html' %}
 {% endblock %}
 
 {% block layer3_js %}
-<script src="{% static 'dx_layer3/js/common.js' %}?v=20261217-product-reads"></script>
-<script src="{% static 'dx_layer3/js/field-missing.js' %}?v=20261217-single-read"></script>
+<script src="{% static 'dx_layer3/js/common.js' %}?v=20261217-complete-checks"></script>
+<script src="{% static 'dx_layer3/js/field-missing.js' %}?v=20261217-sea-only"></script>
 {% endblock %}
