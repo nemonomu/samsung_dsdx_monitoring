@@ -7,7 +7,7 @@ import re
 from uuid import UUID
 
 from django.db import DatabaseError
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -64,11 +64,12 @@ def list_notes(data):
         grouped[note.column].append(serialize(note))
     unassigned = {}
     legacy = ColumnStatisticsNote.objects.filter(**scope).filter(
-        Q(source_date=day) | Q(source_date__isnull=True)).exclude(text='').annotate(has_excerpt=Exists(
-            ColumnStatisticsNoteEntry.objects.filter(legacy_source_id=OuterRef('pk'))))
+        Q(source_date=day) | Q(source_date__isnull=True)).exclude(text='').select_related('dated_excerpt')
     for note in legacy:
         if note.source_date is None:
-            unassigned[note.column] = serialize(note)
+            excerpt = getattr(note, 'dated_excerpt', None)
+            unassigned[note.column] = {**serialize(note), 'has_excerpt': excerpt is not None,
+                                       'excerpt_text': excerpt.text if excerpt else ''}
         else:
             grouped[note.column].append(serialize(note))
     return JsonResponse({'notes': grouped, 'unassigned': unassigned})

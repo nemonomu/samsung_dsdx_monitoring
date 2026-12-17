@@ -129,6 +129,7 @@ class ColumnStatisticsNoteTests(TestCase):
         data = self.read('2026-12-16')
         self.assertEqual(excerpt, data['notes'][self.column][0]['text'])
         self.assertTrue(data['unassigned'][self.column]['has_excerpt'])
+        self.assertEqual(excerpt, data['unassigned'][self.column]['excerpt_text'])
         self.assertEqual(screenshot.text, data['unassigned'][self.column]['text'])
         self.assertEqual({}, self.read('2026-12-09')['notes'])
         self.assertEqual(409, self.post(legacy_id=screenshot.pk, revision=3).status_code)

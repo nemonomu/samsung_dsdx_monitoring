@@ -32,8 +32,14 @@ body{{font:14px 'Malgun Gothic',sans-serif;background:#f7f9fc;margin:0;padding:2
 *{{box-sizing:border-box}}{styles}</style><body>{html}</body></html>'''
 requests, errors = [], []
 summary_requests = []
+linked_excerpt = '첫 날짜의 메모'
+archived_text = linked_excerpt + '\n\n12/3 먼저 입력한 기록\n\n12/9 아래에 추가한 기록'
+archive_fixture = {
+    'text': archived_text, 'excerpt_text': linked_excerpt, 'has_excerpt': True,
+    'created_at': '2026-12-03T08:00:00Z', 'updated_at': '2026-12-09T09:00:00Z', 'revision': 2,
+}
 saved_notes = {('amazon', '2026-10-01'): [{
-    'text': '첫 날짜의 메모', 'created_at': '2026-10-02T08:00:00Z', 'created_by': 'tester',
+    'text': linked_excerpt, 'created_at': '2026-10-02T08:00:00Z', 'created_by': 'tester',
 }]}
 
 with sync_playwright() as p:
@@ -56,10 +62,13 @@ with sync_playwright() as p:
                     summary_requests.append(query)
                     counts = [['SEA', 'TV', retailer, 'sku_status', day, len(notes)]
                               for (retailer, day), notes in saved_notes.items()]
+                    counts.append(['SEA', 'TV', 'amazon', 'sku_status', None, 1])
                     request.fulfill(json={'counts': counts})
                 else:
-                    notes = saved_notes.get((query['retailer'][0].lower(), query['source_date'][0]), [])
-                    request.fulfill(json={'notes': {'sku_status': notes}, 'unassigned': {}})
+                    retailer = query['retailer'][0].lower()
+                    notes = saved_notes.get((retailer, query['source_date'][0]), [])
+                    unassigned = {'sku_status': archive_fixture} if retailer == 'amazon' else {}
+                    request.fulfill(json={'notes': {'sku_status': notes}, 'unassigned': unassigned})
                 return
             if '/api/column-manual-guides/' in url:
                 request.fulfill(json={'manual_error': False, 'guides': {
@@ -113,19 +122,34 @@ with sync_playwright() as p:
     assert '메모 1건' in first.locator('.ccs-note-cell').inner_text()
     first.locator('.ccs-note-cell').click()
     page.locator('#ccs-note-history li').first.wait_for()
-    assert '첫 날짜의 메모' in page.locator('#ccs-note-history').inner_text()
+    assert linked_excerpt in page.locator('#ccs-note-history li p').first.text_content()
     page.locator('#ccs-note-text').fill('같은 날 두 번째 기록')
     page.locator('#ccs-note-form').evaluate(
         """form => { if (!form.querySelector('[name=csrfmiddlewaretoken]')) {
             const input = document.createElement('input');
+            input.type = 'hidden';
             input.name = 'csrfmiddlewaretoken';
             form.append(input);
         }}""")
     page.locator('#ccs-note-save').click()
     page.wait_for_function("document.querySelector('#ccs-note-history').textContent.includes('같은 날 두 번째 기록')")
+    assert page.locator('#ccs-note-history li p').first.inner_text() == '같은 날 두 번째 기록'
+    assert page.locator('#ccs-note-history li p').last.text_content() == linked_excerpt
     page.locator('#ccs-note-cancel').click()
     assert '메모 2건' in first.locator('.ccs-note-cell').inner_text()
     assert '메모 추가' in page.locator('#cca-body tr').nth(2).locator('.ccs-note-cell').inner_text()
+    first.locator('.ccs-note-archive-trigger').click()
+    page.locator('#ccs-note-archive-panel').wait_for()
+    assert page.locator('#ccs-note-archive-list strong').all_inner_texts() == ['12/9', '12/3']
+    assert linked_excerpt not in page.locator('#ccs-note-archive-list').text_content()
+    assert not page.locator('#ccs-note-history').is_visible()
+    assert not page.locator('#ccs-note-text').is_visible()
+    page.locator('#ccs-note-original-toggle').click()
+    assert page.locator('#ccs-note-legacy-text').text_content() == archived_text
+    assert not page.locator('#ccs-note-archive-list').is_visible()
+    page.locator('#ccs-note-day-view').click()
+    assert page.locator('#ccs-note-text').is_visible()
+    page.locator('#ccs-note-cancel').click()
     page.screenshot(path=str(ROOT / 'output/column-alert-range-desktop.png'), full_page=True)
 
     page.locator('#cca-end-date').fill('2026-09-29')
@@ -156,6 +180,7 @@ with sync_playwright() as p:
     page.locator('#ccs-body .ccs-note-cell').first.click()
     page.locator('#ccs-note-history li').first.wait_for()
     assert page.locator('#ccs-note-history li').count() == 2
+    assert page.locator('#ccs-note-history li p').first.inner_text() == '같은 날 두 번째 기록'
     assert not errors, errors
     browser.close()
 print('PASS: range boundaries, source dates, manual links, backlog removal, invalid-range recovery, search, desktop and mobile layout.')
