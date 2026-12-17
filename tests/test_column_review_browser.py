@@ -71,8 +71,8 @@ def route_request(route):
         else:
             response = client.get(target_url)
         route.fulfill(status=response.status_code, body=response.content, content_type=response['Content-Type'])
-    elif path == '/dx/layer1/api/column-alert-links/':
-        route.fulfill(json={'links':[], 'guides':{}, 'manual_error':False})
+    elif path == '/dx/layer1/api/column-manual-guides/':
+        route.fulfill(json={'guides':{}, 'manual_error':False})
     else:
         route.fulfill(body=html, content_type='text/html; charset=utf-8')
 

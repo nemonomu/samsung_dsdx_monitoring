@@ -4,130 +4,223 @@
     const form = document.getElementById('ccs-note-form');
     const input = document.getElementById('ccs-note-text');
     const save = document.getElementById('ccs-note-save');
-    const cancel = document.getElementById('ccs-note-cancel');
+    const close = document.getElementById('ccs-note-cancel');
     const notice = document.getElementById('ccs-note-error');
+    const history = document.getElementById('ccs-note-history');
+    const legacy = document.getElementById('ccs-note-legacy');
+    const assign = document.getElementById('ccs-note-assign');
     const endpoint = '/dx/layer1/api/column-statistics/notes/';
-    const date = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul'});
+    const time = new Intl.DateTimeFormat('ko-KR', {
+        timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short',
+    });
     const requests = new Map();
     let active;
     let saving = false;
 
+    function scopeOf({country, product, retailer, comparison_date}) {
+        return {country, product, retailer, source_date: comparison_date};
+    }
+
     async function request(url, options) {
         const response = await fetch(url, options);
         if (response.redirected) throw new Error('로그인 후 다시 시도해주세요.');
+        if (!response.headers.get('Content-Type')?.includes('application/json')) {
+            throw new Error('메모 요청을 처리하지 못했습니다. 다시 시도해주세요.');
+        }
         const data = await response.json();
-        if (response.ok) return data;
-        const error = new Error(data.error || '비고를 불러오지 못했습니다.');
-        error.status = response.status;
-        error.note = data.note;
-        throw error;
+        if (!response.ok) throw new Error(data.error || '메모 요청을 처리하지 못했습니다.');
+        return data;
     }
 
-    function updateSaveState() {
-        save.disabled = !active || saving || active.stale || input.value.trim() === (active.original?.text || '');
+    function load(query, fresh = false) {
+        if (fresh || !requests.has(query)) {
+            const pending = request(endpoint + '?' + query).then(data => ({
+                notes: new Map(Object.entries(data.notes)),
+                unassigned: new Map(Object.entries(data.unassigned)),
+            }));
+            requests.set(query, pending);
+            pending.catch(() => {
+                if (requests.get(query) === pending) requests.delete(query);
+            });
+        }
+        return requests.get(query);
     }
 
-    function openEditor(cell, state, column) {
-        if (dialog.open) return;
-        const original = state.notes.get(column);
-        active = {cell, state, column, original, stale: false};
-        document.getElementById('ccs-note-title').textContent = `${column} 비고`;
-        document.getElementById('ccs-note-scope').textContent = [state.scope.country, state.scope.product, state.scope.retailer].join(' · ');
-        notice.hidden = true;
-        input.value = original?.text || '';
-        updateSaveState();
-        dialog.showModal();
-        input.focus();
+    function updateControls() {
+        save.disabled = !active?.data || saving || !input.value.trim();
+        close.disabled = saving;
+        input.readOnly = saving;
+        assign.disabled = saving;
     }
 
-    function renderCell(cell, state) {
-        const column = cell.dataset.noteColumn;
-        const note = state.notes.get(column);
+    function legacyTime(note) {
+        const created = `작성 ${time.format(new Date(note.created_at))}`;
+        return note.revision > 1 ? `${created} · 수정 ${time.format(new Date(note.updated_at))}` : created;
+    }
+
+    function showHistory(editor) {
+        const entries = editor.data.notes.get(editor.column) || [];
+        history.replaceChildren();
+        if (entries.length) {
+            const list = document.createElement('ol');
+            for (const note of entries) {
+                const row = document.createElement('li');
+                const meta = document.createElement('small');
+                meta.textContent = note.legacy_id
+                    ? `기존 비고 · ${legacyTime(note)}`
+                    : `${note.created_by} · ${time.format(new Date(note.created_at))}`;
+                const body = document.createElement('p');
+                body.textContent = note.text;
+                row.append(meta, body);
+                list.append(row);
+            }
+            history.append(list);
+        } else {
+            history.textContent = '이 데이터일에 저장된 메모가 없습니다.';
+        }
+        const previous = editor.data.unassigned.get(editor.column);
+        legacy.hidden = !previous;
+        if (previous) {
+            document.getElementById('ccs-note-legacy-meta').textContent = legacyTime(previous);
+            document.getElementById('ccs-note-legacy-text').textContent = previous.text;
+            assign.textContent = `${editor.scope.source_date}에 연결`;
+        }
+    }
+
+    function renderCell(cell, scope, column, data) {
+        const entries = data.notes.get(column) || [];
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'ccs-note-cell';
-        button.title = '더블클릭으로 비고 편집';
-        button.setAttribute('aria-label', note?.text ? `${column} 비고 수정` : `${column} 비고 작성`);
-        const text = document.createElement('span');
-        text.className = 'ccs-note-text';
-        text.textContent = note?.text || '—';
-        button.append(text);
-        if (note?.text) {
-            const dates = document.createElement('small');
-            dates.className = 'ccs-note-dates';
-            dates.textContent = `작성 ${date.format(new Date(note.created_at))}`;
-            if (note.revision > 1) dates.textContent += ` · 수정 ${date.format(new Date(note.updated_at))}`;
-            button.append(dates);
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-label', `${column}의 ${scope.source_date} 메모`);
+        if (entries.length) {
+            const preview = document.createElement('span');
+            preview.className = 'ccs-note-text';
+            preview.textContent = entries[0].text;
+            button.append(preview);
         }
-        cell.ondblclick = () => openEditor(cell, state, column);
-        button.onclick = event => {
-            if (event.detail === 0) openEditor(cell, state, column);
-        };
+        const label = document.createElement('small');
+        const count = entries.length ? `메모 ${entries.length}건 · 보기 / 추가` : '메모 추가';
+        label.textContent = count + (data.unassigned.has(column) ? ' · 기존 비고 있음' : '');
+        button.append(label);
+        button.onclick = () => open(button, scope, column, cell);
         cell.replaceChildren(button);
     }
 
-    function render(tbody, {country, product, retailer}) {
+    function render(tbody, data) {
         const cells = tbody.querySelectorAll('[data-note-column]');
         if (!cells.length) return;
-        const scope = {country, product, retailer};
-        const query = new URLSearchParams(scope).toString();
-        if (!requests.has(query)) {
-            const pending = request(endpoint + '?' + query).then(data => ({scope, notes: new Map(Object.entries(data.notes))}));
-            requests.set(query, pending);
-        }
-        const pending = requests.get(query);
-        pending.then(state => {
-            for (const cell of cells) if (cell.isConnected) renderCell(cell, state);
-        }).catch(() => {
-            if (requests.get(query) === pending) requests.delete(query);
+        const scope = {...scopeOf(data), inspection_date: data.inspection_date};
+        const query = new URLSearchParams(scopeOf(data)).toString();
+        load(query).then(payload => {
             for (const cell of cells) {
-                if (cell.isConnected) cell.textContent = '비고 조회 실패';
+                if (cell.isConnected) renderCell(cell, scope, cell.dataset.noteColumn, payload);
+            }
+        }).catch(() => {
+            for (const cell of cells) {
+                if (!cell.isConnected) continue;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'ccs-link';
+                button.textContent = '메모 다시 조회';
+                button.onclick = () => render(tbody, data);
+                cell.replaceChildren(button);
             }
         });
     }
 
-    form.addEventListener('submit', async event => {
-        event.preventDefault();
-        if (!active || save.disabled) return;
-        const {cell, state, column, original} = active;
-        saving = true;
-        updateSaveState();
-        cancel.disabled = true;
-        input.readOnly = true;
-        notice.hidden = true;
+    async function open(button, scope, column, cell) {
+        if (dialog.open) return;
+        const {inspection_date, ...identity} = scope;
+        const query = new URLSearchParams(identity).toString();
+        const editor = {button, cell, scope, column, query, identity};
+        active = editor;
+        document.getElementById('ccs-note-title').textContent = `${column} 메모`;
+        const target = [scope.country, scope.product, scope.retailer].join(' · ');
+        document.getElementById('ccs-note-scope').textContent =
+            `${target}\n판정 데이터일 ${scope.source_date} · 검수일 ${inspection_date}`;
+        history.textContent = '메모를 불러오는 중입니다.';
+        legacy.hidden = notice.hidden = true;
+        input.value = '';
+        updateControls();
+        dialog.showModal();
         try {
-            const data = await request(endpoint, {
+            editor.data = await load(query, true);
+            if (active === editor && dialog.open) {
+                showHistory(editor);
+                if (cell?.isConnected) renderCell(cell, scope, column, editor.data);
+                updateControls();
+            }
+        } catch (error) {
+            if (active !== editor || !dialog.open) return;
+            history.textContent = '';
+            notice.textContent = error.message;
+            notice.hidden = false;
+        }
+    }
+
+    async function write(values) {
+        const editor = active;
+        if (!editor?.data || saving) return;
+        saving = true;
+        notice.hidden = true;
+        updateControls();
+        try {
+            const added = await request(endpoint, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json', 'X-CSRFToken': form.querySelector('[name=csrfmiddlewaretoken]').value},
-                body: JSON.stringify({...state.scope, column, text: input.value.trim(), revision: original?.revision || 0}),
+                body: JSON.stringify({...editor.identity, column: editor.column, ...values}),
             });
-            state.notes.set(column, data.note);
-            if (cell.isConnected) renderCell(cell, state);
-            dialog.close();
-        } catch (error) {
-            if (error.status === 409) {
-                state.notes.set(column, error.note);
-                active.stale = true;
-                if (cell.isConnected) renderCell(cell, state);
+            requests.delete(editor.query);
+            const entries = editor.data.notes.get(editor.column) || [];
+            if (values.legacy_id) {
+                editor.data.notes.set(editor.column, [...entries, added.note]);
+                editor.data.unassigned.delete(editor.column);
+            } else {
+                editor.data.notes.set(editor.column, [added.note, ...entries]);
+                input.value = '';
+                editor.submission = null;
             }
-            notice.textContent = error instanceof SyntaxError ? '비고 저장에 실패했습니다. 잠시 후 다시 시도해주세요.' : error.message;
+            showHistory(editor);
+            if (editor.cell?.isConnected) renderCell(editor.cell, editor.scope, editor.column, editor.data);
+        } catch (error) {
+            notice.textContent = error.message;
             notice.hidden = false;
         } finally {
             saving = false;
-            cancel.disabled = false;
-            input.readOnly = false;
-            updateSaveState();
+            updateControls();
         }
+    }
+
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (save.disabled) return;
+        const text = input.value.trim();
+        if (active.submission?.text !== text) {
+            const uuid = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+                byte => byte.toString(16).padStart(2, '0')).join('');
+            active.submission = {text, request_id: uuid.replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-')};
+        }
+        void write(active.submission);
     });
-    input.addEventListener('input', updateSaveState);
-    cancel.addEventListener('click', () => dialog.close());
+    assign.addEventListener('click', () => {
+        const note = active?.data?.unassigned.get(active.column);
+        if (note) void write({legacy_id: note.legacy_id, revision: note.revision});
+    });
+    input.addEventListener('input', updateControls);
+    close.addEventListener('click', () => dialog.close());
     dialog.addEventListener('cancel', event => {
         if (saving) event.preventDefault();
     });
     dialog.addEventListener('close', () => {
-        active?.cell.querySelector('button')?.focus();
+        if (dialog.open) return;
+        (active?.cell?.querySelector('button') || active?.button)?.focus();
         active = null;
     });
 
-    window.ColumnStatisticsNotes = {render, reset: () => requests.clear()};
+    window.ColumnStatisticsNotes = {
+        render, reset: () => requests.clear(),
+        open: (button, row) => open(button, {...scopeOf(row), inspection_date: row.inspection_date}, row.column),
+    };
 })();

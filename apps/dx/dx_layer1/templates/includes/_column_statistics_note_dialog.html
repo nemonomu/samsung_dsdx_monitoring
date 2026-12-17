@@ -1,0 +1,21 @@
+<dialog id="ccs-note-dialog" class="ccs-note-dialog" aria-labelledby="ccs-note-title">
+    <form id="ccs-note-form">
+        {% csrf_token %}
+        <h3 id="ccs-note-title"></h3>
+        <p id="ccs-note-scope" class="cs-muted ccs-note-scope"></p>
+        <div class="ccs-note-history" id="ccs-note-history" aria-live="polite"></div>
+        <section id="ccs-note-legacy" class="ccs-note-legacy" hidden>
+            <h4>데이터일 미확인 기존 비고</h4>
+            <small id="ccs-note-legacy-meta"></small>
+            <p id="ccs-note-legacy-text"></p>
+            <button type="button" class="ccs-link" id="ccs-note-assign"></button>
+        </section>
+        <label for="ccs-note-text">새 메모</label>
+        <textarea id="ccs-note-text" maxlength="2000" rows="3" required></textarea>
+        <p id="ccs-note-error" class="ccs-note-error" role="alert" hidden></p>
+        <div class="ccs-note-actions">
+            <button type="button" id="ccs-note-cancel">닫기</button>
+            <button type="submit" id="ccs-note-save" class="cs-primary">메모 추가</button>
+        </div>
+    </form>
+</dialog>

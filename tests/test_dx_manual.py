@@ -48,7 +48,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from apps.dx.dx_document.manual_catalog import prepare_data, blank_field, blank_profile, configured_columns
 from apps.dx.dx_document.manual_links import requested_target, guide_urls
-from apps.dx.dx_layer1.column_statistics.links import links as column_links
+from apps.dx.dx_layer1.column_statistics.manual_guides import manual_guides
 from apps.dx.dx_layer1.models import ColumnCheckLink
 
 
@@ -62,7 +62,7 @@ class ManualTestRunner(DiscoverRunner):
         return result
 
 urlpatterns = [
-    path('dx/layer1/api/column-alert-links/', column_links),
+    path('dx/layer1/api/column-manual-guides/', manual_guides),
     path('dx/documents/manual/content/', manual.content),
     path('dx/documents/manual/save/', manual.save),
     path('dx/documents/manual/history/', manual.history),
@@ -360,40 +360,14 @@ class ManualTests(TestCase):
             self.assertEqual(400, self.save().status_code)
         self.assertFalse(storage.revisions().exists())
 
-    def test_column_urls_persist_without_date_and_reject_stale_updates(self):
-        endpoint = '/dx/layer1/api/column-alert-links/'
-        payload = dict(country='SEA', product='TV', retailer='Costco', column='original_sku_price',
-                       url='https://www.costco.com/item.html', revision=0)
-        post = lambda body: self.client.post(endpoint, json.dumps(body), content_type='application/json')
-        response = post(payload)
-        self.assertEqual(200, response.status_code, response.content)
-        self.assertEqual('SEA|TV|costco|original_sku_price', response.json()['link']['key'])
-        for day in ('2026-10-21', '2026-10-22'):
-            self.assertEqual(payload['url'], self.client.get(endpoint, {'date': day}).json()['links'][0]['url'])
-        self.assertEqual(409, post(payload).status_code)
-        self.assertEqual(200, post({**payload, 'retailer': 'COSTCO', 'revision': 1, 'url': 'https://www.costco.com/new.html'}).status_code)
-        record = ColumnCheckLink.objects.get()
-        self.assertEqual(2, record.revision)
-        self.assertEqual(2, len(record.history))
-        self.assertEqual(payload['url'], record.history[0]['url'])
-        with override_settings(DEBUG=True):
-            self.assertEqual([], self.client.get(endpoint).json()['links'])
-        self.assertEqual(200, post({**payload, 'product': 'REF'}).status_code)
-        self.assertEqual(2, ColumnCheckLink.objects.count())
-
-    def test_column_urls_validate_urls_auth_and_csrf(self):
-        endpoint = '/dx/layer1/api/column-alert-links/'
-        payload = dict(country='SEA', product='TV', retailer='Costco', column='sku', url='https://www.costco.com/', revision=0)
-        for bad in ('javascript:alert(1)', '//evil.test', 'https://user:pass@example.com/', 'https://example.com/\nfoo'):
-            response = self.client.post(endpoint, json.dumps({**payload, 'url':bad}), content_type='application/json')
-            self.assertEqual(400, response.status_code)
-        self.assertEqual(400, self.client.post(endpoint, json.dumps({**payload, 'retailer':'unknown'}), content_type='application/json').status_code)
+    def test_column_manual_guides_require_dx_access_and_are_read_only(self):
+        endpoint = '/dx/layer1/api/column-manual-guides/'
         self.assertEqual(302, Client().get(endpoint).status_code)
-        denied = Client();denied.force_login(get_user_model().objects.create_user(username='no-dx'))
+        denied = Client()
+        denied.force_login(get_user_model().objects.create_user(username='no-dx'))
         self.assertEqual(403, denied.get(endpoint).status_code)
-        csrf = Client(enforce_csrf_checks=True);csrf.force_login(self.user)
-        self.assertEqual(403, csrf.post(endpoint, json.dumps(payload), content_type='application/json').status_code)
-        self.assertFalse(ColumnCheckLink.objects.exists())
+        self.assertEqual(405, self.client.post(endpoint, {}).status_code)
+        self.assertEqual(404, self.client.get('/dx/layer1/api/column-alert-links/').status_code)
 
     def test_manual_deep_links_resolve_common_product_and_aliases(self):
         data = prepare_data(self.data, [])
@@ -416,13 +390,13 @@ class ManualTests(TestCase):
         self.assertContains(response, '"field": "original_sku_price"')
 
     def test_column_statistics_can_load_only_registered_manual_links(self):
-        endpoint = '/dx/layer1/api/column-alert-links/'
+        endpoint = '/dx/layer1/api/column-manual-guides/'
         with patch.object(ColumnCheckLink.objects, 'filter') as check_urls:
-            response = self.client.get(endpoint, {'guides_only': '1'})
+            response = self.client.get(endpoint)
         check_urls.assert_not_called()
         self.assertEqual(200, response.status_code)
         payload = response.json()
-        self.assertEqual([], payload['links'])
+        self.assertNotIn('links', payload)
         self.assertFalse(payload['manual_error'])
         guides = payload['guides']
         self.assertEqual(PREFIX + '?country=SEA&product=TV&retailer=costco&column=item',

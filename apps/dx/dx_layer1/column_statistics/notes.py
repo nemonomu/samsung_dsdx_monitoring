@@ -1,8 +1,13 @@
-"""Shared remarks for a collected column, independent of the inspection date."""
+"""Dated column remarks and assignment of preserved remarks without a data date."""
+from collections import defaultdict
+from datetime import date, timedelta, timezone as tz
 import json
 import logging
+import re
+from uuid import UUID
 
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError
+from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -10,29 +15,90 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
 from apps.dx.dx_document.manual import dx_access
+from apps.dx.dx_document.manual_catalog import retailer_token
 from apps.dx.dx_layer1.collection_issues.retry import retry_locked_write
-from apps.dx.dx_layer1.models import ColumnStatisticsNote
+from apps.dx.dx_layer1.collection_issues.services import environment
+from apps.dx.dx_layer1.models import ColumnStatisticsNote, ColumnStatisticsNoteEntry
 
-from .links import selection
-from .services import EXCLUDED_COLUMNS
+from .services import EXCLUDED_COLUMNS, catalog
+
+
+def selection(data):
+    country, product, retailer, column = (data.get(k) for k in ('country', 'product', 'retailer', 'column'))
+    if not all(isinstance(v, str) for v in (country, product, retailer, column)):
+        raise ValueError('국가·제품군·리테일러·컬럼을 확인하세요.')
+    if column and not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,119}', column):
+        raise ValueError('컬럼명이 올바르지 않습니다.')
+    token = retailer_token(retailer)
+    if not any(s['country'] == country and s['product'] == product and
+               any(retailer_token(r) == token for r in s['retailers']) for s in catalog()):
+        raise ValueError('등록된 국가·제품군·리테일러를 선택하세요.')
+    return dict(environment=environment(), country=country, product=product, retailer=token, column=column)
+
+
+def source_day(value):
+    try:
+        day = date.fromisoformat(value)
+        if value == day.isoformat() and day <= timezone.localdate(timezone=tz(timedelta(hours=9))):
+            return day
+    except (TypeError, ValueError):
+        pass
+    raise ValueError('판정 데이터일을 확인해주세요.')
 
 
 def serialize(note):
+    item = {'text': note.text, 'created_at': note.created_at.isoformat()}
+    if isinstance(note, ColumnStatisticsNote):
+        return {**item, 'legacy_id': note.pk, 'revision': note.revision,
+                'updated_at': note.updated_at.isoformat()}
+    return {**item, 'created_by': note.created_by}
+
+
+def list_notes(data):
+    scope = selection({**data, 'column': ''})
+    scope.pop('column')
+    day = source_day(data.get('source_date'))
+    grouped = defaultdict(list)
+    for note in ColumnStatisticsNoteEntry.objects.filter(**scope, source_date=day).order_by('-pk'):
+        grouped[note.column].append(serialize(note))
+    unassigned = {}
+    legacy = ColumnStatisticsNote.objects.filter(**scope).filter(
+        Q(source_date=day) | Q(source_date__isnull=True)).exclude(text='')
+    for note in legacy:
+        if note.source_date is None:
+            unassigned[note.column] = serialize(note)
+        else:
+            grouped[note.column].append(serialize(note))
+    return JsonResponse({'notes': grouped, 'unassigned': unassigned})
+
+
+def assign_legacy(identity, day, legacy_id, revision):
+    if type(legacy_id) is not int or not 1 <= legacy_id < 2**53 \
+            or type(revision) is not int or not 1 <= revision < 2**31:
+        raise ValueError('연결할 기존 비고를 확인해주세요.')
+    matching = ColumnStatisticsNote.objects.filter(
+        **identity, pk=legacy_id, revision=revision).exclude(text='')
+    matching.filter(source_date__isnull=True).update(source_date=day)
+    note = matching.filter(source_date=day).first()
     if note is None:
-        return None
-    return dict(text=note.text, revision=note.revision, created_at=note.created_at.isoformat(),
-                updated_at=note.updated_at.isoformat())
+        return JsonResponse({'error': '기존 비고가 변경되었습니다. 다시 조회해주세요.'}, status=409)
+    return JsonResponse({'note': serialize(note)})
 
 
-def save_note(identity, text, revision):
-    with transaction.atomic():
-        if revision == 0:
-            note, created = ColumnStatisticsNote.objects.get_or_create(**identity, defaults={'text': text})
-            return note, created
-        notes = ColumnStatisticsNote.objects.filter(**identity)
-        updated = notes.filter(revision=revision).update(
-            text=text, revision=revision + 1, updated_at=timezone.now())
-        return notes.first(), bool(updated)
+def append_note(identity, day, text, request_id, author):
+    if not isinstance(text, str) or not text.strip() or len(text) > 2000 or '\x00' in text:
+        raise ValueError('비고를 1~2000자로 입력해주세요.')
+    if not isinstance(request_id, str) or len(request_id) != 36:
+        raise ValueError('저장 요청 번호를 확인해주세요.')
+    try:
+        token = UUID(request_id)
+    except ValueError as exc:
+        raise ValueError('저장 요청 번호를 확인해주세요.') from exc
+    values = {**identity, 'source_date': day, 'text': text.strip(), 'created_by': author}
+    note, created = ColumnStatisticsNoteEntry.objects.get_or_create(request_id=token, defaults=values)
+    if not created and any(getattr(note, key) != value for key, value in values.items()):
+        return JsonResponse({'error': '이미 사용한 저장 요청입니다. 다시 조회해주세요.'}, status=409)
+    return JsonResponse({'note': serialize(note)}, status=201 if created else 200)
 
 
 @dx_access
@@ -42,11 +108,7 @@ def save_note(identity, text, revision):
 def notes(request):
     try:
         if request.method == 'GET':
-            scope = selection({**request.GET.dict(), 'column': ''})
-            scope.pop('column')
-            found = ColumnStatisticsNote.objects.filter(**scope)
-            return JsonResponse({'notes': {note.column: serialize(note) for note in found}})
-
+            return list_notes(request.GET.dict())
         if len(request.body) > 16000:
             return JsonResponse({'error': '비고는 최대 2000자까지 입력할 수 있습니다.'}, status=413)
         data = json.loads(request.body)
@@ -55,17 +117,12 @@ def notes(request):
         identity = selection(data)
         if not identity['column'] or identity['column'] in EXCLUDED_COLUMNS:
             raise ValueError('수집 항목을 확인해주세요.')
-        text, revision = data.get('text'), data.get('revision')
-        if not isinstance(text, str) or len(text) > 2000 or '\x00' in text:
-            raise ValueError('비고는 최대 2000자까지 입력할 수 있습니다.')
-        if type(revision) is not int or not 0 <= revision < 2147483647:
-            raise ValueError('저장 버전을 확인해주세요.')
-
-        note, saved = retry_locked_write(lambda: save_note(identity, text.strip(), revision))
-        if not saved:
-            return JsonResponse({'error': '다른 사용자가 먼저 저장했습니다. 비고를 다시 열어 최신 내용을 확인해주세요.',
-                                 'note': serialize(note)}, status=409)
-        return JsonResponse({'note': serialize(note)})
+        day = source_day(data.get('source_date'))
+        if 'legacy_id' in data:
+            return retry_locked_write(lambda: assign_legacy(
+                identity, day, data['legacy_id'], data.get('revision')))
+        return retry_locked_write(lambda: append_note(
+            identity, day, data.get('text'), data.get('request_id'), request.user.get_username()))
     except (json.JSONDecodeError, UnicodeError):
         return JsonResponse({'error': '비고 입력을 확인해주세요.'}, status=400)
     except ValueError as exc:

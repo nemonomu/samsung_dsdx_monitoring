@@ -39,8 +39,8 @@ with sync_playwright() as p:
     def route(request):
         url = request.request.url
         if '/api/' in url:
-            if '/api/column-alert-links/' in url:
-                request.fulfill(json={'links': [], 'manual_error': False, 'guides': {
+            if '/api/column-manual-guides/' in url:
+                request.fulfill(json={'manual_error': False, 'guides': {
                     f'SEA|TV|{retailer.lower()}|sku_status': '/dx/documents/manual/?country=SEA&product=TV&retailer=' + retailer.lower() + '&column=sku_status'
                     for retailer in ('Amazon', 'Bestbuy')}})
                 return
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     page.route('**/*', route)
     page.goto('http://column-alerts.test/?start_date=2026-09-30&end_date=2026-10-02')
     page.evaluate("window.LAYER1={section:'column_alerts'}; window.setSidebarIssueBadge=()=>{}")
-    for script in ['collection-issues.js', 'column-alert-cache.js', 'column-comparison.js', 'column-check-links.js', 'column-alerts.js']:
+    for script in ['collection-issues.js', 'column-alert-cache.js', 'column-comparison.js', 'column-manual-guides.js', 'column-alerts.js']:
         page.add_script_tag(path=str(STATIC / 'js' / script))
     page.wait_for_function("document.querySelector('#cca-progress').textContent.includes('확인 완료')")
     assert len(requests) == 6

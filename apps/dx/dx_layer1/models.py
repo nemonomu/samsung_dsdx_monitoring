@@ -48,6 +48,8 @@ class RetailRankReviewImage(models.Model):
 
 
 class ColumnCheckLink(models.Model):
+    """Preserve old check URLs after the URL editor was retired."""
+
     environment = models.CharField(max_length=10)
     country = models.CharField(max_length=4)
     product = models.CharField(max_length=12)
@@ -71,6 +73,7 @@ class ColumnStatisticsNote(models.Model):
     product = models.CharField(max_length=12)
     retailer = models.CharField(max_length=80)
     column = models.CharField(max_length=120)
+    source_date = models.DateField(null=True)
     text = models.TextField(max_length=2000, blank=True)
     revision = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -80,6 +83,24 @@ class ColumnStatisticsNote(models.Model):
         constraints = [models.UniqueConstraint(
             fields=['environment', 'country', 'product', 'retailer', 'column'],
             name='column_statistics_note_unique')]
+
+
+class ColumnStatisticsNoteEntry(models.Model):
+    environment = models.CharField(max_length=10)
+    country = models.CharField(max_length=4)
+    product = models.CharField(max_length=12)
+    retailer = models.CharField(max_length=80)
+    column = models.CharField(max_length=120)
+    source_date = models.DateField()
+    text = models.TextField(max_length=2000)
+    created_by = models.CharField(max_length=150)
+    created_at = models.DateTimeField(auto_now_add=True)
+    request_id = models.UUIDField(unique=True, editable=False)
+
+    class Meta:
+        indexes = [models.Index(
+            fields=['environment', 'country', 'product', 'retailer', 'source_date'],
+            name='column_note_entry_scope')]
 
 
 class CollectionDailySnapshot(models.Model):

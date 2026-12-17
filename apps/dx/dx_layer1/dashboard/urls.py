@@ -6,7 +6,7 @@ from apps.dx.dx_layer1.collection_statistics import api as statistics_api
 from apps.dx.dx_layer1.collection_statistics.live import current as live_collection
 from apps.dx.dx_layer1.column_statistics import api as column_statistics_api
 from apps.dx.dx_layer1.collection_issues import api as issues_api
-from apps.dx.dx_layer1.column_statistics.links import links as column_links
+from apps.dx.dx_layer1.column_statistics.manual_guides import manual_guides
 from apps.dx.dx_layer1.column_statistics.notes import notes as column_notes
 
 urlpatterns = [
@@ -16,7 +16,7 @@ urlpatterns = [
     path('api/collection-issues/<int:issue_id>/', issues_api.detail, name='api_collection_issue'),
     path('api/collection-issues/<int:issue_id>/action/', issues_api.action, name='api_collection_issue_action'),
     path('column-alerts/', column_statistics_api.alerts_page, name='column_alerts'),
-    path('api/column-alert-links/', column_links, name='column_alert_links'),
+    path('api/column-manual-guides/', manual_guides, name='column_manual_guides'),
     path('column-statistics/', column_statistics_api.page, name='column_statistics'),
     path('api/column-statistics/', column_statistics_api.daily, name='api_column_statistics'),
     path('api/column-statistics/catalog/', column_statistics_api.scope_catalog, name='api_column_statistics_catalog'),

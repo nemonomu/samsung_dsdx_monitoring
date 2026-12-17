@@ -14,7 +14,7 @@ from django.urls import include, path
 from unittest.mock import patch
 from django.db import connections
 from apps.dx.dx_document.models import PostgresManualRevision, PostgresManualImage
-from apps.dx.dx_layer1.column_statistics.links import links as column_links
+from apps.dx.dx_layer1.column_statistics.manual_guides import manual_guides
 
 root = Path(__file__).resolve().parents[1]
 settings.DATABASES['default']['NAME'] = str(root / 'tmp/manual-preview.sqlite3')
@@ -57,7 +57,7 @@ def alert_counts(request):
 urlpatterns = [
     path('', entry),
     path('dx/layer1/column-alerts/', alert_preview),
-    path('dx/layer1/api/column-alert-links/', column_links),
+    path('dx/layer1/api/column-manual-guides/', manual_guides),
     path('dx/layer1/api/column-statistics/', alert_counts),
     path('', include('apps.dx.dx_document.urls')),
     path('accounts/', include(([
