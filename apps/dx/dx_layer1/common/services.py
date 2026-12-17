@@ -5,6 +5,7 @@
 
 from datetime import datetime
 from apps.common.db import dx_table
+from apps.common.dx_check_history import HISTORY, append_history, lock_day
 from apps.common.monitoring_exclusions import DISABLED_CHECK_TYPES
 
 _CHECK_LOG = dx_table('monitoring_check_log')
@@ -138,6 +139,7 @@ def get_check_status(cursor, date_str, layer, include_detail=False):
 def save_check(cursor, conn, date_str, layer, step, sections, username):
     """검수 확인 저장 (step=1: 1차 확인, step=2: 2차 완료)"""
     now = datetime.now()
+    lock_day(cursor, date_str)
 
     for s in sections:
         section = s.get('section', '')
@@ -154,11 +156,21 @@ def save_check(cursor, conn, date_str, layer, step, sections, username):
         rate = round(actual / expected * 100) if expected > 0 else s.get('rate', 0)
 
         if step == 2:
+            cursor.execute(f"""
+                SELECT to_jsonb(c) FROM {_CHECK_LOG} c
+                WHERE crawl_date = %s AND layer = %s AND section = %s AND is_del = 0
+                ORDER BY id DESC LIMIT 1 FOR UPDATE
+            """, (date_str, layer, section))
+            prior = cursor.fetchone()
+            previous = prior[0] if prior else {}
+            if previous.get('confirm_step') == 2:
+                continue
+
             # 2차 완료: 미해결 이슈 체크
             cursor.execute(f"""
                 SELECT COUNT(*) FROM {_CHECK_LOG_ISSUES}
                 WHERE crawl_date = %s AND section = %s AND is_del = 0
-                  AND resolution_status = 'open'
+                  AND COALESCE(resolution_status, 'open') = 'open'
             """, (date_str, section))
             open_count = cursor.fetchone()[0]
             if open_count > 0:
@@ -195,22 +207,15 @@ def save_check(cursor, conn, date_str, layer, step, sections, username):
                         'level': 'warning'
                     }
 
-            # check_log UPDATE (confirm_step=2, 최신 수치 반영)
-            cursor.execute(f"""
-                UPDATE {_CHECK_LOG}
-                SET confirm_step = 2, expected_count = %s, actual_count = %s,
-                    rate = %s, status = %s, updated_id = %s, updated_at = %s
-                WHERE crawl_date = %s AND layer = %s AND section = %s AND is_del = 0
-            """, (expected, actual, rate, s.get('status', 'OK'),
-                  username, now, date_str, layer, section))
-
-            # 기존 check_log_id 조회
-            cursor.execute(f"""
-                SELECT id FROM {_CHECK_LOG}
-                WHERE crawl_date = %s AND layer = %s AND section = %s AND is_del = 0
-            """, (date_str, layer, section))
-            row = cursor.fetchone()
-            if not row:
+            if previous:
+                check_log_id = previous['id']
+                cursor.execute(f"""
+                    UPDATE {_CHECK_LOG}
+                    SET confirm_step = 2, expected_count = %s, actual_count = %s,
+                        rate = %s, status = %s, updated_id = %s, updated_at = %s
+                    WHERE id = %s
+                """, (expected, actual, rate, s.get('status', 'OK'), username, now, check_log_id))
+            else:
                 # 1차 없이 바로 2차 (100% 섹션)
                 cursor.execute(f"""
                     INSERT INTO {_CHECK_LOG}
@@ -223,8 +228,9 @@ def save_check(cursor, conn, date_str, layer, step, sections, username):
                     expected, actual, rate, s.get('status', 'OK'),
                     s.get('memo', ''), username, now
                 ))
-                row = cursor.fetchone()
-            check_log_id = row[0]
+                check_log_id = cursor.fetchone()[0]
+            append_history(cursor, 'check', check_log_id, 'completed', username,
+                           before=previous, after={'confirm_step': 2})
 
             # detail 전체 INSERT (confirm_step=2)
             for d in details:
@@ -308,54 +314,60 @@ def save_check(cursor, conn, date_str, layer, step, sections, username):
 def delete_check(cursor, conn, date_str, layer, section, step, delete_memo, username):
     """검수 확인 취소 (step에 따라 다른 동작)"""
     now = datetime.now()
-
+    lock_day(cursor, date_str)
+    filters = 'crawl_date = %s AND layer = %s AND is_del = 0'
+    params = [date_str, layer]
+    if section:
+        filters += ' AND section = %s'
+        params.append(section)
     if step == 2 and section:
-        # 2차 완료 취소
-        cursor.execute(f"""
-            SELECT id, updated_at FROM {_CHECK_LOG}
-            WHERE crawl_date = %s AND layer = %s AND section = %s AND is_del = 0
-        """, (date_str, layer, section))
-        row = cursor.fetchone()
-        if row:
-            check_log_id = row[0]
-            has_step1 = row[1] is not None
+        filters += ' AND confirm_step = 2'
+    cursor.execute(f'SELECT to_jsonb(c) FROM {_CHECK_LOG} c WHERE {filters} ORDER BY id FOR UPDATE', params)
+    records = [row[0] for row in cursor.fetchall()]
+
+    for record in records:
+        check_log_id = record['id']
+        details, keywords = [], []
+        step1 = None
+        has_step1 = False
+        if step == 2 and section:
             cursor.execute(f"""
-                DELETE FROM {_CHECK_LOG_DETAIL}
-                WHERE check_log_id = %s AND confirm_step = 2
+                SELECT before_state FROM {HISTORY}
+                WHERE entity = 'check' AND record_id = %s AND action = 'completed'
+                ORDER BY id DESC LIMIT 1
             """, (check_log_id,))
-            if has_step1:
+            row = cursor.fetchone()
+            # Earlier versions did not save the original stage. Keep their previous fallback.
+            step1 = row[0] if row else None
+            has_step1 = bool(step1) if row else record['updated_at'] is not None
+            cursor.execute(f"""
+                DELETE FROM {_CHECK_LOG_DETAIL} d
+                WHERE check_log_id = %s AND confirm_step = 2 RETURNING to_jsonb(d)
+            """, (check_log_id,))
+            details = sorted((dr[0] for dr in cursor.fetchall()), key=lambda detail: detail['id'])
+        if has_step1:
+            totals = step1 or record
+            cursor.execute(f"""
+                UPDATE {_CHECK_LOG}
+                SET confirm_step = 1, expected_count = %s, actual_count = %s, rate = %s, status = %s,
+                    updated_id = %s, updated_at = %s, delete_memo = %s
+                WHERE id = %s
+            """, (totals['expected_count'], totals['actual_count'], totals['rate'], totals['status'],
+                  username, now, delete_memo, check_log_id))
+        else:
+            if section:
                 cursor.execute(f"""
-                    UPDATE {_CHECK_LOG}
-                    SET confirm_step = 1, updated_id = %s, updated_at = %s, delete_memo = %s
-                    WHERE id = %s
-                """, (username, now, delete_memo, check_log_id))
-            else:
-                cursor.execute(f"DELETE FROM {_CHECK_LOG_KEYWORDS} WHERE check_log_id = %s", (check_log_id,))
-                cursor.execute(f"""
-                    UPDATE {_CHECK_LOG}
-                    SET is_del = 1, updated_id = %s, updated_at = %s, delete_memo = %s
-                    WHERE id = %s
-                """, (username, now, delete_memo, check_log_id))
-    elif section:
-        # 1차 확인 취소
-        cursor.execute(f"""
-            SELECT id FROM {_CHECK_LOG}
-            WHERE crawl_date = %s AND layer = %s AND section = %s AND is_del = 0
-        """, (date_str, layer, section))
-        del_row = cursor.fetchone()
-        if del_row:
-            cursor.execute(f"DELETE FROM {_CHECK_LOG_KEYWORDS} WHERE check_log_id = %s", (del_row[0],))
-        cursor.execute(f"""
-            UPDATE {_CHECK_LOG}
-            SET is_del = 1, updated_id = %s, updated_at = %s, delete_memo = %s
-            WHERE crawl_date = %s AND layer = %s AND section = %s AND is_del = 0
-        """, (username, now, delete_memo, date_str, layer, section))
-    else:
-        cursor.execute(f"""
-            UPDATE {_CHECK_LOG}
-            SET is_del = 1, updated_id = %s, updated_at = %s, delete_memo = %s
-            WHERE crawl_date = %s AND layer = %s AND is_del = 0
-        """, (username, now, delete_memo, date_str, layer))
+                    DELETE FROM {_CHECK_LOG_KEYWORDS} k WHERE check_log_id = %s RETURNING to_jsonb(k)
+                """, (check_log_id,))
+                keywords = [kw[0] for kw in cursor.fetchall()]
+            cursor.execute(f"""
+                UPDATE {_CHECK_LOG} SET is_del = 1, updated_id = %s, updated_at = %s, delete_memo = %s
+                WHERE id = %s
+            """, (username, now, delete_memo, check_log_id))
+        append_history(cursor, 'check', check_log_id, 'completion_cancelled' if step == 2 and section else 'cancelled',
+                       username, before={'check': record, 'details': details, 'keywords': keywords},
+                       after={'confirm_step': 1, 'is_del': 0} if has_step1 else {'is_del': 1},
+                       reason=delete_memo)
 
     conn.commit()
-    return {'success': True, 'deleted': cursor.rowcount}
+    return {'success': True, 'deleted': len(records)}

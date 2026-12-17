@@ -3,7 +3,12 @@ Layer 4 마감기록 Services — 검수 이력 조회, 메모 수정
 """
 
 from datetime import datetime
-from apps.common.db import dx_connection
+from apps.common.db import dx_connection, dx_table
+from apps.common.dx_check_history import append_history, record_history
+
+CHECK_LOG = dx_table('monitoring_check_log')
+CHECK_DETAILS = dx_table('monitoring_check_log_detail')
+CHECK_KEYWORDS = dx_table('monitoring_check_log_keywords')
 
 
 def _get_target_sections(date_str):
@@ -25,11 +30,11 @@ def _get_target_sections(date_str):
 def get_check_log_list(date_str, layer):
     """단일 날짜 검수 이력 조회 (활성 + 취소 포함)"""
     with dx_connection() as (conn, cursor):
-        cursor.execute("""
+        cursor.execute(f"""
             SELECT id, section, expected_count, actual_count, rate, status, memo,
                    is_del, delete_memo, created_id, created_at, updated_id, updated_at,
                    confirm_step
-            FROM monitoring_check_log
+            FROM {CHECK_LOG}
             WHERE crawl_date = %s AND layer = %s
             ORDER BY section, created_at DESC
         """, (date_str, layer))
@@ -53,6 +58,7 @@ def get_check_log_list(date_str, layer):
                 'confirm_step': row[13],
             })
 
+        record_history(cursor, 'check', logs)
     active_count = sum(1 for l in logs if l['is_del'] == 0)
     return {
         'success': True,
@@ -62,28 +68,39 @@ def get_check_log_list(date_str, layer):
     }
 
 
-def update_check_memo(log_id, memo, username):
+def update_check_memo(log_id, memo, username, previous_memo=None):
     """검수 기록 메모 수정"""
     now = datetime.now()
     with dx_connection() as (conn, cursor):
-        cursor.execute("""
-            UPDATE monitoring_check_log
+        cursor.execute(f"""
+            SELECT to_jsonb(c) FROM {CHECK_LOG} c
+            WHERE id = %s AND is_del = 0 FOR UPDATE
+        """, (log_id,))
+        row = cursor.fetchone()
+        if not row or (previous_memo is not None and (row[0]['memo'] or '') != previous_memo):
+            return {'success': False, 'error': '마감 기록이 변경되었습니다. 새로고침 후 다시 확인하세요.'}
+        previous = row[0]
+        if (previous['memo'] or '') == memo:
+            return {'success': True, 'updated': 0}
+        cursor.execute(f"""
+            UPDATE {CHECK_LOG}
             SET memo = %s, updated_id = %s, updated_at = %s
-            WHERE id = %s AND is_del = 0
+            WHERE id = %s
         """, (memo, username, now, log_id))
-        updated = cursor.rowcount
+        append_history(cursor, 'check', log_id, 'memo_updated', username,
+                       before={'memo': previous['memo'], 'check': previous}, after={'memo': memo})
         conn.commit()
 
-    return {'success': True, 'updated': updated}
+    return {'success': True, 'updated': 1}
 
 
 def get_check_status(date_str, layer, include_detail=False):
     """날짜별 검수 확인 상태 조회 (운영 테이블 직접 참조)"""
     with dx_connection() as (conn, cursor):
-        cursor.execute("""
+        cursor.execute(f"""
             SELECT id, section, expected_count, actual_count, rate, status, memo,
                    created_id, created_at, updated_id, updated_at, confirm_step
-            FROM monitoring_check_log
+            FROM {CHECK_LOG}
             WHERE crawl_date = %s AND layer = %s AND is_del = 0
             ORDER BY id
         """, (date_str, layer))
@@ -111,7 +128,7 @@ def get_check_status(date_str, layer, include_detail=False):
                 SELECT d.id, d.section, d.category, d.time_slot, d.retailer,
                        d.item_name, d.expected_count, d.actual_count, d.rate, d.status,
                        d.issue_id, d.confirm_step
-                FROM monitoring_check_log_detail d
+                FROM {CHECK_DETAILS} d
                 WHERE d.check_log_id IN ({placeholders})
                 ORDER BY d.confirm_step, d.id
             """, check_log_ids)
@@ -137,7 +154,7 @@ def get_check_status(date_str, layer, include_detail=False):
             kw_map = {}
             cursor.execute(f"""
                 SELECT check_log_id, category, product_name, event_name, event_date
-                FROM monitoring_check_log_keywords
+                FROM {CHECK_KEYWORDS}
                 WHERE check_log_id IN ({','.join(['%s'] * len(check_log_ids))})
                 ORDER BY id
             """, check_log_ids)
@@ -149,6 +166,7 @@ def get_check_status(date_str, layer, include_detail=False):
             for sec_key, sec_data in sections.items():
                 if sec_data['id'] in kw_map:
                     sec_data['missing_keywords'] = kw_map[sec_data['id']]
+            record_history(cursor, 'check', list(sections.values()))
 
     target_count = _get_target_sections(date_str)
     return {

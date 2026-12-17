@@ -21,6 +21,10 @@ class Layer1CheckServiceTests(unittest.TestCase):
                     'apps.common.monitoring_exclusions',
                     DISABLED_CHECK_TYPES=frozenset(),
                 ),
+                'apps.common.dx_check_history': module_stub(
+                    'apps.common.dx_check_history', HISTORY='test_monitoring_check_history',
+                    append_history=Mock(), lock_day=Mock(),
+                ),
             },
         )
 
@@ -72,9 +76,9 @@ class Layer1CheckServiceTests(unittest.TestCase):
 
     def test_tse_completion_is_allowed_at_98_percent(self):
         cursor = ScriptedCursor([
+            {'fetchone': ({'id': 41, 'confirm_step': 1},)},
             {'fetchone': (0,)},
             {},
-            {'fetchone': (41,)},
             {},
             {},
             {},
@@ -88,17 +92,18 @@ class Layer1CheckServiceTests(unittest.TestCase):
 
         self.assertTrue(result['success'])
         self.assertEqual(6, len(cursor.calls))
-        update_params = cursor.calls[1][1]
+        update_params = cursor.calls[2][1]
         self.assertEqual((900, 882, 98), update_params[:3])
-        self.assertEqual('tse_retail', update_params[-1])
+        self.assertEqual(41, update_params[-1])
+        self.assertEqual('tse_retail', cursor.calls[0][1][-1])
         connection.commit.assert_called_once_with()
         connection.rollback.assert_not_called()
 
     def test_siel_completion_is_allowed_below_100_percent(self):
         cursor = ScriptedCursor([
+            {'fetchone': ({'id': 42, 'confirm_step': 1},)},
             {'fetchone': (0,)},
             {},
-            {'fetchone': (42,)},
             {},
             {},
             {},
@@ -114,7 +119,7 @@ class Layer1CheckServiceTests(unittest.TestCase):
 
         self.assertIn('siel_retail', self.service.ALL_SECTIONS)
         self.assertTrue(result['success'])
-        self.assertEqual('siel_retail', cursor.calls[1][1][-1])
+        self.assertEqual('siel_retail', cursor.calls[0][1][-1])
         connection.commit.assert_called_once_with()
         connection.rollback.assert_not_called()
 
@@ -147,7 +152,7 @@ class Layer1CheckServiceTests(unittest.TestCase):
         connection.rollback.assert_not_called()
 
     def test_seda_completion_and_details_are_persisted_below_100_percent(self):
-        cursor = ScriptedCursor([{'fetchone': (0,)}, {}, {'fetchone': (43,)}, {}])
+        cursor = ScriptedCursor([{'fetchone': ({'id': 43, 'confirm_step': 1},)}, {'fetchone': (0,)}, {}, {}])
         connection = Mock()
 
         result = self.service.save_check(
@@ -157,9 +162,9 @@ class Layer1CheckServiceTests(unittest.TestCase):
 
         self.assertTrue(result['success'])
         self.assertEqual(4, len(cursor.calls))
-        self.assertIn('SET confirm_step = 2', cursor.calls[1][0])
-        self.assertEqual((300, 294, 98), cursor.calls[1][1][:3])
-        self.assertEqual(('2026-09-21', 1, 'seda_retail'), cursor.calls[1][1][-3:])
+        self.assertIn('SET confirm_step = 2', cursor.calls[2][0])
+        self.assertEqual((300, 294, 98), cursor.calls[2][1][:3])
+        self.assertEqual(('2026-09-21', 1, 'seda_retail'), cursor.calls[0][1])
         self.assertIn('INSERT INTO test_monitoring_check_log_detail', cursor.calls[3][0])
         self.assertEqual((43, '2026-09-21', 1, 'seda_retail', 'REF', '', 'Magalu'),
                          cursor.calls[3][1][:7])
@@ -167,7 +172,7 @@ class Layer1CheckServiceTests(unittest.TestCase):
         connection.rollback.assert_not_called()
 
     def test_seda_completion_still_blocks_unresolved_issues(self):
-        cursor = ScriptedCursor([{'fetchone': (1,)}])
+        cursor = ScriptedCursor([{'fetchone': None}, {'fetchone': (1,)}])
         connection = Mock()
 
         result = self.service.save_check(
@@ -193,7 +198,7 @@ class Layer1CheckServiceTests(unittest.TestCase):
                 self.assertEqual(('2026-09-21', 1), cursor.calls[0][1])
 
     def test_non_retail_section_still_requires_full_completion(self):
-        cursor = ScriptedCursor([{'fetchone': (0,)}])
+        cursor = ScriptedCursor([{'fetchone': None}, {'fetchone': (0,)}])
         connection = Mock()
         section = {
             'section': 'youtube',
@@ -212,9 +217,30 @@ class Layer1CheckServiceTests(unittest.TestCase):
 
         self.assertFalse(result['success'])
         self.assertIn('99%', result['error'])
-        self.assertEqual(1, len(cursor.calls))
+        self.assertEqual(2, len(cursor.calls))
         connection.rollback.assert_called_once_with()
         connection.commit.assert_not_called()
+
+    def test_second_cancel_keeps_details_in_history_and_restores_first_totals(self):
+        completed = dict(id=43, confirm_step=2, expected_count=300, actual_count=300, rate=100, status='OK')
+        first = dict(confirm_step=1, expected_count=300, actual_count=294, rate=98, status='WARNING')
+        detail = dict(id=51, confirm_step=2, actual_count=300)
+        cursor = ScriptedCursor([
+            {'fetchall': [(completed,)]},
+            {'fetchone': (first,)},
+            {'fetchall': [(detail,)]},
+            {},
+        ])
+        connection = Mock()
+        with patch.object(self.service, 'append_history') as append:
+            result = self.service.delete_check(cursor, connection, '2026-09-21', 1,
+                                               'seda_retail', 2, '재확인 필요', 'tester')
+        self.assertEqual({'success': True, 'deleted': 1}, result)
+        self.assertEqual((300, 294, 98, 'WARNING'), cursor.calls[3][1][:4])
+        append.assert_called_once_with(cursor, 'check', 43, 'completion_cancelled', 'tester',
+                                       before={'check': completed, 'details': [detail], 'keywords': []},
+                                       after={'confirm_step': 1, 'is_del': 0}, reason='재확인 필요')
+        connection.commit.assert_called_once_with()
 
 
 if __name__ == '__main__':

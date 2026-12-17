@@ -4,6 +4,7 @@
 {% block page_title %}마감기록{% endblock %}
 
 {% block layer4_css %}
+<link rel="stylesheet" href="{% static 'dx_layer4/css/closeout-history.css' %}">
 <style>
     .stats-grid {
         display: grid;
@@ -91,6 +92,7 @@
         font-size: 14px;
         border-bottom: 1px solid var(--border-color);
         color: var(--text-primary);
+        vertical-align: top;
     }
     .log-table tr:last-child td { border-bottom: none; }
 
@@ -105,41 +107,27 @@
     .badge-warning { background: #fef3c7; color: #92400e; }
     .badge-critical { background: #fee2e2; color: #991b1b; }
 
-    .memo-text {
-        font-size: 12px;
-        color: #92400e;
-        background: #fef3c7;
-        padding: 3px 8px;
-        border-radius: 4px;
-        display: inline-block;
-        max-width: 240px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        vertical-align: middle;
-    }
     .time-text { font-size: 13px; color: var(--text-secondary); }
-
-    .memo-cell {
-        cursor: pointer;
-        border-radius: 4px;
-        padding: 2px 4px;
-        margin: -2px -4px;
-        transition: background 0.15s;
-    }
-    .memo-cell:hover { background: #f1f5f9; }
-    .memo-empty {
-        color: var(--text-secondary);
-        opacity: 0.4;
-        font-size: 13px;
-    }
-    .memo-empty:hover { opacity: 0.7; }
 
     .cl-empty-state {
         text-align: center;
         padding: 48px;
         color: var(--text-secondary);
         font-size: 14px;
+    }
+    @media (max-width: 680px) {
+        .stats-grid {gap:8px;margin-bottom:16px}
+        .stat-card {padding:10px}
+        .stat-card .label {word-break:keep-all}
+        .log-table,.log-table tbody {display:block}
+        .log-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+        .log-table tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:10px 12px}
+        .log-table tr+tr {border-top:1px solid var(--border-color)}
+        .log-table td {padding:3px 0;border:0;overflow-wrap:anywhere}
+        .log-table td:last-child {grid-column:1 / -1}
+        .log-table td[data-label]::before {
+            content:attr(data-label);display:block;font-size:11px;color:var(--text-secondary)
+        }
     }
 </style>
 {% endblock %}
@@ -152,11 +140,11 @@
         <div class="value" id="active-count">-</div>
     </div>
     <div class="stat-card">
-        <div class="label">전체 이력</div>
+        <div class="label">마감 기록</div>
         <div class="value" id="total-logs" style="color: var(--layer-color);">-</div>
     </div>
     <div class="stat-card">
-        <div class="label">취소 건수</div>
+        <div class="label">취소된 기록</div>
         <div class="value" id="deleted-count" style="color: var(--text-secondary);">-</div>
     </div>
 </div>
@@ -164,7 +152,7 @@
 <!-- Tabs + Table -->
 <div class="log-tabs">
     <button class="log-tab active" id="tabActive" onclick="switchCheckTab('active')">현재 상태 <span class="tab-count count-zero" id="tabActiveCount">0</span></button>
-    <button class="log-tab" id="tabDeleted" onclick="switchCheckTab('deleted')">취소 이력 <span class="tab-count count-zero" id="tabDeletedCount">0</span></button>
+    <button class="log-tab" id="tabDeleted" onclick="switchCheckTab('deleted')">취소된 기록 <span class="tab-count count-zero" id="tabDeletedCount">0</span></button>
 </div>
 <div class="checks-section">
     <table class="log-table" id="tableActive">
@@ -172,8 +160,8 @@
             <tr>
                 <th>섹션</th>
                 <th>검수 상태</th>
-                <th>확인자</th>
-                <th>확인시간</th>
+                <th>등록자</th>
+                <th>등록 시각</th>
                 <th>메모</th>
             </tr>
         </thead>
@@ -186,8 +174,8 @@
             <tr>
                 <th>섹션</th>
                 <th>검수 상태</th>
-                <th>확인자</th>
-                <th>확인시간</th>
+                <th>등록자</th>
+                <th>등록 시각</th>
                 <th>취소자</th>
                 <th>취소시간</th>
                 <th>취소 사유</th>
@@ -202,5 +190,6 @@
 
 {% block layer4_js %}
 <script src="{% static 'dx_layer4/js/common.js' %}?v=1"></script>
-<script src="{% static 'dx_layer4/js/check-log.js' %}?v=1"></script>
+<script src="{% static 'dx_layer4/js/closeout-history.js' %}?v=1"></script>
+<script src="{% static 'dx_layer4/js/check-log.js' %}?v=history-1"></script>
 {% endblock %}

@@ -1,0 +1,10 @@
+.l4-history {margin-top:8px;text-align:left;white-space:normal}
+.l4-history summary {cursor:pointer;color:var(--page-color);font-weight:600;font-size:12px}
+.l4-history ol {list-style:none;padding:0;margin:8px 0 0;max-height:22rem;overflow:auto}
+.l4-history ol>li {padding:8px;border-top:1px solid var(--border-color)}
+.l4-history small {display:block;color:var(--text-secondary);margin-top:4px}
+.l4-history p {margin:5px 0;font-size:12px}
+.l4-history-text {white-space:pre-wrap;overflow-wrap:anywhere}
+.l4-memo-edit {padding:4px 6px;border:0;background:transparent;color:var(--page-color);cursor:pointer;text-align:left;font:inherit;font-size:12px}
+.l4-memo-edit:hover {text-decoration:underline}
+.badge-neutral {background:var(--bg-tertiary);color:var(--text-secondary)}
