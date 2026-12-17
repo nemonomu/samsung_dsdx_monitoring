@@ -82,7 +82,7 @@
         legacy.hidden = !previous;
         if (previous) {
             document.getElementById('ccs-note-legacy-title').textContent =
-                previous.has_excerpt ? '날짜를 확인한 부분이 있는 기존 원문' : '데이터일 미확인 기존 비고';
+                previous.has_excerpt ? '기존 원문 보기' : '날짜 미확인 원문 보기';
             document.getElementById('ccs-note-legacy-meta').textContent = legacyTime(previous);
             document.getElementById('ccs-note-legacy-text').textContent = previous.text;
             assign.hidden = previous.has_excerpt;
@@ -145,6 +145,7 @@
             `${target}\n판정 데이터일 ${scope.source_date} · 검수일 ${inspection_date}`;
         history.textContent = '메모를 불러오는 중입니다.';
         legacy.hidden = notice.hidden = true;
+        legacy.open = false;
         input.value = '';
         updateControls();
         dialog.showModal();

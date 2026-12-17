@@ -51,13 +51,14 @@
 .ccs-note-dialog {width:min(560px,calc(100% - 28px));max-height:calc(100% - 28px);margin:auto;padding:20px;border:1px solid #ccd9e3;border-radius:10px;color:#294452;box-sizing:border-box}
 .ccs-note-dialog::backdrop {background:#14263866}
 .ccs-note-dialog h3 {margin:0 0 5px;font-size:16px}
+.ccs-note-dialog form {display:flex;flex-direction:column;max-height:calc(100dvh - 70px)}
 .ccs-note-scope {white-space:pre-line}
-.ccs-note-history {max-height:30vh;overflow:auto}
+.ccs-note-body {min-height:0;overflow:auto}
 .ccs-note-history ol {list-style:none;padding:0;margin:0}
 .ccs-note-history li,.ccs-note-legacy {border-top:1px solid #e1e9ee;padding:8px 0}
 .ccs-note-history p,.ccs-note-legacy p {margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .ccs-note-history small,.ccs-note-legacy small {color:#516a76}
-.ccs-note-legacy h4 {margin:0;font-size:13px}
+.ccs-note-legacy summary {cursor:pointer;font-size:13px;font-weight:600}
 .ccs-note-legacy button[hidden] {display:none}
 .ccs-note-dialog label {display:block;margin:16px 0 6px;font-size:13px;font-weight:600}
 .ccs-note-dialog textarea {box-sizing:border-box;width:100%;min-height:106px;padding:9px 10px;resize:vertical;border:1px solid #b9cad8;border-radius:6px;font:inherit}

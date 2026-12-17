@@ -3,13 +3,15 @@
         {% csrf_token %}
         <h3 id="ccs-note-title"></h3>
         <p id="ccs-note-scope" class="cs-muted ccs-note-scope"></p>
-        <div class="ccs-note-history" id="ccs-note-history" aria-live="polite"></div>
-        <section id="ccs-note-legacy" class="ccs-note-legacy" hidden>
-            <h4 id="ccs-note-legacy-title">데이터일 미확인 기존 비고</h4>
-            <small id="ccs-note-legacy-meta"></small>
-            <p id="ccs-note-legacy-text"></p>
-            <button type="button" class="ccs-link" id="ccs-note-assign"></button>
-        </section>
+        <div class="ccs-note-body">
+            <div class="ccs-note-history" id="ccs-note-history" aria-live="polite"></div>
+            <details id="ccs-note-legacy" class="ccs-note-legacy" hidden>
+                <summary id="ccs-note-legacy-title">날짜 미확인 원문</summary>
+                <small id="ccs-note-legacy-meta"></small>
+                <p id="ccs-note-legacy-text"></p>
+                <button type="button" class="ccs-link" id="ccs-note-assign"></button>
+            </details>
+        </div>
         <label for="ccs-note-text">새 메모</label>
         <textarea id="ccs-note-text" maxlength="2000" rows="3" required></textarea>
         <p id="ccs-note-error" class="ccs-note-error" role="alert" hidden></p>
