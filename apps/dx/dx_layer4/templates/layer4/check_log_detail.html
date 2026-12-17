@@ -143,6 +143,17 @@
         font-size: 14px;
         font-weight: 600;
     }
+    .cl-issue-title-link {
+        padding: 0;
+        border: 0;
+        color: var(--page-color);
+        background: transparent;
+        cursor: pointer;
+        font: inherit;
+        text-align: left;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
     .cl-issue-card-actions {
         flex-wrap: wrap;
         display: flex;
@@ -184,6 +195,13 @@
         font-weight: 700;
         margin: 0 0 20px 0;
     }
+    #issueDetail {
+        box-sizing: border-box;
+        border: 0;
+        color: var(--text-primary);
+    }
+    #issueDetail::backdrop { background: rgba(0,0,0,0.4); }
+    #issueDetail .cl-issue-card-actions { margin-top: 16px; }
     .cl-issue-form-row {
         display: flex;
         gap: 12px;
@@ -265,6 +283,15 @@
         <div id="issueList"></div>
     </div>
 </div>
+
+<dialog class="cl-issue-modal" id="issueDetail" aria-labelledby="issueDetailTitle">
+    <div class="cl-issue-card-header">
+        <h3 id="issueDetailTitle"></h3>
+        <form method="dialog"><button type="submit" class="l4-memo-edit" autofocus>닫기</button></form>
+    </div>
+    <div id="issueDetailContent"></div>
+    <div class="cl-issue-card-actions" id="issueDetailActions"></div>
+</dialog>
 
 <div class="cl-issue-modal-overlay" id="issueModal">
     <div class="cl-issue-modal" role="dialog" aria-modal="true" aria-labelledby="issueModalTitle">
@@ -584,28 +611,50 @@ async function loadIssues(showFor) {
     }
 }
 
-function issueCard(item) {
+function issueBadge(item) {
     var resolved = item.resolution_status === 'resolved';
     var deleted = item.is_del === 1;
     var state = deleted ? '삭제됨' : (resolved ? '해결' : '미해결');
     var badgeStyle = deleted ? 'badge-warning' : (resolved ? 'badge-ok' : 'badge-critical');
-    var html = '<article class="cl-issue-card"><div class="cl-issue-card-header">'
-        + '<span class="cl-issue-card-title"><span class="badge ' + badgeStyle + '">' + state + '</span> '
-        + clEscapeHtml(item.title) + '</span><div class="cl-issue-card-actions">';
-    if (!deleted) {
-        var buttons = {edit:'수정', action_added:'조치 추가', [resolved ? 'reopened' : 'resolved']:resolved ? '재개' : '해결', delete:'삭제'};
-        for (var [action, label] of Object.entries(buttons)) {
-            html += '<button type="button" class="l4-memo-edit" data-issue-action="' + action
-                + '" data-issue-id="' + item.id + '">' + label + '</button>';
-        }
-    }
-    html += '</div></div>';
+    return '<span class="badge ' + badgeStyle + '">' + state + '</span>';
+}
+
+function issueButtons(item, buttons) {
+    return Object.entries(buttons).map(([action, label]) =>
+        '<button type="button" class="l4-memo-edit" data-issue-action="' + action
+        + '" data-issue-id="' + item.id + '">' + label + '</button>').join('');
+}
+
+function issueFields(item) {
+    var html = '';
     var fields = {issue_date:'일시',symptom:'현상',cause:'원인',action:'최근 조치',resolution_memo:'해결 사유'};
     for (var [key, label] of Object.entries(fields)) {
         if (item[key]) html += '<p class="cl-issue-field">' + label + ' · <strong class="l4-history-text">'
             + clEscapeHtml(item[key]) + '</strong></p>';
     }
-    return html + CloseoutHistory.show(item.history) + '</article>';
+    return html + CloseoutHistory.show(item.history);
+}
+
+function issueCard(item) {
+    var buttons = {action_added:'조치 추가'};
+    if (item.resolution_status !== 'resolved') buttons.resolved = '해결';
+    return '<article class="cl-issue-card"><div class="cl-issue-card-header">'
+        + '<span class="cl-issue-card-title">' + issueBadge(item)
+        + ' <button type="button" class="cl-issue-title-link" data-issue-action="detail" data-issue-id="' + item.id
+        + '" aria-haspopup="dialog" aria-label="' + clEscapeHtml(item.title) + ' 상세">' + clEscapeHtml(item.title) + '</button></span>'
+        + '<div class="cl-issue-card-actions">' + (item.is_del === 1 ? '' : issueButtons(item, buttons))
+        + '</div></div>' + issueFields(item) + '</article>';
+}
+
+function showIssueDetails(item) {
+    var dialog = document.getElementById('issueDetail');
+    document.getElementById('issueDetailTitle').textContent = item.title;
+    document.getElementById('issueDetailContent').innerHTML = issueBadge(item) + issueFields(item);
+    var buttons = {edit:'수정'};
+    if (item.resolution_status === 'resolved') buttons.reopened = '재개';
+    buttons.delete = '삭제';
+    document.getElementById('issueDetailActions').innerHTML = item.is_del === 1 ? '' : issueButtons(item, buttons);
+    dialog.showModal();
 }
 
 function renderIssueList(items, showFor) {
@@ -622,17 +671,15 @@ function renderIssueList(items, showFor) {
             + deleted.length + '건</summary>' + deleted.map(issueCard).join('') + '</details>');
     }
     if (showFor) {
+        var archive = el.querySelector('[data-deleted-issues]');
+        if (_issueItems.get(showFor)?.is_del === 1 && archive) archive.open = true;
         var control = el.querySelector('[data-issue-id="' + showFor + '"]');
         var card = control?.closest('.cl-issue-card');
         var panel = card?.querySelector('.l4-history');
         if (panel) {
             panel.open = true;
             panel.querySelector('summary')?.focus();
-        } else if (_issueItems.get(showFor)?.is_del === 1) {
-            var archive = el.querySelector('[data-deleted-issues]');
-            archive.open = true;
-            archive.querySelector('summary').focus();
-        }
+        } else control?.focus();
     }
 }
 
@@ -666,7 +713,6 @@ function openIssueForm(issue) {
     document.getElementById('issueCause').value = issue ? (issue.cause || '') : '';
     document.getElementById('issueAction').value = issue ? (issue.action || '') : '';
 
-    // Existing issues have explicit Resolve and Reopen actions in the list.
     document.getElementById('issueResolvedRow').hidden = Boolean(_editingIssueId);
     document.getElementById('issueResolved').checked = issue ? (issue.resolution_status === 'resolved') : false;
 
@@ -769,6 +815,7 @@ async function changeIssue(item, event) {
         showToast('이슈 이력을 저장했습니다.', 'success');
         loadIssues(item.id);
         loadDetail();
+        return true;
     } catch (error) {
         showToast('이슈 처리 중 오류가 발생했습니다.', 'error');
     } finally {
@@ -776,14 +823,28 @@ async function changeIssue(item, event) {
     }
 }
 
-document.getElementById('issueList').addEventListener('click', function(event) {
+async function onIssueAction(event) {
     var button = event.target.closest('[data-issue-action]');
     if (!button || _issueBusy) return;
     var item = _issueItems.get(Number(button.dataset.issueId));
     if (!item) return;
-    if (button.dataset.issueAction === 'edit') openIssueForm(item);
-    else changeIssue(item, button.dataset.issueAction);
-});
+    var action = button.dataset.issueAction;
+    if (action === 'detail') {
+        showIssueDetails(item);
+        return;
+    }
+    var dialog = document.getElementById('issueDetail');
+    var fromDetail = dialog.contains(button);
+    if (fromDetail) dialog.close();
+    if (action === 'edit') {
+        openIssueForm(item);
+    } else if (!await changeIssue(item, action) && fromDetail) {
+        showIssueDetails(item);
+    }
+}
+
+document.getElementById('issueList').addEventListener('click', onIssueAction);
+document.getElementById('issueDetail').addEventListener('click', onIssueAction);
 
 document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape' && document.getElementById('issueModal').classList.contains('active')) closeIssueForm();
