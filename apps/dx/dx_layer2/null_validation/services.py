@@ -150,7 +150,7 @@ def _get_sea_null_columns(product, retailer):
     if costco_layer2.lowes_dryer.matches(product, retailer):
         return costco_layer2.lowes_dryer.NULL_COLUMNS
     if costco_layer2.bestbuy_dryer.matches(product, retailer):
-        return (*costco_layer2.NULL_COLUMNS['ldy_dryer'], 'sku')
+        return costco_layer2.NULL_COLUMNS['ldy_dryer']
     columns = SEA_NULL_COLUMNS[product]
     if product == 'ldy' and str(retailer or '').strip().lower() == 'lowes':
         return (*columns, 'ldy_capacity')

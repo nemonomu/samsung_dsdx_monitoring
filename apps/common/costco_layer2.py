@@ -11,7 +11,7 @@ COMMON = ('country', 'account_name', 'item', 'retailer_sku_name',
 NULL_COLUMNS = {'tv': (*COMMON, 'screen_size'),
                 'ref': (*COMMON, 'sku', 'ref_capacity'),
                 'ldy': (*COMMON, 'sku', 'ldy_capacity'),
-                'ldy_dryer': (*COMMON, 'capacity')}
+                'ldy_dryer': (*COMMON, 'capacity', 'sku')}
 FORMAT_COMMON = ('account_name', 'country', 'calendar_week', *METRICS, *PRICES)
 FORMAT_COLUMNS = {
     'tv': (*FORMAT_COMMON, 'screen_size'),

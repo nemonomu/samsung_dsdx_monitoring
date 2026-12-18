@@ -43,8 +43,8 @@ class BestbuyDryerTests(unittest.TestCase):
         config = [dict(db_rows()[0], table_name=TABLE, date_column='crawl_datetime',
                        category=CATEGORY, check_name='bestbuy_sea_ldy_dryer',
                        group_display_name='Bestbuy', check_column=field)
-                  for field in (*policy.NULL_COLUMNS['ldy_dryer'], 'sku', 'loading_type', 'savings')]
-        stubs['apps.common.db'].execute_dx_query = lambda *_: config
+                  for field in (*policy.NULL_COLUMNS['ldy_dryer'], 'loading_type', 'savings')]
+        stubs['apps.common.db'].execute_dx_query = lambda *_, **kwargs: config
         cls.null = load_module('apps/dx/dx_layer2/null_validation/services.py', 'bestbuy_dryer_null_test', stubs)
         cls.dup = load_module('apps/dx/dx_layer2/anomaly_validation/services.py', 'bestbuy_dryer_dup_test', anomaly_stubs())
         SEALayer2DataEditTests.setUpClass()
@@ -95,7 +95,7 @@ class BestbuyDryerTests(unittest.TestCase):
 
     def test_null_fields_and_missing_semantics(self):
         fields = self.null.load_null_check_config()[CATEGORY]['checks']['bestbuy']['columns']
-        self.assertEqual(set((*policy.NULL_COLUMNS['ldy_dryer'], 'sku')), set(fields))
+        self.assertEqual(set((*policy.COMMON, 'capacity', 'sku')), set(fields))
         self.assertEqual(11, len(fields))
         for value in ('0', 0, 'Not yet reviewed'):
             self.assertFalse(self.null._is_field_null(value, 'both'))

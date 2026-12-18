@@ -1,4 +1,4 @@
--- Costco dryer only: 10 NULL columns; sku/loading_type are not required.
+-- Costco dryer only: 11 NULL columns including sku, excluding loading_type.
 -- Idempotent configuration only; no source-data, format or cross-field changes.
 -- Run on the monitoring database after deploying the matching application code.
 BEGIN;
@@ -26,6 +26,7 @@ FROM _costco_sources s CROSS JOIN (VALUES
  ('main_rank', FALSE, FALSE), ('bsr_rank', FALSE, FALSE)
 ) c(column_name, required, editable);
 INSERT INTO _costco_columns VALUES
+ ('sea_ldy_dryer', 'sku', TRUE, TRUE),
  ('sea_ldy_dryer', 'capacity', TRUE, TRUE);
 
 UPDATE public.monitoring_retail_columns t
@@ -94,7 +95,7 @@ FROM _costco_null n
 WHERE NOT EXISTS (SELECT 1 FROM public.monitoring_null_column t
  WHERE t.group_id = n.group_id AND t.check_column = n.column_name);
 
--- Expected: LDY_DRYER 10. Duplicates use latest Costco batch + item (read-only).
+-- Expected: LDY_DRYER 11. Duplicates use latest Costco batch + item (read-only).
 SELECT s.product, COUNT(*) AS null_columns
 FROM _costco_sources s
 JOIN public.monitoring_null_category c ON c.category_name = s.category_name

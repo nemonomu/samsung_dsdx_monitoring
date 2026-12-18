@@ -46,8 +46,8 @@ class CostcoDryerValidationTests(unittest.TestCase):
         rows = [dict(db_rows()[0], table_name=TABLE, date_column='crawl_datetime',
                      category=CATEGORY, check_name='costco_sea_ldy_dryer',
                      group_display_name='Costco', check_column=field)
-                for field in (*policy.NULL_COLUMNS['ldy_dryer'], 'sku', 'loading_type', 'savings')]
-        stubs['apps.common.db'].execute_dx_query = lambda *_: rows
+                for field in (*policy.NULL_COLUMNS['ldy_dryer'], 'loading_type', 'savings')]
+        stubs['apps.common.db'].execute_dx_query = lambda *_, **kwargs: rows
         cls.null = load_module('apps/dx/dx_layer2/null_validation/services.py',
                               'dryer_null_under_test', stubs)
         cls.anomaly = load_module('apps/dx/dx_layer2/anomaly_validation/services.py',
@@ -58,8 +58,10 @@ class CostcoDryerValidationTests(unittest.TestCase):
     def test_only_requested_columns_and_layers_are_enabled(self):
         config = self.null.load_null_check_config()[CATEGORY]
         fields = config['checks']['costco']['columns']
-        self.assertEqual(set((*policy.COMMON, 'capacity')), set(fields))
-        self.assertEqual(10, len(fields))
+        self.assertEqual(set((*policy.COMMON, 'capacity', 'sku')), set(fields))
+        self.assertEqual(11, len(fields))
+        self.assertNotIn('sku', policy.NULL_COLUMNS['tv'])
+        self.assertNotIn('sku', policy.DRYER_FORMAT_EDITABLE)
         self.assertNotIn('ldy_dryer', policy.FORMAT_COLUMNS)
         self.assertNotIn('ldy_dryer', sea_retail.SEA_RETAIL_SOURCES)
         self.assertNotIn('ldy_dryer', policy.sources(sea_retail.SEA_RETAIL_SOURCES))
@@ -102,13 +104,26 @@ class CostcoDryerValidationTests(unittest.TestCase):
             result = self.null.get_null_detail(cursor, DAY, CATEGORY, 'Costco', 1, 'capacity')
         self.assertEqual(1, result['raw_null_count'])
         self.assertIn('capacity', result['editable_cols'])
-        self.assertNotIn('sku', result['editable_cols'])
+        self.assertIn('sku', result['editable_cols'])
         self.assertNotIn('loading_type', result['editable_cols'])
         self.assertEqual('2026-10-10', result['results'][0]['_source_date'])
         self.assertIn(TABLE, str(result))
         for sql, _ in cursor.calls[:2]:
             self.assertNotIn('page_type', sql)
             self.assertNotIn('crawl_strdatetime', sql)
+
+    def test_sku_null_detail_has_one_editable_sku_and_uses_dryer_table(self):
+        record = dryer_row(sku=None)
+        cursor = ScriptedCursor([{'fetchone': ('batch',)},
+                                 {'description': [(key,) for key in record], 'fetchall': [tuple(record.values())]},
+                                 {}, {}, {}, {}, {}])
+        with patch.object(self.null, 'resolve_monitoring_date', return_value=dict(
+                inspection_date=str(DAY), source_date='2026-10-10', offset_days=-1, source_key=KEY)):
+            result = self.null.get_null_detail(cursor, DAY, CATEGORY, 'Costco', 1, 'sku')
+        self.assertEqual(1, result['raw_null_count'])
+        self.assertEqual(1, result['editable_cols'].count('sku'))
+        self.assertEqual(1, result['query_config']['sku'].count('sku'))
+        self.assertEqual(TABLE, result['actual_table'])
 
     def test_null_review_uses_dryer_evidence_namespace(self):
         with patch.object(null_review_state.null_review_evidence, 'load_evidence', return_value=[]) as evidence:

@@ -618,7 +618,7 @@ def update_cell_value(cursor, conn, table_name, row_id, column_name, new_value,
             return {'error': 'Bestbuy 건조기는 NULL·형식 검수만 지원합니다', 'status': 403}
         editable_cols = (costco_layer2.DRYER_FORMAT_EDITABLE
                          if correction_type_value == 'format_check'
-                         else (*costco_layer2.NULL_COLUMNS['ldy_dryer'], 'sku'))
+                         else costco_layer2.NULL_COLUMNS['ldy_dryer'])
     elif is_costco(retailer) and sea_context:
         editable_cols = (costco_layer2.DRYER_FORMAT_EDITABLE
                          if correction_type_value == 'format_check' and sea_context['product_key'] == 'ldy_dryer'
