@@ -62,6 +62,9 @@ function _cfBuildSeaTvItemQuery(
     const selectColumns = ['id', 'item', 'retailer_sku_name'];
     let requestedColumns = String(selectFieldsRaw || '').split('|')
         .map(field => field.trim()).filter(field => field);
+    if (_cfIsAmazonBodyRule()) {
+        requestedColumns = ['star_rating', 'count_of_star_ratings', 'detailed_review_content'];
+    }
     if (window.RetailReviewColumns) {
         requestedColumns = window.RetailReviewColumns.expand(
             requestedColumns,
@@ -102,9 +105,15 @@ WHERE account_name = ${_cfSqlLiteral(retailer)}
 ORDER BY item, ${dateCol};`;
 }
 
+function _cfIsAmazonBodyRule() {
+    return ['amazon_review_body_history', 'amazon_review_body_missing', 'amazon_review_body_unexpected']
+        .includes(window.crossfieldValidationType);
+}
+
 function _cfVisibleDetailKeys(keys) {
     // Also hide metadata from rules already registered with the earlier seed.
     const hidden = ['review_history_days', 'review_history_start', 'review_history_end'];
+    if (_cfIsAmazonBodyRule()) hidden.push('count_of_reviews', 'review_body_count');
     return keys.filter(key => !hidden.includes(key));
 }
 
@@ -152,6 +161,11 @@ function _cfWithoutSavings(retailer) {
 }
 
 function _cfOrderReviewDetailKeys(keys) {
+    if (_cfIsAmazonBodyRule()) {
+        const first = ['issue_type', 'crawl_datetime', 'crawl_strdatetime',
+            'star_rating', 'count_of_star_ratings', 'detailed_review_content', 'previous_source_date'];
+        return first.filter(key => keys.includes(key)).concat(keys.filter(key => !first.includes(key)));
+    }
     const priority = [
         'issue_type',
         'crawl_datetime',
@@ -376,7 +390,7 @@ function showRetailerDetail(retailer) {
     }
 
     // 리테일러 전체 수집 컬럼 추가 (컬럼 선택용, 기본 비표시)
-    const retailerCols = ((window.crossfieldRetailerColumns || {})[retailer] || [])
+    const retailerCols = _cfVisibleDetailKeys((window.crossfieldRetailerColumns || {})[retailer] || [])
         .filter(col => !withoutSavings || col !== 'savings');
     const existingKeys = {};
     allColumns.forEach(c => { existingKeys[c.key] = true; });
@@ -641,7 +655,7 @@ function _cfSortAndRender() {
     var titleEl = document.querySelector('.inline-detail-title');
     if (titleEl) {
         var titleCount = dataArr.length;
-        if (window.crossfieldValidationType === 'amazon_review_body_history') {
+        if (_cfIsAmazonBodyRule()) {
             var reviewCols = window.crossfieldReviewColumns || st.editableCols || new Set();
             titleCount = dataArr.filter(function(row) {
                 if (row._rowRole !== 'target') return false;

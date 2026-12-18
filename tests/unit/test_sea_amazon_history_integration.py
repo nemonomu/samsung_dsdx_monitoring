@@ -17,6 +17,33 @@ def function(path, name, namespace):
 
 
 class SeaAmazonHistoryIntegrationTests(unittest.TestCase):
+    def test_body_rules_share_one_read_and_route_before_selecting_details(self):
+        from apps.common import amazon_review_history as history
+        rules = [dict(rule_id=i, section_code='tv_retail', table_name='tv_retail_com',
+                      date_column='crawl_datetime', validation_type=key, retailer='Amazon')
+                 for i, key in enumerate(history.RULE_SPECS, 1)]
+        columns = ['id', 'item', 'account_name', 'page_type', 'crawl_datetime',
+                   'star_rating', 'count_of_star_ratings', 'detailed_review_content']
+        source = dict(description=[(key,) for key in columns], fetchall=[
+            (10, 'A', 'Amazon', 'main', '2026-12-17', '4.5', '5', None),
+            (11, 'B', 'Amazon', 'BSR', '2026-12-17', 'No customer reviews', '0', 'review1 - good'),
+        ])
+        ns = dict(load_crossfield_rules=lambda *a, **kw: rules, validate_table_name=lambda name: name,
+                  load_page_exclusions=lambda *a, **kw: [], timedelta=timedelta)
+        run = function('apps/dx/dx_layer3/dashboard/services.py', '_validate_crossfield', ns)
+        parser = module_stub('apps.dx.dx_layer3.cross_field.sea_services',
+                             parse_sea_number=lambda v: None if v == 'No customer reviews' else float(v))
+        with patch.dict(sys.modules, {'apps.dx.dx_layer3.cross_field.sea_services': parser}):
+            for selected in (None, 1, 2, 3):
+                cursor = ScriptedCursor([source])
+                result = run(cursor, date(2026, 12, 17), 'tv_retail', selected)
+                self.assertEqual(1, len(cursor.calls))
+                self.assertEqual({None: 2, 1: 0, 2: 1, 3: 1}[selected], result['total_errors'])
+                for rule in result['rule_results']:
+                    self.assertEqual({1: [], 2: [10], 3: [11]}[rule['rule_id']],
+                                     [row['id'] for row in rule['error_details']])
+                    self.assertNotIn('count_of_reviews', rule['select_fields'])
+
     def test_confirmations_are_counted_only_for_current_findings(self):
         helper = function('apps/dx/dx_layer3/dashboard/services.py',
                           'restrict_amazon_history_normal_counts', {})

@@ -568,6 +568,12 @@ def validate_crossfield(target_date, section='tv_retail', cursor=None, rule_id=N
 def _validate_crossfield(cursor, target_date, section, rule_id, *, strict=False):
     from apps.common import amazon_review_history
     rules = load_crossfield_rules(cursor, strict=strict)
+    amazon_rows = None
+    missing_rule_active = any(
+        r.get('section_code') == 'tv_retail'
+        and r.get('validation_type') == amazon_review_history.MISSING_KEY
+        for r in rules
+    )
     results = {
         'total_errors': 0,
         'rule_results': []
@@ -595,26 +601,40 @@ def _validate_crossfield(cursor, target_date, section, rule_id, *, strict=False)
             )
 
         comparison_rows = []
-        if section == 'tv_retail' and rule.get('validation_type') == amazon_review_history.RULE_KEY:
+        rule_key = rule.get('validation_type')
+        if section == 'tv_retail' and rule_key in amazon_review_history.RULE_SPECS:
             from apps.dx.dx_layer3.cross_field.sea_services import parse_sea_number
-            excluded = [entry['record_id'] for entry in (page_exclusions or [])]
-            cursor.execute("""
-                SELECT * FROM tv_retail_com
-                WHERE crawl_datetime >= %s AND crawl_datetime < %s
-                  AND LOWER(BTRIM(account_name)) = 'amazon'
-                  AND (UPPER(BTRIM(CAST(country AS TEXT))) = 'SEA' OR country IS NULL
-                       OR BTRIM(CAST(country AS TEXT)) = '')
-                  AND LOWER(BTRIM(CAST(page_type AS TEXT))) IN ('main', 'bsr')
-                  AND redirect IS NOT TRUE AND NOT (id = ANY(%s))
-            """, (str(target_date), str(target_date + timedelta(days=1)), excluded))
-            columns = [col[0] for col in cursor.description]
-            rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
-            findings, comparison_rows = amazon_review_history.load_findings(
-                cursor, 'SEA', 'tv', rows,
-                date_of=lambda row, column: str(row[column])[:10], parse_number=parse_sea_number,
-            )
-            error_details = [{**row, **findings[str(row['id'])]} for row in rows
-                             if str(row['id']) in findings]
+            rule = {**rule, **amazon_review_history.rule_fields(rule_key)}
+            if amazon_rows is None:
+                excluded = [entry['record_id'] for entry in (page_exclusions or [])]
+                cursor.execute("""
+                    SELECT id, account_name, item, page_type, crawl_datetime, star_rating,
+                           count_of_star_ratings, detailed_review_content, product_url
+                    FROM tv_retail_com
+                    WHERE crawl_datetime >= %s AND crawl_datetime < %s
+                      AND LOWER(BTRIM(account_name)) = 'amazon'
+                      AND (UPPER(BTRIM(CAST(country AS TEXT))) = 'SEA' OR country IS NULL
+                           OR BTRIM(CAST(country AS TEXT)) = '')
+                      AND LOWER(BTRIM(CAST(page_type AS TEXT))) IN ('main', 'bsr')
+                      AND redirect IS NOT TRUE AND NOT (id = ANY(%s))
+                """, (str(target_date), str(target_date + timedelta(days=1)), excluded))
+                columns = [col[0] for col in cursor.description]
+                amazon_rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+            if rule_key == amazon_review_history.RULE_KEY:
+                findings, comparison_rows = amazon_review_history.load_findings(
+                    cursor, 'SEA', 'tv', amazon_rows, missing_rule_active=missing_rule_active,
+                    date_of=lambda row, column: str(row[column])[:10], parse_number=parse_sea_number,
+                )
+                error_details = [{**row, **findings[str(row['id'])]} for row in amazon_rows
+                                 if str(row['id']) in findings]
+            else:
+                error_details = [
+                    {**row, 'validation_tag': rule['error_message']} for row in amazon_rows
+                    if amazon_review_history.body_rule(
+                        row, parse_sea_number(row.get('star_rating')),
+                        parse_sea_number(row.get('count_of_star_ratings')),
+                    ) == rule_key
+                ]
             error_count = len(error_details)
         else:
             error_count, error_details = execute_crossfield_query(
@@ -669,8 +689,9 @@ def get_crossfield_normal_counts(target_date, table_name=None, excluded_record_i
 
 def restrict_amazon_history_normal_counts(cursor, inspection_date, rules, counts):
     """Only subtract confirmations that still belong to the current finding set."""
+    from apps.common import amazon_review_history
     for rule in rules:
-        if rule.get('validation_type') != 'amazon_review_body_history':
+        if rule.get('validation_type') not in amazon_review_history.RULE_SPECS:
             continue
         ids = [row['id'] for row in rule.get('error_details', []) if row.get('id') is not None]
         if not ids:

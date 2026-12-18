@@ -39,7 +39,7 @@ SEG_PRICE_STATUS_TEXTS = {
 }
 
 SEG_RULE_SPECS = OrderedDict((
-    (amazon_review_history.RULE_KEY, amazon_review_history.RULE_SPEC),
+    *amazon_review_history.RULE_SPECS.items(),
     ('rating_count_presence', {
         'guide_description': (
             '별점이 0보다 큰데 별점 수를 숫자로 읽을 수 없거나, 두 값이 숫자일 때 한쪽만 0이면 이상입니다. '
@@ -248,7 +248,15 @@ def evaluate_seg_row(row, product_line=None, rule_key=None):
     rating_text = str(row.get('star_rating') or '').strip()
     rating = parse_seg_number(row.get('star_rating'))
     star_count = parse_seg_number(row.get('count_of_star_ratings'))
-    review_count = parse_seg_number(row.get('count_of_reviews'))
+    if retailer == 'Amazon':
+        body_key = amazon_review_history.body_rule(row, rating, star_count)
+        if body_key:
+            errors.add(body_key)
+        if rule_key in amazon_review_history.RULE_SPECS:
+            return errors & {rule_key}
+        review_count = None
+    else:
+        review_count = parse_seg_number(row.get('count_of_reviews'))
     allowed_no_review = (
         retailer == 'Amazon'
         and rating_text.casefold() == SEG_NO_REVIEW_TEXT.casefold()
@@ -519,6 +527,10 @@ def load_active_seg_rules(cursor, product_line):
             continue
 
         spec = SEG_RULE_SPECS[rule_key]
+        if rule_key in amazon_review_history.RULE_SPECS:
+            if 'Amazon' not in source['retailers']:
+                continue
+            row.update(amazon_review_history.rule_fields(rule_key))
         configured_retailer = str(row.get('retailer') or 'ALL').strip()
         expert_rule = display_seg_retailer(configured_retailer) == 'Expert'
         if (
@@ -779,6 +791,8 @@ def build_seg_crossfield_result(
     source = get_seg_source(key)
     contract = _date_contract(inspection_date, source)
     rules = load_active_seg_rules(cursor, key)
+    # Detail requests select just one rule, but routing depends on all active rules.
+    missing_rule_active = any(r['rule_key'] == amazon_review_history.MISSING_KEY for r in rules)
     if rule_id is not None:
         rules = [rule for rule in rules if str(rule['rule_id']) == str(rule_id)]
     start_day = from_date or inspection_date
@@ -797,6 +811,7 @@ def build_seg_crossfield_result(
     previous_rows = _previous_body_rows(comparison_data + rows, source['date_column']) if needs_previous else {}
     amazon_findings, amazon_evidence = amazon_review_history.load_findings(
         cursor, 'SEG', key, rows, date_of=_detail_row_source_date, parse_number=parse_seg_number,
+        missing_rule_active=missing_rule_active,
     ) if any(rule['rule_key'] == amazon_review_history.RULE_KEY for rule in rules) else ({}, [])
     amazon_evidence_by_item = {}
     for evidence in amazon_evidence:
@@ -1230,6 +1245,9 @@ def get_seg_cross_field_rule_detail(
         date_of=_detail_row_source_date,
         comparison_rows=selected['comparison_rows'],
     )
+    if selected['rule_key'] in amazon_review_history.RULE_SPECS:
+        for row in anomalies:
+            row.pop('count_of_reviews', None)
     comparison_rows = [row for row in anomalies if row['row_role'] == 'comparison_history']
     if selected['rule_key'] in ('review_body_count', 'review_body_decrease'):
         for row in anomalies:
@@ -1244,6 +1262,8 @@ def get_seg_cross_field_rule_detail(
         columns = set(get_seg_crossfield_editable_columns(
             result['product_line'], retailer,
         ))
+        if selected['rule_key'] in amazon_review_history.RULE_SPECS:
+            columns.discard('count_of_reviews')
         editable_columns.update(columns)
         retailer_columns[retailer] = sorted(columns)
 

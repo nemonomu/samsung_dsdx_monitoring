@@ -30,7 +30,7 @@ from apps.dx.dx_layer1.siel_retail import jiomart
 SIEL_NO_REVIEW_TEXT = 'No customer reviews'
 
 SIEL_RULE_SPECS = OrderedDict((
-    (amazon_review_history.RULE_KEY, amazon_review_history.RULE_SPEC),
+    *amazon_review_history.RULE_SPECS.items(),
     ('rating_count_presence', {
         'guide_description': '별점이 0보다 큰데 별점 수를 숫자로 읽을 수 없거나, 두 값이 숫자일 때 별점과 별점 수 중 한쪽만 0이면 이상입니다.',
         'detail_name': '별점과 별점 수 존재 일치',
@@ -362,7 +362,15 @@ def evaluate_siel_row(row, rule_key=None):
     rating_text = str(row.get('star_rating') or '').strip()
     rating = parse_siel_number(row.get('star_rating'))
     star_count = parse_siel_number(row.get('count_of_star_ratings'))
-    review_count = parse_siel_number(row.get('count_of_reviews'))
+    if retailer == 'Amazon':
+        body_key = amazon_review_history.body_rule(row, rating, star_count)
+        if body_key:
+            errors.add(body_key)
+        if rule_key in amazon_review_history.RULE_SPECS:
+            return errors & {rule_key}
+        review_count = None
+    else:
+        review_count = parse_siel_number(row.get('count_of_reviews'))
 
     allowed_no_review = (
         retailer == 'Amazon'
@@ -538,6 +546,10 @@ def load_active_siel_rules(cursor, product_line):
             continue
 
         spec = SIEL_RULE_SPECS[rule_key]
+        if rule_key in amazon_review_history.RULE_SPECS:
+            if 'Amazon' not in source['retailers']:
+                continue
+            row.update(amazon_review_history.rule_fields(rule_key))
         configured_retailer = str(row.get('retailer') or 'ALL').strip()
         if rule_key.startswith('jiomart_') and display_siel_retailer(configured_retailer) != jiomart.RETAILER:
             continue
@@ -708,6 +720,8 @@ def build_siel_crossfield_result(
     source = get_siel_source(key)
     contract = _date_contract(inspection_date, source)
     rules = load_active_siel_rules(cursor, key)
+    # Detail requests select just one rule, but routing depends on all active rules.
+    missing_rule_active = any(r['rule_key'] == amazon_review_history.MISSING_KEY for r in rules)
     if rule_id is not None and phase2_enabled():
         rules = [rule for rule in rules if str(rule['rule_id']) == str(rule_id)]
     if contract['source_date_value'] < jiomart.START:
@@ -748,6 +762,7 @@ def build_siel_crossfield_result(
     }
     amazon_findings, amazon_evidence = amazon_review_history.load_findings(
         cursor, 'SIEL', key, rows, date_of=_detail_row_source_date, parse_number=parse_siel_number,
+        missing_rule_active=missing_rule_active,
     ) if any(rule['rule_key'] == amazon_review_history.RULE_KEY for rule in rules) else ({}, [])
     retailer_rows = {}
     jiomart_accounts = {}
@@ -1075,6 +1090,9 @@ def get_siel_cross_field_rule_detail(
         date_of=_detail_row_source_date,
         comparison_rows=selected.get('comparison_rows', []),
     )
+    if selected['rule_key'] in amazon_review_history.RULE_SPECS:
+        for row in anomalies:
+            row.pop('count_of_reviews', None)
     retailers = sorted({
         display_siel_retailer(row.get('account_name')) or 'Unknown'
         for row in anomalies
@@ -1085,6 +1103,8 @@ def get_siel_cross_field_rule_detail(
         columns = set(get_siel_crossfield_editable_columns(
             result['product_line'], retailer,
         ))
+        if selected['rule_key'] in amazon_review_history.RULE_SPECS:
+            columns.discard('count_of_reviews')
         editable_columns.update(columns)
         retailer_columns[retailer] = sorted(columns)
 

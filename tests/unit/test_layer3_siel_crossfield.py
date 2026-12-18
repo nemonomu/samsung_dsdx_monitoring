@@ -501,6 +501,13 @@ class SielCrossfieldSeedTests(unittest.TestCase):
         for rule_key in siel_services.SIEL_RULE_SPECS:
             if rule_key.startswith('jiomart_'):
                 continue
+            if rule_key in ('amazon_review_body_missing', 'amazon_review_body_unexpected'):
+                # These two rules are registered separately from the original seeds.
+                spec = siel_services.SIEL_RULE_SPECS[rule_key]
+                self.assertEqual(('Amazon',), spec['retailers'])
+                self.assertEqual(('star_rating', 'count_of_star_ratings', 'detailed_review_content'),
+                                 spec['display_fields'])
+                continue
             seed_sql = (Path('sql/seed_amazon_review_body_history.sql').read_text(encoding='utf-8')
                         if rule_key == 'amazon_review_body_history' else sql)
             self.assertIn(f"'{rule_key}'", seed_sql)

@@ -20,6 +20,7 @@ def get_cross_field_rule_detail(
         cursor, target_date, product_line, section, rule_id, days,
         inspection_date=None):
     """특정 규칙 상세 조회 - 에러 아이템 원본 데이터 + 정상 처리 이력 반환"""
+    from apps.common import amazon_review_history
     crossfield_result = validate_crossfield(
         target_date, section, cursor=cursor, rule_id=rule_id,
     )
@@ -34,7 +35,7 @@ def get_cross_field_rule_detail(
             table_name = crossfield_result.get('table_name', '')
             date_col = crossfield_result.get('date_col', '')
             validation_type = rule_result.get('validation_type', '')
-            is_amazon_history = validation_type == 'amazon_review_body_history'
+            is_amazon_body = validation_type in amazon_review_history.RULE_SPECS
 
             # 에러 아이템 추출 (account_name + item 쌍)
             error_pairs = set()
@@ -66,7 +67,7 @@ def get_cross_field_rule_detail(
                 select_fields_raw = rule_result.get('select_fields', '')
                 if select_fields_raw:
                     dynamic_cols = [f.strip() for f in select_fields_raw.split('|') if f.strip()]
-                    if is_amazon_history:
+                    if is_amazon_body:
                         dynamic_cols = [f for f in dynamic_cols if f not in ('issue_type', 'previous_source_date')]
                 else:
                     exclude = {'id', 'item', 'account_name', 'page_type', date_col, 'product_url'}
@@ -79,6 +80,8 @@ def get_cross_field_rule_detail(
                 for acct, items in retailer_items.items():
                     # 리테일러 전체 수집 컬럼으로 SELECT
                     retail_cols = get_retailer_columns(product_line, acct)
+                    if is_amazon_body:
+                        retail_cols = [col for col in retail_cols if col != 'count_of_reviews']
                     fixed_cols = ['id', 'account_name', 'item', 'page_type', date_col]
                     added = set(fixed_cols + ['product_url'])
                     ordered_cols = list(fixed_cols)
@@ -149,7 +152,7 @@ def get_cross_field_rule_detail(
                                if str(row.get(date_col) or '').strip()[:10] == str(target_date)
                                and (str(row.get('id')) in target_ids
                                     or (row.get('account_name'), row.get('item')) in target_pairs)]
-            if is_amazon_history:
+            if is_amazon_body:
                 finding_by_id = {str(row['id']): row for row in rule_result['error_details']}
                 target_findings = [{**row, **finding_by_id.get(str(row.get('id')), {})}
                                    for row in target_findings]
@@ -157,6 +160,9 @@ def get_cross_field_rule_detail(
                 anomalies, target_findings, target_date, date_col, days,
                 comparison_rows=rule_result.get('comparison_rows', ()),
             )
+            if is_amazon_body:
+                for row in anomalies:
+                    row.pop('count_of_reviews', None)
 
             # editable 컬럼 수집 (리테일러별 합집합)
             editable_columns = []
@@ -169,6 +175,8 @@ def get_cross_field_rule_detail(
                         seen_retailers.add(r)
                         cols = get_editable_columns(product_line, r)
                         all_editable.update(cols)
+                if is_amazon_body:
+                    all_editable.discard('count_of_reviews')
                 editable_columns = sorted(all_editable)
 
             # 기존 정상 처리 이력 조회
@@ -214,7 +222,8 @@ def get_cross_field_rule_detail(
             retailer_columns = {}
             for r in retailer_summary:
                 cols = get_retailer_columns(product_line, r)
-                retailer_columns[r] = cols
+                retailer_columns[r] = ([col for col in cols if col != 'count_of_reviews']
+                                       if is_amazon_body else cols)
 
             return {
                 'found': True,

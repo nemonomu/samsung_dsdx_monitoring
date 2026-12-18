@@ -47,7 +47,7 @@ vm.runInContext(fs.readFileSync(`${root}/static/dx_layer3/js/common.js`, 'utf8')
                 assert(line.includes('?v=20261217-complete-checks'), `${file}: stale common.js version`);
             }
             if (line.includes('dx_layer3/js/cross-field.js')) {
-                assert(line.includes('?v=20261216-amazon-history'), `${file}: stale cross-field.js version`);
+                assert(line.includes('?v=20261218-amazon-body'), `${file}: stale cross-field.js version`);
             }
         }
     }

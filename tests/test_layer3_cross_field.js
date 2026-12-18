@@ -338,6 +338,36 @@ function testAmazonHistoryMetadataHiddenWithPreviouslyRegisteredRule() {
 }
 testAmazonHistoryMetadataHiddenWithPreviouslyRegisteredRule();
 
+function testAmazonBodyFields() {
+    const fields = ['star_rating', 'count_of_star_ratings', 'detailed_review_content'];
+    for (const type of ['amazon_review_body_missing', 'amazon_review_body_unexpected', 'amazon_review_body_history']) {
+        for (const product of ['TV', 'SEG_TV', 'SEG_REF', 'SIEL_TV', 'SIEL_REF', 'SIEL_LDY']) {
+            const w = sandbox.window;
+            w.crossfieldProductLine = product;
+            w.crossfieldValidationType = type;
+            w.crossfieldSelectFields = ['count_of_reviews', ...fields, 'previous_source_date'].join('|');
+            w.crossfieldRetailerColumns = {Amazon: ['count_of_reviews', ...fields]};
+            w.crossfieldRetailerData = {Amazon: {rows: [{
+                id: 1, item: 'A-1', account_name: 'Amazon', star_rating: '4.5',
+                count_of_star_ratings: '5', detailed_review_content: null,
+                count_of_reviews: '123', previous_source_date: null, review_body_count: 0,
+            }]}};
+            sandbox.showRetailerDetail('Amazon');
+            const state = w._cfDetailState;
+            const start = state.visibleKeys.indexOf('star_rating');
+            assert.deepStrictEqual(Array.from(state.visibleKeys.slice(start, start + 3)), fields);
+            assert(!state.allColumns.some(c => ['count_of_reviews', 'review_body_count'].includes(c.key)));
+            const sql = sandbox._cfBuildSeaTvItemQuery('tv_retail_com', 'crawl_datetime', 'Amazon',
+                ['A-1'], w.crossfieldSelectFields, 3, '2026-12-17');
+            assert(sql.includes(fields.join(',\n    ')));
+            assert(!sql.includes('count_of_reviews'));
+        }
+    }
+    delete sandbox.window.crossfieldValidationType;
+    delete sandbox.window.crossfieldRetailerColumns;
+}
+testAmazonBodyFields();
+
 function testEqualReviewCountsAreVisibleTogetherInOtherRuleDetails() {
     for (const [product, retailer, expected] of [
         ['TV', 'Bestbuy', true], ['SEA_REF', 'Bestbuy', true],

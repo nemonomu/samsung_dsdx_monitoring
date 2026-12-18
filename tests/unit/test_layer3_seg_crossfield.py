@@ -115,11 +115,10 @@ class SegCrossfieldEvaluationTests(unittest.TestCase):
         )
 
     def test_amazon_savings_is_not_compared_to_calculated_discount(self):
-        self.assertEqual(set(), seg_services.evaluate_seg_row(_amazon_row()))
-        errors = seg_services.evaluate_seg_row(_amazon_row(
-            savings='1%',
-        ))
-        self.assertEqual(set(), errors)
+        for savings in ('10%', '1%'):
+            self.assertEqual(set(), seg_services.evaluate_seg_row(_amazon_row(
+                savings=savings, detailed_review_content='review1 - Good',
+            )))
         self.assertIsNone(seg_services._resolve_rule_key({'validation_type': 'savings_amount_match'}))
 
     def test_price_presence_rules_only_require_savings_for_discount(self):
@@ -266,6 +265,13 @@ class SegCrossfieldScopeTests(unittest.TestCase):
         for section in ('seg_tv_retail', 'seg_ref_retail', 'seg_ldy_retail'):
             self.assertIn(section, sql)
         for rule_key in seg_services.SEG_RULE_SPECS:
+            if rule_key in ('amazon_review_body_missing', 'amazon_review_body_unexpected'):
+                # These two rules are registered separately from the original seeds.
+                spec = seg_services.SEG_RULE_SPECS[rule_key]
+                self.assertEqual(('Amazon',), spec['retailers'])
+                self.assertEqual(('star_rating', 'count_of_star_ratings', 'detailed_review_content'),
+                                 spec['display_fields'])
+                continue
             seed_sql = (Path('sql/seed_amazon_review_body_history.sql').read_text(encoding='utf-8')
                         if rule_key == 'amazon_review_body_history' else sql)
             self.assertIn(f"'{rule_key}'", seed_sql)
