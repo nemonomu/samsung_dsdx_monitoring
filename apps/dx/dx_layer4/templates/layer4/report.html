@@ -1,33 +1,52 @@
 {% extends 'layer4/base_layer4.html' %}
 {% load static %}
 
-{% block page_title %}보고서{% endblock %}
+{% block page_title %}일일 검수 보고서{% endblock %}
+{% block layer4_css %}
+{% include 'layer4/daily_style.html' %}
+<link rel="stylesheet" href="{% static 'dx_layer4/css/report.css' %}?v=20261218">
+{% endblock %}
 
 {% block layer4_content %}
-<!-- 보고서 컨트롤 -->
-<div class="l4-report-controls" style="display: flex; justify-content: flex-end;">
-    <button class="app-btn app-btn-sm app-btn-save" id="saveReportBtn" onclick="saveReportToDocument()">💾 보고서 저장</button>
-</div>
-
-<div id="reportSharePanel" hidden style="margin-bottom:16px;padding:12px 16px;border:1px solid #dce4ef;border-radius:8px;background:#fff;">
-    <p id="reportShareMessage" role="status" style="margin:0 0 8px;"></p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <input id="reportShareUrl" type="text" readonly hidden aria-label="저장한 보고서 공유 URL" style="flex:1;min-width:180px;padding:8px;border:1px solid #dce4ef;border-radius:6px;">
-        <button class="app-btn app-btn-sm" id="reportShareRetry" onclick="retryReportShare()">링크 다시 복사</button>
+<div class="l4-report-controls">
+    <span id="reportStatus" role="status">조회한 전체 검수 결과를 저장하거나 다운로드할 수 있습니다.</span>
+    <div>
+        <button type="button" class="app-btn app-btn-sm" id="downloadReportBtn" disabled onclick="downloadDailyReport()">발송용 HTML 다운로드</button>
+        <button type="button" class="app-btn app-btn-sm app-btn-save" id="saveReportBtn" disabled onclick="saveReportToDocument()">보고서 저장</button>
     </div>
 </div>
-
-<!-- 보고서 영역 -->
-<div class="l4-report-area">
-    <div id="report-detail" class="l4-report-content">
-        <div class="l4-empty-state">
-            <p>날짜를 선택하고 조회 버튼을 클릭하세요.</p>
+<div id="dailyWorkspace">
+    <aside id="dailyMenu" hidden>
+        <small>DX　/　LAYER 4</small>
+        <h2 id="dailyDate"></h2>
+        <nav aria-label="일일 보고서">
+            <button type="button" data-page="summary"><b>01</b><span>핵심 요약형<small>주요 수정과 남은 검수</small></span></button>
+            <button type="button" data-page="detail"><b>02</b><span>상세<small>컬럼별 건수와 공통 사유</small></span></button>
+            <button type="button" data-page="compare"><b>03</b><span>법인별 비교형<small>법인별 처리 결과</small></span></button>
+        </nav>
+        <p>보고서 저장 시 DOCUMENT의 검수보고서에 등록됩니다. 같은 날짜에 다시 저장하면 기존 문서를 갱신합니다.</p>
+        <p>발송용 파일에는 전체 집계와 사유가 포함됩니다. 로그인과 인터넷 연결 없이 열 수 있습니다.</p>
+    </aside>
+    <div class="daily-view">
+        <div id="dailyFilters" hidden>
+            <div id="dailyTypes" aria-label="검증 유형"></div>
+            <div class="daily-select">
+                <select id="dailyRegion" aria-label="법인"></select>
+                <select id="dailyProduct" aria-label="제품군"></select>
+                <select id="dailyShop" aria-label="판매처"></select>
+                <input type="search" id="dailySearch" placeholder="컬럼 · 규칙 검색" aria-label="컬럼 또는 규칙 검색">
+                <button type="button" id="dailyReset">초기화</button>
+            </div>
+            <p id="dailyMatches" role="status"></p>
         </div>
+        <div id="report-detail"><div class="l4-empty-state">조회 날짜를 선택하세요.</div></div>
     </div>
 </div>
 {% endblock %}
 
 {% block layer4_js %}
 <script src="{% static 'dx_layer4/js/common.js' %}?v=1"></script>
-<script src="{% static 'dx_layer4/js/report.js' %}?v=20261204-carrefour-tv"></script>
+<script src="{% static 'dx_layer4/js/report_content.js' %}?v=20261218"></script>
+<script src="{% static 'dx_layer4/js/report_export.js' %}?v=20261218"></script>
+<script src="{% static 'dx_layer4/js/report.js' %}?v=20261218-daily-summary"></script>
 {% endblock %}

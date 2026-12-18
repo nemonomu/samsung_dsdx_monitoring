@@ -234,6 +234,44 @@ class Layer4ReportAutoNullTests(unittest.TestCase):
         self.assertEqual(('Walmart', '2026-11-26'), (auto['retailer'], auto['original_crawl_date']))
         self.assertEqual(4, len(result['details']))
 
+    def test_daily_report_counts_fields_after_auto_merge_without_sending_item_history(self):
+        day = '2026-12-17'
+        table = 'dx_sem.dx_sem_ldy_retail_com'
+        rows = [
+            ('null_check', table, 'ldy_capacity', i, None, None, 'corrected',
+             'internal-note', None, 'operator', 'Coppel', 'secret-item', None, None, None)
+            for i in range(21)
+        ]
+        cursor = ScriptedCursor([{}, {}, {'fetchall': rows}, {'fetchall': [
+            ('tv_item_mst', 100, 'Amazon', 'secret-item')]}, {}])
+        reviews = [
+            dict(table_name=table, record_id=i, column_name='ldy_capacity',
+                 retailer='Coppel', reason='상품페이지 내 항목 부재' if i < 30 else '수집 대상 제품 아님')
+            for i in range(20, 39)  # record 20 already has a manual correction
+        ]
+
+        @contextmanager
+        def connection():
+            yield object(), cursor
+
+        with patch.object(self.service, 'dx_connection', connection), \
+                patch.object(self.service, '_load_auto_null_reviews', return_value=reviews), \
+                patch.object(self.service, '_sem_tv_observation_summary', return_value=None), \
+                patch.object(self.service, '_carrefour_tv_summary', return_value=None), \
+                patch('apps.dx.dx_layer2.format_validation.review_service.merge_report'):
+            result = self.service.get_report_data(day, compact=True)
+
+        groups = result['grouped_details']['null_check'][table]
+        self.assertEqual([(21, False), (9, True), (9, True)],
+                         [(r['count'], r['auto_applied']) for r in groups])
+        self.assertEqual('2026-12-16', result['source_dates']['SEA'])
+        self.assertEqual(day, result['source_dates']['SIEL'])
+        self.assertEqual(1, result['excluded_items'][0]['count'])
+        self.assertNotIn('details', result)
+        for private in ('secret-item', 'operator', 'internal-note', 'record_id'):
+            self.assertNotIn(private, str(result))
+        self.assertNotIn('c.new_value', cursor.calls[2][0])
+
     def test_report_cache_accepts_confirmed_error_counts_and_preserves_forced_refresh(self):
         from tempfile import TemporaryDirectory
         from types import SimpleNamespace
@@ -255,6 +293,12 @@ class Layer4ReportAutoNullTests(unittest.TestCase):
             load.assert_called_once_with(date(2026, 11, 23))
             self.assertEqual(200, api.report_data(refresh).status_code)
             self.assertEqual(2, load.call_count)
+            request.GET = request.GET.copy()
+            request.GET['view'] = 'daily'
+            self.assertEqual(200, api.report_data(request).status_code)
+            self.assertEqual(200, api.report_data(request).status_code)
+            self.assertEqual(3, load.call_count)
+            load.assert_called_with(date(2026, 11, 23), compact=True)
 
     def test_legacy_sea_retailer_is_filled_from_source_record(self):
         details = [

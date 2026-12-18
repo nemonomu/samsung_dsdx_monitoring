@@ -3,6 +3,7 @@ Layer 4 보고서 Services — 보고서 데이터 조회
 """
 
 import logging
+from collections import Counter
 
 from apps.common.db import dx_connection
 from apps.common.inspection_dates import resolve_monitoring_date
@@ -19,6 +20,8 @@ _SEA_REPORT_SOURCE_TABLES = {
     'public.ref_retail_com': 'public.ref_retail_com',
     'ldy_retail_com': 'public.ldy_retail_com',
     'public.ldy_retail_com': 'public.ldy_retail_com',
+    'ldy_dryer_retail': 'public.ldy_dryer_retail',
+    'public.ldy_dryer_retail': 'public.ldy_dryer_retail',
 }
 _GENERIC_RETAILER_NAMES = frozenset({'', '-', 'retail', 'unknown'})
 
@@ -211,7 +214,73 @@ def _carrefour_tv_summary(target_date):
         return {'error': 'Carrefour TV 검수 현황을 조회하지 못했습니다.'}
 
 
-def get_report_data(target_date):
+def _load_report_totals(cursor, target_date):
+    cursor.execute("""
+        SELECT correction_type, status, COUNT(*) as cnt
+        FROM monitoring_corrections
+        WHERE crawl_date = %s AND status IS NOT NULL AND table_name <> 'hhp_retail_com'
+        GROUP BY correction_type, status
+        ORDER BY correction_type, status
+    """, (str(target_date),))
+    type_summary = {}
+    for row in cursor.fetchall():
+        ct = row[0]
+        if ct not in type_summary:
+            type_summary[ct] = {}
+        type_summary[ct][row[1]] = row[2]
+
+    cursor.execute("""
+        SELECT reason, correction_type, COUNT(*) as cnt
+        FROM monitoring_corrections
+        WHERE crawl_date = %s AND status = 'normal' AND table_name <> 'hhp_retail_com'
+        GROUP BY reason, correction_type
+        ORDER BY cnt DESC
+    """, (str(target_date),))
+    reason_summary = []
+    for row in cursor.fetchall():
+        reason_summary.append({
+            'reason': row[0] or '미지정',
+            'correction_type': row[1],
+            'count': row[2],
+        })
+
+    cursor.execute("""
+        SELECT table_name, correction_type, status, COUNT(*) as cnt
+        FROM monitoring_corrections
+        WHERE crawl_date = %s AND status IS NOT NULL AND table_name <> 'hhp_retail_com'
+        GROUP BY table_name, correction_type, status
+        ORDER BY table_name, correction_type
+    """, (str(target_date),))
+    table_summary = {}
+    for row in cursor.fetchall():
+        tn = row[0]
+        if tn not in table_summary:
+            table_summary[tn] = {}
+        ct = row[1]
+        if ct not in table_summary[tn]:
+            table_summary[tn][ct] = {}
+        table_summary[tn][ct][row[2]] = row[3]
+    return type_summary, reason_summary, table_summary
+
+
+def _group_for_daily_report(details):
+    """Aggregate only after history de-duplication and format decisions."""
+    counts = Counter(
+        (d['correction_type'], d['table_name'], d['retailer'], d['column_name'],
+         d['status'], bool(d.get('auto_applied')), d.get('rule_name') or d.get('detail_code') or '',
+         (d.get('original_reason') or d.get('reason') or '') if d['status'] != 'corrected' else '')
+        for d in details
+    )
+    grouped = {}
+    for (kind, table, shop, column, status, auto, rule, reason), count in counts.items():
+        grouped.setdefault(kind, {}).setdefault(table, []).append({
+            'retailer': shop, 'column_name': column, 'status': status, 'auto_applied': auto,
+            'rule_name': rule, 'reason': reason, 'count': count,
+        })
+    return grouped
+
+
+def get_report_data(target_date, *, compact=False):
     """보고서 데이터 조회"""
     with dx_connection() as (conn, cursor):
         cursor.execute("""
@@ -254,55 +323,17 @@ def get_report_data(target_date):
                 'resolution_memo': row[8] or '',
             })
 
-        cursor.execute("""
-            SELECT correction_type, status, COUNT(*) as cnt
-            FROM monitoring_corrections
-            WHERE crawl_date = %s AND status IS NOT NULL AND table_name <> 'hhp_retail_com'
-            GROUP BY correction_type, status
-            ORDER BY correction_type, status
-        """, (str(target_date),))
-        type_summary = {}
-        for row in cursor.fetchall():
-            ct = row[0]
-            if ct not in type_summary:
-                type_summary[ct] = {}
-            type_summary[ct][row[1]] = row[2]
+        if compact:
+            # merge_report and _merge_auto_null_reviews still need scratch totals.
+            type_summary, reason_summary, table_summary = {}, [], {}
+        else:
+            type_summary, reason_summary, table_summary = _load_report_totals(cursor, target_date)
 
-        cursor.execute("""
-            SELECT reason, correction_type, COUNT(*) as cnt
-            FROM monitoring_corrections
-            WHERE crawl_date = %s AND status = 'normal' AND table_name <> 'hhp_retail_com'
-            GROUP BY reason, correction_type
-            ORDER BY cnt DESC
-        """, (str(target_date),))
-        reason_summary = []
-        for row in cursor.fetchall():
-            reason_summary.append({
-                'reason': row[0] or '미지정',
-                'correction_type': row[1],
-                'count': row[2],
-            })
-
-        cursor.execute("""
-            SELECT table_name, correction_type, status, COUNT(*) as cnt
-            FROM monitoring_corrections
-            WHERE crawl_date = %s AND status IS NOT NULL AND table_name <> 'hhp_retail_com'
-            GROUP BY table_name, correction_type, status
-            ORDER BY table_name, correction_type
-        """, (str(target_date),))
-        table_summary = {}
-        for row in cursor.fetchall():
-            tn = row[0]
-            if tn not in table_summary:
-                table_summary[tn] = {}
-            ct = row[1]
-            if ct not in table_summary[tn]:
-                table_summary[tn][ct] = {}
-            table_summary[tn][ct][row[2]] = row[3]
-
-        cursor.execute("""
+        # The daily view does not need potentially long review bodies or audit values.
+        audit_values = 'NULL, NULL' if compact else 'c.old_value, c.new_value'
+        cursor.execute(f"""
             SELECT c.correction_type, c.table_name, c.column_name,
-                   c.record_id, c.old_value, c.new_value, c.status, c.memo,
+                   c.record_id, {audit_values}, c.status, c.memo,
                    c.reason, c.created_id, c.retailer, c.item,
                    c.rule_id, r.detail_name, r.detail_code
             FROM monitoring_corrections c
@@ -382,6 +413,29 @@ def get_report_data(target_date):
                 'event_date': str(row[3]) if row[3] else '',
             })
 
+    report = {
+        'success': True,
+        'date': str(target_date),
+        'collection_status': collection_status,
+        'collection_issues': collection_issues,
+        'sem_tv_observation': _sem_tv_observation_summary(target_date),
+        'carrefour_tv': _carrefour_tv_summary(target_date),
+        'missing_keywords': missing_keywords,
+    }
+    if compact:
+        from apps.common.inspection_dates import SOURCE_COUNTRY_BY_KEY
+        excluded = Counter((row['category'], row['account_name']) for row in excluded_items)
+        return {
+            **report,
+            'source_dates': {
+                code: resolve_monitoring_date(target_date, code, key)['source_date']
+                for key, code in SOURCE_COUNTRY_BY_KEY.items() if key.endswith('_tv')
+            },
+            'grouped_details': _group_for_daily_report(details),
+            'excluded_items': [{'category': cat, 'account_name': shop, 'count': count}
+                               for (cat, shop), count in excluded.items()],
+        }
+
     grouped_details = {}
     for d in details:
         ct = d['correction_type']
@@ -393,13 +447,7 @@ def get_report_data(target_date):
         grouped_details[ct][tn].append(d)
 
     return {
-        'success': True,
-        'date': str(target_date),
-        'collection_status': collection_status,
-        'collection_issues': collection_issues,
-        'sem_tv_observation': _sem_tv_observation_summary(target_date),
-        'carrefour_tv': _carrefour_tv_summary(target_date),
-        'missing_keywords': missing_keywords,
+        **report,
         'type_summary': type_summary,
         'reason_summary': reason_summary,
         'table_summary': table_summary,

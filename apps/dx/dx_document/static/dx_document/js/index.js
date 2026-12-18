@@ -309,6 +309,9 @@ function openReportPopup() {
     }
     const documentId = checkedRows[0].document_id;
     currentReportDocId = documentId;
+    const download = document.getElementById('docDailyDownload');
+    download.style.display = 'none';
+    download.onclick = null;
     const title = checkedRows[0].title || '문서';
 
     document.getElementById('reportPopupTitle').textContent = '문서 보기';
@@ -321,6 +324,7 @@ function openReportPopup() {
     fetch((CONFIG.urls?.api_detail || '') + '?document_id=' + encodeURIComponent(documentId))
         .then(r => r.json())
         .then(res => {
+            if (currentReportDocId !== documentId) return;
             if (res.success && res.document) {
                 const _tmp = document.createElement('div');
                 _tmp.innerHTML = res.document.content || '<p>내용이 없습니다.</p>';
@@ -329,17 +333,24 @@ function openReportPopup() {
                     [...el.attributes].forEach(attr => { if (attr.name.startsWith('on')) el.removeAttribute(attr.name); });
                 });
                 document.getElementById('reportPopupBody').querySelector('.ck-content').innerHTML = _tmp.innerHTML;
+                const {category_id, content} = res.document;
+                if (category_id === '20260207-0002' && window.DXDailyFile.supports(content)) {
+                    download.style.display = '';
+                    download.onclick = () => window.DXDailyFile.download(content);
+                }
             } else {
                 document.getElementById('reportPopupBody').querySelector('.ck-content').innerHTML = '<p style="text-align:center;color:#dc2626;">문서를 불러올 수 없습니다.</p>';
             }
         })
         .catch(() => {
+            if (currentReportDocId !== documentId) return;
             document.getElementById('reportPopupBody').querySelector('.ck-content').innerHTML = '<p style="text-align:center;color:#dc2626;">문서를 불러오는 중 오류가 발생했습니다.</p>';
         });
 }
 
 function closeReportPopup(event) {
     if (event && event.target && event.target !== document.getElementById('reportPopupOverlay')) return;
+    currentReportDocId = '';
     document.getElementById('reportPopupOverlay').classList.remove('active');
     document.getElementById('reportPopup').classList.remove('fullscreen');
 }
@@ -549,6 +560,7 @@ function printReportContent() {
         '<!DOCTYPE html><html><head><meta charset="utf-8">',
         '<title>' + docTitle + '</title>',
         cssPath ? '<link rel="stylesheet" href="' + cssPath + '">' : '',
+        document.getElementById('dxDailyStyle').outerHTML,
         '<style>@page { margin: 15mm 20mm; } * { box-sizing: border-box; } body { font-family: "Malgun Gothic", sans-serif; }</style>',
         '</head><body>',
         docTitle ? '<div class="print-title" style="font-size:18px;font-weight:bold;margin-bottom:20px;padding-bottom:10px;border-bottom:2px solid #000;text-align:center;">' + escapeHtml(docTitle) + '</div>' : '',

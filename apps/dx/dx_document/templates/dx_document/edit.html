@@ -4,6 +4,7 @@
 {% block title %}{% if is_new %}새 문서{% else %}문서 편집{% endif %} - DX Documents{% endblock %}
 
 {% block extra_css %}
+{% include 'layer4/daily_style.html' %}
 <link rel="stylesheet" href="{% static 'dx_document/css/edit.css' %}">
 {% endblock %}
 

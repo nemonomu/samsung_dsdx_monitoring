@@ -6,33 +6,10 @@ const vm = require('vm');
 const source = fs.readFileSync(
     path.join(
         __dirname, '..', 'apps', 'dx', 'dx_layer4', 'static',
-        'dx_layer4', 'js', 'report.js'
+        'dx_layer4', 'js', 'report_content.js'
     ),
     'utf8'
 );
-const templateSource = fs.readFileSync(
-    path.join(
-        __dirname, '..', 'apps', 'dx', 'dx_layer4', 'templates',
-        'layer4', 'report.html'
-    ),
-    'utf8'
-);
-
-function element() {
-    return {
-        className: '',
-        textContent: '',
-        innerHTML: '',
-        style: {},
-        children: [],
-        setAttribute(name, value) { this[name] = value; },
-        replaceChildren(...children) { this.children = children; },
-        appendChild(child) { this.children.push(child); return child; }
-    };
-}
-
-const reportDetail = element();
-const renderedRows = [];
 const reportData = {
     success: true,
     date: '2026-08-10',
@@ -169,211 +146,71 @@ reportData.grouped_details.cross_field['dx_seib.dx_seib_tv_retail_com'] = [
     {retailer: 'carrefour', status: 'corrected', column_name: 'final_sku_price', item: 'ES1'}
 ];
 
-const sandbox = {
-    console,
-    AbortController,
-    document: {
-        getElementById(id) { return id === 'report-detail' ? reportDetail : element(); },
-        createElement() { return element(); }
-    },
-    L4: {
-        _sectionHandler: {},
-        TYPE_NAMES: {
-            null_check: 'NULL 검증',
-            duplicate_check: '중복 검증',
-            format_check: '형식 검증',
-            cross_field: '크로스필드 검증',
-            field_missing: '누락필드 검증'
-        },
-        CHECK_SECTION_NAMES: {},
-        escapeHtml(value) { return String(value == null ? '' : value); }
-    },
-    CommonTable: function() {
-        this.render = function() {};
-        this.renderBody = function(data, renderRow) {
-            data.forEach((item, index) => renderedRows.push(renderRow(item, index)));
-        };
-    },
-    getSelectedDate() { return '2026-08-10'; },
-    fetch() {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(reportData) });
-    },
-    showToast() {},
-    getCsrfToken() { return 'token'; }
-};
-sandbox.window = sandbox;
-
-vm.createContext(sandbox);
-vm.runInContext(source, sandbox);
-sandbox.L4._sectionHandler.report();
-
-setImmediate(() => {
-    const html = renderedRows.join('\n');
-    assert(html.includes('SEA LOWES REF 오류 확정 1건'));
-    assert(html.includes('pick_up_availability 오류 확정: HTML 수집 오류'));
-    for (const type of ['NULL 검증', '형식 검증', '중복 검증', '크로스필드 검증']) {
-        const summary = renderedRows.find(row => row.includes(type));
-        for (const product of ['REF', 'LDY']) {
-            assert(summary.includes(`SEA HOMEDEPOT ${product} 수정 1건`), type + product);
-            assert(summary.includes(`SEM HomeDepot ${product} 수정 1건`), type + product);
+const sandbox = {window: {}, L4: {CHECK_SECTION_NAMES: {}}};
+vm.runInNewContext(source, sandbox);
+const snapshot = sandbox.window.DXDailyContent.snapshot;
+const {report, content} = snapshot(reportData);
+const sellers = [...report.shops.values()];
+const section = kind => report.sections.find(s => s.type === kind);
+function find(kind, code, shop, product) {
+    return [...section(kind).regions.get(code).groups.values()].find(g =>
+        g.shop === shop && g.product === product);
+}
+for (const kind of ['null_check', 'format_check', 'duplicate_check', 'cross_field']) {
+    for (const p of ['REF', 'LDY']) {
+        for (const country of ['SEA', 'SEM']) {
+            assert.equal(find(kind, country, 'HomeDepot', p).corrected, 1);
         }
     }
-    assert(html.includes('TSE HOMEPRO TV'));
-    assert(html.includes('TSE HOMEPRO REF'));
-    assert(html.includes('TSE HOMEPRO LDY'));
-    assert(!html.includes('TSE LAZADA LDY'));
-    assert(!html.includes('TSE POWERBUY LDY'));
-    assert(html.includes('SEA BESTBUY REF'));
-    assert(html.includes('SEA LOWES REF'));
-    assert(html.includes('SEA LOWES LDY'));
-    assert(html.includes('SIEL AMAZON REF'));
-    assert(html.includes('SIEL FLIPKART LDY'));
-    assert(html.includes('SEDA MAGALU LDY'));
-    assert(html.includes('SEDA CASAS BAHIA TV'));
-    assert(html.includes('SEM Liverpool TV'));
-    assert(html.includes('SEM Liverpool REF'));
-    assert(html.includes('SEM Liverpool LDY'));
-    assert(html.includes('<td>Walmart</td><td>3</td><td>2</td><td>1</td><td>0</td><td>이상 있음</td>'));
-    assert(html.includes("<td>Sam's Club</td><td>0</td><td>0</td><td>0</td><td>0</td><td>검수 대기</td>"));
-    assert(!renderedRows.find(row => row.includes('크로스필드 검증')).includes("Sam's Club"));
-    const nullSummary = renderedRows.find(row => row.includes('NULL 검증'));
-    assert(nullSummary.includes('SEG OTTO REF 확인 8건'));
-    assert(nullSummary.includes('SEG MEDIAMARKT LDY 확인 6건'));
-    assert(nullSummary.includes('SEG OTTO LDY 확인 4건'));
-    assert(nullSummary.includes('SEDA MAGALU LDY 확인 1건'));
-    assert(nullSummary.includes('SEDA CASAS BAHIA TV 수정 1건'));
-    assert(nullSummary.includes('SEUK Amazon TV 확인 1건'));
-    const crossSummary = renderedRows.find(row => row.includes('크로스필드 검증'));
-    assert(crossSummary.includes('SEG OTTO REF 확인 1건'));
-    assert(crossSummary.includes('SEUK Argos TV 수정 1건'));
-    assert(crossSummary.includes('SEIB Carrefour TV 수정 1건'));
-    assert(html.includes('<td>필드 누락</td><td>—</td><td>0</td><td>0</td>'));
-    const carrefour = reportDetail.children.find(section =>
-        section.children.some(child => child.textContent === '■ SEIB Carrefour TV 검수 현황'));
-    assert(carrefour.children.some(child => child.textContent.includes('신규 판매처 관찰 1/5일')));
-    assert(renderedRows.find(row => row.includes('형식 검증')).includes('SEG AMAZON TV 수정 1건'));
-    assert(renderedRows.find(row => row.includes('중복 검증')).includes('SEG MEDIAMARKT REF 수정 1건'));
-    const detailRows = renderedRows.filter(row => !row.includes('확인 8건') && !row.includes('확인 1건'));
-    for (const label of ['SEG OTTO REF', 'SEG MEDIAMARKT LDY', 'SEG OTTO LDY', 'SEG AMAZON TV', 'SEG MEDIAMARKT REF']) {
-        assert(detailRows.some(row => row.includes('>' + label + '</td>')), label);
-    }
-    assert(!html.includes('dx_seg'));
-    assert(!html.includes('dx_tse.dx_tse_tv_retail_com'));
-    assert(!html.includes('dx_tse.dx_tse_ref_retail_com'));
-    assert(!html.includes('dx_tse.dx_tse_ldy_retail_com'));
-    assert(!html.includes('public.ref_retail_com'));
-    assert(!html.includes('public.ldy_retail_com'));
-    assert(!html.includes('dx_siel.dx_siel_ref_retail_com'));
-    assert(!html.includes('dx_siel.dx_siel_ldy_retail_com'));
-    assert(!html.includes('dx_seda.dx_seda_ldy_retail_com'));
-    assert(!html.includes('dx_seda.dx_seda_tv_retail_com'));
-    assert(!html.includes('dx_sem.dx_sem_tv_retail_com'));
-    assert(!html.includes('dx_sem.dx_sem_ref_retail_com'));
-    assert(!html.includes('dx_sem.dx_sem_ldy_retail_com'));
-    assert(!html.includes('>Retail 수정'));
-    assert(!html.includes('dx_seuk.dx_seuk_tv_retail_com'));
-    assert(/dx_layer4\/js\/report\.js' %\}\?v=\d{8}-[a-z-]+/.test(templateSource));
-    console.log('Layer 4 retail report label tests passed');
-});
-
-async function testReportLoadFailureAndDateChange() {
-    const view = element();
-    const requests = [];
-    let date = '2026-11-23';
-    const context = {
-        ...sandbox,
-        document: {getElementById: () => view, createElement: element},
-        L4: {...sandbox.L4, _sectionHandler: {}},
-        getSelectedDate: () => date,
-        fetch: (url, {signal}) => new Promise(resolve => requests.push({url, signal, resolve}))
-    };
-    context.window = context;
-    vm.runInNewContext(source, context);
-    const load = context.L4._sectionHandler.report;
-
-    const initial = load();
-    assert.equal(view.children[0].role, 'status');
-    assert(view.children[0].children[0].textContent.includes('조회 중'));
-    await load();
-    assert.equal(requests.length, 1);
-    requests[0].resolve({ok: false, status: 504, json: async () => { throw new SyntaxError(); }});
-    await initial;
-    assert.equal(view.children[0].role, 'alert');
-    assert(view.children[0].children[0].textContent.includes('HTTP 504'));
-
-    const retry = view.children[0].children[1].onclick();
-    date = '2026-11-24';
-    const nextDay = load();
-    assert(requests[1].signal.aborted);
-    requests[1].resolve({ok: true, json: async () => reportData});
-    await retry;
-    assert(view.children[0].children[0].textContent.includes('2026-11-24'));
-    requests[2].resolve({ok: true, json: async () => ({success: true, date})});
-    await nextDay;
-    assert(view.innerHTML.includes('해당 날짜에 검수 기록이 없습니다.'));
-
-    const refresh = load();
-    assert(requests[3].url.endsWith('&refresh=1'));
-    requests[3].resolve({ok: true, json: async () => ({success: true, date})});
-    await refresh;
-    console.log('Layer 4 report loading, retry, and request ordering tests passed');
 }
-
-testReportLoadFailureAndDateChange().catch(error => {
-    console.error(error);
-    process.exitCode = 1;
-});
-
-async function testCarrefourSubmission() {
-    const view = element();
-    const selectedDate = '2026-12-04';
-    let markup = '';
-    Object.defineProperty(view, 'innerHTML', {
-        get: () => markup,
-        set(value) { markup = value; if (value === '') view.replaceChildren(); }
-    });
-    const calls = [];
-    const controls = new Map();
-    const submit = {
-        ...sandbox,
-        L4: {...sandbox.L4, _sectionHandler: {}},
-        document: {
-            createElement: element,
-            getElementById(id) {
-                if (id === 'report-detail') return view;
-                if (!controls.has(id)) controls.set(id, element());
-                return controls.get(id);
-            }
-        },
-        getSelectedDate: () => selectedDate,
-        location: {origin: 'https://example.test'},
-        navigator: {clipboard: {writeText: async () => {}}},
-        fetch: async (url, options) => {
-            if (options.method !== 'POST') {
-                return {ok: true, json: async () => ({...reportData, date: selectedDate})};
-            }
-            calls.push({url, body: JSON.parse(options.body)});
-            return {ok: true, json: async () => ({success: true, document_id: 'test-doc', token: 'test-share'})};
-        }
-    };
-    submit.window = submit;
-    vm.runInNewContext(source, submit);
-    await submit.L4._sectionHandler.report();
-    // Simulate the browser's serialization of the report tree before submission.
-    const serialize = el => '<div class="' + el.className + '">' +
-        (el.textContent || el.innerHTML) + el.children.map(serialize).join('') + '</div>';
-    view.innerHTML = view.children.map(serialize).join('');
-    await submit.window.saveReportToDocument();
-    assert.equal(calls[0].url, '/api/dx/documents/create/');
-    assert.equal(calls[0].body.crawl_date, selectedDate);
-    assert(calls[0].body.content.includes('SEIB Carrefour TV 검수 현황'));
-    assert(calls[0].body.content.includes('신규 판매처 관찰 1/5일'));
-    assert.equal(calls[1].url, '/api/dx/documents/share-token/');
-    assert.equal(controls.get('reportShareUrl').value, 'https://example.test/dx-share/test-share/');
-    console.log('Layer 4 Carrefour fixture submitted and shared through the existing report client');
+assert.equal(report.error, 1);
+assert.equal(find('format_check', 'SEA', 'Lowes', 'REF').error, 1);
+for (const name of ['HTML 수집 오류', 'pick_up_availability', '오류 확정 1건', 'TSE · HomePro TV',
+    'TSE · HomePro REF', 'TSE · HomePro LDY', 'SEA · Bestbuy REF', 'SEA · Lowes REF', 'SEA · Lowes LDY',
+    'SIEL · Amazon REF', 'SIEL · Flipkart LDY', 'SEDA · Magalu LDY', 'SEDA · Casas Bahia TV',
+    'SEM · Liverpool TV', 'SEM · Liverpool REF', 'SEM · Liverpool LDY',
+    'SEG · OTTO REF', 'SEG · MediaMarkt LDY', 'SEG · Amazon TV', 'SEUK · Argos TV', 'SEIB · Carrefour TV',
+    'SEIB Carrefour TV 검수 현황', '신규 판매처 관찰 1/5일','<td>필드 누락</td><td>—</td><td>0</td><td>0</td>',
+    'Walmart · 이상 있음','수집 3 · 검사 2 · 이상 1 · 확인 필요 0', 'Sam&#39;s Club · 검수 대기']) {
+    assert(content.includes(name), name);
 }
-
-testCarrefourSubmission().catch(error => {
-    console.error(error);
-    process.exitCode = 1;
+assert(!sellers.some(g => ['Lazada','PowerBuy',"Sam's Club",'Walmart'].includes(g.shop)));
+assert(!/dx_seg|dx_tse|dx_seda|dx_siel|dx_seuk|dx_sem|public\.|ERROR-1|중복 삭제/.test(content));
+assert.equal(find('null_check','SEG','OTTO','REF').normal,8);
+assert.equal(find('null_check','SEG','MediaMarkt','LDY').normal,6);
+assert.equal(find('null_check','SEG','OTTO','LDY').normal,4);
+assert.equal(find('null_check','SEDA','Magalu','LDY').normal,1);
+assert.equal(find('null_check','SEDA','Casas Bahia','TV').corrected,1);
+assert.equal(find('null_check','SEUK','Amazon','TV').normal,1);
+assert.equal(find('cross_field','SEG','OTTO','REF').normal,1);
+assert.equal(find('cross_field','SEUK','Argos','TV').corrected,1);
+assert.equal(find('cross_field','SEIB','Carrefour','TV').corrected,1);
+assert.equal(find('format_check','SEG','Amazon','TV').corrected,1);
+assert.equal(find('duplicate_check','SEG','MediaMarkt','REF').corrected,1);
+assert.equal(snapshot({date: reportData.date}), null);
+const result = snapshot({
+    date: reportData.date, source_dates: {SEM: '2026-08-10'},
+    grouped_details: {null_check: {
+        'dx_sem.dx_sem_ldy_retail_com': [
+            {retailer: 'Coppel', column_name: 'ldy_capacity', status: 'corrected', count: 21},
+            ...['수집 대상 제품 아님', '상품페이지 내 항목 부재'].map(reason => ({
+                retailer: 'Coppel', column_name:'ldy_capacity', status: 'normal', reason, auto_applied: true, count: 9
+            }))
+        ],
+        'public.ldy_dryer_retail': [
+            {retailer:'Costco', column_name:'sku', status:'normal', reason:'<b>test</b>', count: 3, item:'SECRET'}
+        ]
+    }}
 });
+assert.equal(result.report.total,42);
+assert.equal(result.report.normal,3);
+assert.equal(result.report.auto,18);
+assert.equal(result.report.corrected,21);
+assert(result.content.includes('수집일 2026-08-10'));
+assert(result.content.includes('SEA · Costco LDY_DRYER'));
+assert(result.content.includes('SEM · Coppel LDY　39건'));
+assert(result.content.includes('상품페이지 내 항목 부재　자동 9건'));
+assert(result.content.includes('&lt;b&gt;test&lt;/b&gt;'));
+assert(!result.content.includes('SECRET'));
+assert(!result.content.includes('21건을 수정하고 18건은'));
+console.log('PASS: Layer 4 retailer grouping, observations, exclusions, counts, reasons and escaping.');
