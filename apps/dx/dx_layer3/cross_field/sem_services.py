@@ -329,10 +329,7 @@ def _result(cursor, target_date, product_line, rule_id=None):
     new_tv_stats = {}
     rule_stats = {rule: {} for rule in sem_tv_rules.RULE_KEYS}
     for retailer in (*active_retailers, *new_tv_retailers):
-        if retailer == SEM_RETAILER:
-            retailer_rows, mapping = _latest_rows(cursor, target_date, source)
-        else:
-            retailer_rows, mapping = _latest_rows(cursor, target_date, source, retailer=retailer)
+        retailer_rows, mapping = _latest_rows(cursor, target_date, source, retailer=retailer)
         retailer_rows, excluded = exclude_page_absent_records(
             cursor, target_date, retailer_rows, table_name=source['table_name'],
             country='SEM', product_line=source['category'],
@@ -518,10 +515,9 @@ def get_sem_cross_field_rule_detail(cursor, target_date, product_line, rule_id, 
         stats = rule.get('retailer_checks', {}).get(retailer, {})
         retailer_summary[retailer] = {'count': stats.get('failed', len(targets)), 'items': items, **stats}
         if days > 1 and items:
-            options = {} if retailer == SEM_RETAILER else {'retailer': retailer}
             prior = _history_rows(
                 cursor, source, source_date - timedelta(days=days - 1),
-                source_date - timedelta(days=1), items, **options,
+                source_date - timedelta(days=1), items, retailer=retailer,
             )
             if new_tv_rule:
                 history.extend({**row, 'account_name': retailer} for row in prior)

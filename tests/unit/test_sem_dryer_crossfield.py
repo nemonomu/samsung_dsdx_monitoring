@@ -90,6 +90,25 @@ class SemDryerCrossfieldTests(unittest.TestCase):
                          'final_sku_price', 'original_sku_price', 'savings'}
                         <= set(get_sem_editable_columns(KEY, 'HomeDepot')))
 
+    def test_liverpool_dryer_detail_uses_liverpool_batch_and_history(self):
+        day = date(2026, 12, 21)
+        target = dryer(account_name='Liverpool', original_sku_price='$0.00',
+                       crawl_datetime='2026-12-21T01:10:00-06:00')
+        row_step = {'description': [(column,) for column in target],
+                    'fetchall': [tuple(target.values())]}
+        empty_rows = {'description': [('id',)]}
+        cursor = ScriptedCursor([{}, empty_rows, empty_rows, row_step, empty_rows])
+        with patch.object(sem_services, 'exclude_page_absent_records',
+                          side_effect=lambda _cursor, _day, rows, **_kwargs: (rows, [])):
+            detail = sem_services.get_sem_cross_field_rule_detail(
+                cursor, day, KEY, KEY + ':original_price_zero', days=3,
+            )
+
+        self.assertEqual(['HomeDepot', 'Coppel', 'Liverpool'],
+                         [params[1] for _, params in cursor.calls[1:4]])
+        self.assertEqual('Liverpool', cursor.calls[4][1][2])
+        self.assertEqual(1, detail['retailer_summary']['Liverpool']['count'])
+
     def test_latest_batch_and_edit_use_original_crawl_date(self):
         cursor = ScriptedCursor([{'description': [('id',)], 'fetchall': []}])
         rows, mapping = _latest_rows(cursor, DAY, SEM_SOURCE_CONFIG[KEY], 'HomeDepot')
