@@ -170,10 +170,10 @@ for (const name of ['HTML 수집 오류', 'pick_up_availability', '오류 확정
     'SIEL · Amazon REF', 'SIEL · Flipkart LDY', 'SEDA · Magalu LDY', 'SEDA · Casas Bahia TV',
     'SEM · Liverpool TV', 'SEM · Liverpool REF', 'SEM · Liverpool LDY',
     'SEG · OTTO REF', 'SEG · MediaMarkt LDY', 'SEG · Amazon TV', 'SEUK · Argos TV', 'SEIB · Carrefour TV',
-    'SEIB Carrefour TV 검수 현황', '신규 판매처 관찰 1/5일','<td>필드 누락</td><td>—</td><td>0</td><td>0</td><td>0</td>',
-    'Walmart · 이상 있음','수집 3 · 검사 2 · 이상 1 · 확인 필요 0', 'Sam&#39;s Club · 검수 대기']) {
+    'Carrefour TV　크로스필드 미검수 2건', 'Walmart TV 크로스필드</b><p>이상 1건 · 확인 필요 0건']) {
     assert(content.includes(name), name);
 }
+assert(!/판매처별 추가 검증 현황|SEIB Carrefour TV 검수 현황|SEM TV 신규 판매처 크로스필드 현황|dr-observations/.test(content));
 assert(!sellers.some(g => ['Lazada','PowerBuy',"Sam's Club",'Walmart'].includes(g.shop)));
 assert(!/dx_seg|dx_tse|dx_seda|dx_siel|dx_seuk|dx_sem|public\.|ERROR-1|중복 삭제/.test(content));
 assert.equal(find('null_check','SEG','OTTO','REF').normal,8);
@@ -188,6 +188,10 @@ assert.equal(find('cross_field','SEIB','Carrefour','TV').corrected,1);
 assert.equal(find('format_check','SEG','Amazon','TV').corrected,1);
 assert.equal(find('duplicate_check','SEG','MediaMarkt','REF').corrected,1);
 assert.equal(snapshot({date: reportData.date}), null);
+assert.equal(snapshot({
+    date: reportData.date,
+    sem_tv_observation: {retailers: [{retailer: 'Walmart', received: 3, checked: 3, failed: 0}]}
+}), null);
 const result = snapshot({
     date: reportData.date, source_dates: {SEM: '2026-08-10'},
     grouped_details: {null_check: {

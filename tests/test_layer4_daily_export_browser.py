@@ -10,6 +10,30 @@ JS = BASE / 'static/dx_layer4/js'
 DAY = '2026-12-17'
 
 
+def check_reason_breakdown(page):
+    cases = [
+        ('크로스필드 검수', '수동 정상 확인', '7건', '검증 규칙',
+         ['별점과 카운트의 0값 일치5건', '리뷰 수 존재 시 리뷰본문 확인2건']),
+        ('NULL 검수', '수동 정상 확인', '1건', '컬럼', ['star_rating1건']),
+        ('NULL 검수', '자동 정상 확인', '9건', '컬럼', ['sku5건', 'screen_size4건']),
+    ]
+    for review_type, mode, total, heading, rows in cases:
+        reason = page.locator('#dr-summary .dr-normal-reason').filter(
+            has_text=f'{review_type} › 해당 값 정상 확인',
+        ).filter(has=page.locator('table th', has_text=mode))
+        assert reason.count() == 1
+        title = reason.locator(':scope > summary')
+        assert total in title.inner_text()
+        assert not reason.locator('table').is_visible()
+        title.click()
+        assert reason.locator('th').first.inner_text() == heading
+        assert reason.locator('tbody tr').all_text_contents() == rows
+        targets = reason.locator('.dr-reason-targets')
+        assert not targets.locator('a').first.is_visible()
+        targets.locator('summary').click()
+        assert targets.locator('a').first.is_visible()
+
+
 def check_export():
     with TemporaryDirectory() as directory, sync_playwright() as p:
         browser = p.chromium.launch(channel='chrome', headless=True)
@@ -30,6 +54,15 @@ def check_export():
                      item='PRIVATE_ITEM', new_value='PRIVATE_VALUE'),
                 dict(retailer='Coppel', column_name='ldy_capacity', status='normal', count=18,
                      auto_applied=True, reason='상품페이지 내 항목 부재'),
+                dict(retailer='Coppel', column_name='star_rating', status='normal', count=1,
+                     reason='해당 값 정상 확인'),
+                dict(retailer='Coppel', column_name='sku', status='normal', count=3,
+                     auto_applied=True, reason='해당 값 정상 확인'),
+            ], 'dx_seib.dx_seib_tv_retail_com': [
+                dict(retailer='Carrefour', column_name='sku', status='normal', count=2,
+                     auto_applied=True, reason='해당값 정상 확인'),
+                dict(retailer='Carrefour', column_name='screen_size', status='normal', count=4,
+                     auto_applied=True, reason='해당 값 정상 확인'),
             ]}, 'cross_field': {'dx_sem.dx_sem_ldy_retail_com': [
                 dict(retailer='Coppel', column_name='star_rating', status='normal', count=5,
                      reason='해당 값 정상 확인', rule_name='별점과 카운트의 0값 일치'),
@@ -39,6 +72,9 @@ def check_export():
         }
         content = page.evaluate('data => DXDailyContent.snapshot(data).content', source)
         assert 'INTERNAL_MEMO' in content and 'PRIVATE_ISSUE' in content
+        assert '판매처별 추가 검증 현황' not in content and 'dr-observations' not in content
+        page.evaluate('html => document.body.innerHTML = html', content)
+        check_reason_breakdown(page)
         assert page.evaluate('value => DXDailyFile.supports(value)', content)
         assert not page.evaluate('DXDailyFile.supports("<p>Legacy document</p>")')
         # Only static content and local fragment links may survive a stored document edit.
@@ -55,14 +91,8 @@ def check_export():
         page.goto(file.as_uri())
         assert not page.locator('script,link,img,iframe,form,[src],a:not([href^="#"])').count()
         assert page.evaluate('Array.from(document.links).every(a => document.getElementById(a.hash.slice(1)))')
-        reason = page.locator('#dr-summary details.dr-normal-reason').filter(has_text='해당 값 정상 확인')
-        assert '7건' in reason.locator('summary').first.inner_text()
-        assert not reason.locator('table').is_visible()
-        reason.locator('summary').first.click()
-        assert reason.locator('tbody tr').all_text_contents() == [
-            '별점과 카운트의 0값 일치5건', '리뷰 수 존재 시 리뷰본문 확인2건',
-        ]
-        assert '자동 정상 확인 사유 18건' in page.locator('#dr-summary').inner_text()
+        check_reason_breakdown(page)
+        assert '자동 정상 확인 사유 27건' in page.locator('#dr-summary').inner_text()
         for width in (320, 390, 768):
             page.set_viewport_size({'width': width, 'height': 850})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

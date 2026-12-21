@@ -3,8 +3,11 @@ window.DXDailyContent = (function () {
     'use strict';
 
     const types = {
-        null_check: 'NULL 검증', cross_field: '크로스필드', format_check: '형식 검증',
-        field_missing: '누락필드', duplicate_check: '중복 검증'
+        null_check: ['NULL 검증', 'NULL 검수'],
+        cross_field: ['크로스필드', '크로스필드 검수'],
+        format_check: ['형식 검증', '형식 검수'],
+        field_missing: ['누락필드', '누락필드 검수'],
+        duplicate_check: ['중복 검증', '중복 검수']
     };
     const markets = {
         SEA: '미국', SEG: '독일', SEM: '멕시코', SIEL: '인도', SEIB: '스페인',
@@ -51,7 +54,7 @@ window.DXDailyContent = (function () {
         const rows = data.grouped_details || {};
         const report = {...stats(), regions: new Map(), shops: new Map(),
             reasons: {normal: new Map(), auto: new Map()}, sections: []};
-        for (const [type, label] of Object.entries(types)) {
+        for (const [type, [label, reviewLabel]] of Object.entries(types)) {
             const section = {...stats(), type, label, regions: new Map()};
             report.sections.push(section);
             for (const [table, records] of Object.entries(rows[type] || {})) {
@@ -61,7 +64,8 @@ window.DXDailyContent = (function () {
                     const state = row.status === 'normal' && row.auto_applied ? 'auto' : row.status;
                     const {region, shop, product} = src;
                     const key = JSON.stringify([region, product, shop.toLowerCase()]);
-                    const rule = type === 'cross_field' ? row.rule_name || row.detail_code || '기타 규칙' : '';
+                    const ruleName = type === 'cross_field' ? row.rule_name || row.detail_code || '' : '';
+                    const rule = type === 'cross_field' ? ruleName || '기타 규칙' : '';
                     const field = row.column_name || (type === 'duplicate_check' ? '중복 처리' : '기타');
                     const country = bucket(report.regions, region, () => ({region, sourceDate: data.source_dates?.[region]}));
                     const seller = bucket(report.shops, key, () => ({...src, fields: new Map()}));
@@ -75,14 +79,12 @@ window.DXDailyContent = (function () {
                             .replace(/^해당\s*값\s*정상\s*확인$/, '해당 값 정상 확인') || '사유 미등록';
                         targets.push(bucket(column.reasons, reason, () => ({reason})));
                         if (state !== 'error') {
-                            const groupReason = bucket(report.reasons[state], reason, () => ({
-                                reason, rules: new Map(), fields: new Map()
+                            const groupReason = bucket(report.reasons[state], JSON.stringify([type, reason]), () => ({
+                                reason, reviewLabel, fields: new Map()
                             }));
                             targets.push(groupReason);
-                            const label = rule || section.label;
-                            groupReason.rules.set(label, (groupReason.rules.get(label) || 0) + count(row));
-                            targets.push(bucket(groupReason.fields, JSON.stringify([type, key, rule, field]),
-                                () => ({group, field})));
+                            targets.push(bucket(groupReason.fields, JSON.stringify([key, ruleName, field]),
+                                () => ({group, field, ruleName})));
                         }
                     }
                     for (const target of targets) {
@@ -112,18 +114,29 @@ window.DXDailyContent = (function () {
         if (!reasons.length) return '';
         return heading(label + ' 사유 <small>' + report[state] + '건</small>') +
             reasons.map(r => {
-                const fields = sorted(r.fields).map(({group, field, total}) =>
+                const fields = sorted(r.fields);
+                const namedRules = fields.filter(row => row.ruleName).length;
+                const mixed = namedRules > 0 && namedRules < fields.length;
+                let breakdownLabel = '컬럼';
+                if (namedRules) breakdownLabel = mixed ? '검증 규칙 또는 컬럼' : '검증 규칙';
+                const counts = new Map();
+                for (const {field, ruleName, total} of fields) {
+                    const name = ruleName || (mixed ? '컬럼 ' + field : field);
+                    counts.set(name, (counts.get(name) || 0) + total);
+                }
+                const breakdown = [...counts].sort((a, b) => b[1] - a[1]).map(([name, total]) =>
+                    '<tr><td>' + esc(name) + '</td><td>' + total + '건</td></tr>').join('');
+                const targets = fields.map(({group, field, ruleName, total}) =>
                     pair('<a href="#dr-g' + group.id + '">' + shopLabel(group) + '</a><p>' +
-                        esc(field) + (group.rule ? ' · ' + esc(group.rule) : '') + '</p>', total + '건')).join('');
-                const rules = [...r.rules].sort((a, b) => b[1] - a[1]);
-                const breakdown = r.reason === '해당 값 정상 확인' ?
-                    '<table class="dr-rule-counts"><thead><tr><th>검증 규칙</th><th>' + label +
-                    '</th></tr></thead><tbody>' + rules.map(([rule, total]) =>
-                        '<tr><td>' + esc(rule) + '</td><td>' + total + '건</td></tr>').join('') +
-                    '</tbody></table><details class="dr-reason-targets"><summary>국가·리테일러·컬럼별 내역</summary>' +
-                    fields + '</details>' : fields;
-                return '<details class="dr-normal-reason"><summary><span>' + esc(r.reason) +
-                    '</span><strong>' + r.total + '건</strong></summary>' + breakdown + '</details>';
+                        esc(field) + (ruleName ? ' · ' + esc(ruleName) : '') + '</p>', total + '건')).join('');
+                return '<details class="dr-normal-reason"><summary><span class="dr-validation-line">' +
+                    '<span><b class="dr-validation-label">' + esc(r.reviewLabel) +
+                    '</b><span class="dr-validation-separator"> › </span>' + esc(r.reason) +
+                    '</span><strong>' + r.total + '건</strong></span></summary>' +
+                    '<table class="dr-rule-counts"><thead><tr><th>' + breakdownLabel + '</th><th>' +
+                    label + '</th></tr></thead><tbody>' + breakdown + '</tbody></table>' +
+                    '<details class="dr-reason-targets"><summary>국가·리테일러·컬럼별 내역</summary>' +
+                    targets + '</details></details>';
             }).join('');
     }
 
@@ -146,58 +159,22 @@ window.DXDailyContent = (function () {
             }).join('') + '</tbody></table>';
     }
 
-    function observations(report, data) {
+    function reviewWarnings(data) {
         const sem = data.sem_tv_observation;
         const seib = data.carrefour_tv;
-        let html = '';
         let warnings = '';
         if (seib?.error) warnings += alert(esc(seib.error));
-        else if (seib?.retailers?.length) {
-            const retailer = seib.retailers[0];
-            const checks = retailer.checks || [];
-            for (const check of checks.filter(c => c.pending > 0)) {
-                warnings += alert('<b>스페인 · Carrefour TV　' + esc(check.label) + ' 미검수 ' +
-                    Number(check.pending) + '건</b><p>처리 합계에서 제외했습니다.</p>');
-            }
-            const carrefour = check => report.sections.find(section => section.type === check.type)
-                ?.regions.get('SEIB')?.groups.values();
-            html += heading('SEIB Carrefour TV 검수 현황') + '<p>데이터일 ' + esc(seib.source_date) +
-                (retailer.collected ? ' · 수집 ' + Number(retailer.collected) + '건' : ' · 미수집') +
-                (seib.observation_day ? ' · 신규 판매처 관찰 ' + Number(seib.observation_day) + '/5일' : '') +
-                '</p><table><thead><tr><th>검증</th><th>미검수</th><th>수동 정상 확인</th>' +
-                '<th>자동 정상 확인</th><th>값 수정</th></tr></thead><tbody>' +
-                checks.map(check => {
-                    const totals = stats();
-                    for (const group of carrefour(check) || []) {
-                        if (group.shop.toLowerCase() !== 'carrefour' || group.product !== 'TV') continue;
-                        for (const key of ['normal', 'auto', 'corrected']) totals[key] += group[key];
-                    }
-                    return '<tr><td>' + esc(check.label) + '</td><td>' + esc(check.pending ?? '—') +
-                        '</td><td>' + totals.normal + '</td><td>' + totals.auto + '</td><td>' +
-                        totals.corrected + '</td></tr>';
-                }).join('') +
-                '</tbody></table><a class="dr-internal" href="/dx/layer4/unified-inspection/?date=' +
-                data.date + '#ui-seib-title">Carrefour TV 상세 검수 보기</a>';
+        for (const check of seib?.retailers?.[0]?.checks || []) {
+            if (check.pending > 0) warnings += alert('<b>스페인 · Carrefour TV　' + esc(check.label) +
+                ' 미검수 ' + Number(check.pending) + '건</b><p>처리 합계에서 제외했습니다.</p>');
         }
         if (sem?.error) warnings += alert(esc(sem.error));
-        else if (sem) {
-            html += heading('SEM TV 신규 판매처 크로스필드 현황') +
-                '<p>데이터일 ' + esc(sem.source_date) + ' · 크로스필드 규칙 ' + Number(sem.rule_count) + '개</p>';
-            for (const row of sem.retailers || []) {
-                const state = !row.received ? '검수 대기' : !row.checked ? '비교 대상 없음' :
-                    row.failed ? '이상 있음' : row.review_count ? '확인 필요' : '검사 항목 이상 없음';
-                if (row.failed || row.review_count) {
-                    warnings += alert('<b>멕시코 · ' + esc(row.retailer) + ' TV 크로스필드</b><p>이상 ' +
-                        Number(row.failed || 0) + '건 · 확인 필요 ' + Number(row.review_count || 0) + '건</p>');
-                }
-                html += note('<b>' + esc(row.retailer) + ' · ' + state + '</b><p>수집 ' + Number(row.received) +
-                    ' · 검사 ' + Number(row.checked) + ' · 이상 ' + Number(row.failed) +
-                    ' · 확인 필요 ' + Number(row.review_count || 0) + '</p>');
-            }
-            html += '<a class="dr-internal" href="/dx/layer3/cross-field/?date=' + data.date +
-                '&amp;focus=SEM%20TV&amp;detail_code=sem_tv">SEM TV에서 상세 검증 보기</a>';
+        for (const row of sem?.retailers || []) {
+            if (row.failed || row.review_count) warnings += alert('<b>멕시코 · ' + esc(row.retailer) +
+                ' TV 크로스필드</b><p>이상 ' + Number(row.failed || 0) + '건 · 확인 필요 ' +
+                Number(row.review_count || 0) + '건</p>');
         }
-        return {html, warnings};
+        return warnings;
     }
 
     function collection(data) {
@@ -233,7 +210,7 @@ window.DXDailyContent = (function () {
         ldy_color: '색상', ldy_loading_type: '투입 방식', loading_type: '투입 방식'
     }));
 
-    function summary(report, data, extras) {
+    function summary(report, data, warnings) {
         const countries = report.regions.size - Number(report.regions.has('OTHER'));
         let html = '<div class="dr-page" id="dr-summary"><div class="dr-kicker">DX　/　LAYER 4　·　' +
             data.date + ' 일일 검수 보고서</div><h2>' + (countries ? countries + '개 법인' +
@@ -243,9 +220,8 @@ window.DXDailyContent = (function () {
             html += '<div>' + name + '<b>' + report[key] + '</b></div>';
         }
         html += '</div>' + (report.error ? alert('오류 확정 ' + report.error + '건 · 처리 합계에 포함') : '') +
-            extras.warnings + '<div class="dr-links">' + jump('detail', '검증 상세 보기 ↓', true) +
-            jump('compare', '법인별 비교 ↓') +
-            (extras.html ? jump('observations', '판매처별 추가 검증 현황 ↓') : '') + '</div>';
+            warnings + '<div class="dr-links">' + jump('detail', '검증 상세 보기 ↓', true) +
+            jump('compare', '법인별 비교 ↓') + '</div>';
         if (report.corrected) {
             html += heading('수정이 많았던 판매처');
             for (const shop of sorted(report.shops).filter(s => s.corrected).slice(0, 3)) {
@@ -265,7 +241,7 @@ window.DXDailyContent = (function () {
             '<p>검수일에 처리한 필드별 건수입니다. 같은 상품의 서로 다른 필드를 수정하면 각각 집계합니다.</p></div>';
     }
 
-    function details(report, extras) {
+    function details(report) {
         let id = 0;
         let html = '<div class="dr-page" id="dr-detail"><h2>검증 상세</h2>' +
             '<p>값 수정은 수집값을 고친 건, 수동 정상 확인은 값을 그대로 두고 검수자가 정상으로 확인한 건, ' +
@@ -301,7 +277,7 @@ window.DXDailyContent = (function () {
             }
             html += '</div>';
         }
-        return html + (extras.html ? '<div id="dr-observations">' + extras.html + '</div>' : '') + '</div>';
+        return html + '</div>';
     }
 
     function compare(report) {
@@ -321,13 +297,13 @@ window.DXDailyContent = (function () {
 
     function snapshot(data) {
         const report = aggregate(data);
-        if (!report.total && !data.sem_tv_observation && !data.carrefour_tv &&
+        const warnings = reviewWarnings(data);
+        if (!report.total && !warnings &&
             ![data.collection_status, data.collection_issues, data.missing_keywords, data.excluded_items].some(list => list?.length)) return null;
         // The archive and the offline copy always include every page, including hidden tabs.
-        const extras = observations(report, data);
-        const detail = details(report, extras);
+        const detail = details(report);
         const content = '<div class="dx-daily" id="dr-day-' + data.date + '">' +
-            summary(report, data, extras) + detail + compare(report) + '</div>';
+            summary(report, data, warnings) + detail + compare(report) + '</div>';
         return {date: data.date, content, report};
     }
 

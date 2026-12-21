@@ -114,7 +114,7 @@
                 const type = target.closest('.dr-type')?.id.slice(3) || '';
                 const code = target.closest('.dr-market')?.id.split('-').pop() || '';
                 reset(type, code, groupsByNode.get(group));
-                if (group || id === 'dr-observations') {
+                if (group) {
                     target.scrollIntoView({block: 'start'});
                     return;
                 }
