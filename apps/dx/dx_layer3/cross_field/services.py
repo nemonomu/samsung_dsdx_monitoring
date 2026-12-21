@@ -10,7 +10,7 @@ from apps.dx.dx_layer3.dashboard.services import (
     validate_crossfield,
     validate_review_detail_match,
     get_crossfield_normal_counts,
-    restrict_amazon_history_normal_counts,
+    restrict_tv_current_finding_normal_counts,
     get_all_no_review_texts,
     load_crossfield_rules,
 )
@@ -345,8 +345,9 @@ def get_cross_field_summary(
             [entry['record_id'] for entry in crossfield_result.get('page_exclusions', [])],
             cursor=cursor,
         )
-        restrict_amazon_history_normal_counts(cursor, correction_date,
-                                               crossfield_result['rule_results'], normal_counts)
+        if product_line == 'tv':
+            restrict_tv_current_finding_normal_counts(
+                cursor, correction_date, crossfield_result['rule_results'], normal_counts)
 
     rule_summary = []
     total_anomalies = 0

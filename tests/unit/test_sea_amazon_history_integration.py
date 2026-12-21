@@ -46,13 +46,26 @@ class SeaAmazonHistoryIntegrationTests(unittest.TestCase):
 
     def test_confirmations_are_counted_only_for_current_findings(self):
         helper = function('apps/dx/dx_layer3/dashboard/services.py',
-                          'restrict_amazon_history_normal_counts', {})
-        rule = dict(rule_id=55, validation_type='amazon_review_body_history',
-                    error_details=[{'id': 100}])
+                          'restrict_tv_current_finding_normal_counts', {})
+        from apps.common import amazon_review_history
+        for kind in amazon_review_history.RULE_SPECS:
+            with self.subTest(kind=kind):
+                rule = dict(rule_id=55, validation_type=kind,
+                            error_details=[{'id': 100}])
+                cursor = ScriptedCursor([{'fetchone': (0,)}])
+                counts = helper(cursor, date(2026, 10, 1), [rule], {55: 2})
+                self.assertEqual(0, counts[55])
+                self.assertEqual(('2026-10-01', 55, [100]), cursor.calls[0][1])
+
+    def test_review_count_summary_ignores_outside_target_normal_confirmation(self):
+        helper = function('apps/dx/dx_layer3/dashboard/services.py',
+                          'restrict_tv_current_finding_normal_counts', {})
+        rule = dict(rule_id=16, validation_type='cross_detail_mismatch',
+                    error_details=[{'id': 100}, {'id': 101}])
         cursor = ScriptedCursor([{'fetchone': (0,)}])
-        counts = helper(cursor, date(2026, 10, 1), [rule], {55: 2})
-        self.assertEqual(0, counts[55])
-        self.assertEqual(('2026-10-01', 55, [100]), cursor.calls[0][1])
+        counts = helper(cursor, date(2026, 10, 1), [rule], {16: 1})
+        self.assertEqual(0, counts[16])
+        self.assertEqual(('2026-10-01', 16, [100, 101]), cursor.calls[0][1])
 
     def test_rule_summary_and_history_detail_use_the_same_finding(self):
         rule = dict(rule_id=55, section_code='tv_retail', table_name='tv_retail_com',

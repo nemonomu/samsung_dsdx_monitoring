@@ -63,7 +63,7 @@ class CrossfieldHistoryTests(unittest.TestCase):
                                     validate_crossfield=validate,
                                     validate_review_detail_match=lambda *_: {},
                                     get_crossfield_normal_counts=lambda *_: {},
-                                    restrict_amazon_history_normal_counts=lambda *_: None,
+                                    restrict_tv_current_finding_normal_counts=lambda *_: None,
                                     get_all_no_review_texts=lambda *_: '',
                                     load_crossfield_rules=lambda *_: []),
                             })
@@ -114,7 +114,7 @@ class CrossfieldHistoryTests(unittest.TestCase):
                                 table_name='tv_retail_com', date_col='crawl_datetime'),
                             validate_review_detail_match=lambda *_: {},
                             get_crossfield_normal_counts=lambda *_: {},
-                            restrict_amazon_history_normal_counts=lambda *_: None,
+                            restrict_tv_current_finding_normal_counts=lambda *_: None,
                             get_all_no_review_texts=lambda *_: '',
                             load_crossfield_rules=lambda *_: []),
                     })

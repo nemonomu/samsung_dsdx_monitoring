@@ -687,15 +687,18 @@ def get_crossfield_normal_counts(target_date, table_name=None, excluded_record_i
         return _read_crossfield_normal_counts(cursor, target_date, table_name, excluded_record_ids, strict=strict)
 
 
-def restrict_amazon_history_normal_counts(cursor, inspection_date, rules, counts):
+def restrict_tv_current_finding_normal_counts(cursor, inspection_date, rules, counts):
     """Only subtract confirmations that still belong to the current finding set."""
     from apps.common import amazon_review_history
     for rule in rules:
-        if rule.get('validation_type') not in amazon_review_history.RULE_SPECS:
+        kind = rule.get('validation_type')
+        if kind not in amazon_review_history.RULE_SPECS and kind != 'cross_detail_mismatch':
             continue
         ids = [row['id'] for row in rule.get('error_details', []) if row.get('id') is not None]
         if not ids:
             counts[rule['rule_id']] = 0
+            continue
+        if kind == 'cross_detail_mismatch' and not counts.get(rule['rule_id']):
             continue
         cursor.execute("""
             SELECT COUNT(DISTINCT record_id) FROM monitoring_corrections

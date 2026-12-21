@@ -57,7 +57,7 @@ class Layer3DashboardTimeoutTests(unittest.TestCase):
             'validate_all_category_specs': lambda *_args: [],
             'validate_crossfield': lambda *_args: 0,
             'get_crossfield_normal_counts': lambda *_args: {},
-            'restrict_amazon_history_normal_counts': lambda *_args: None,
+            'restrict_tv_current_finding_normal_counts': lambda *_args: None,
             'get_status': lambda *_args, **_kwargs: 'OK',
             'dashboard_error_reason': lambda _error: 'timeout',
         }
