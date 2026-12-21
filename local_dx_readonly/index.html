@@ -125,6 +125,7 @@ body{margin:0;background:#f4f7fa}
   & .item.active .data{background:color-mix(in srgb,var(--tint) 50%,var(--paper))}
   & .retailer{font-weight:650;font-size:13px;display:flex;align-items:center;flex-wrap:wrap;gap:5px;line-height:1.45}
   & .name{font-size:12px;letter-spacing:0;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+  & .technical button[data-act=password]{margin-top:5px;min-height:27px;padding:3px 8px;font-size:11px}
   & .subline{font-size:11.5px;color:var(--dim);margin-top:4px;line-height:1.45;letter-spacing:.005em;display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
   & .subline .tz{letter-spacing:0;white-space:nowrap}
   & .region-name{font-size:11px;white-space:nowrap}
@@ -528,6 +529,16 @@ body{margin:0;background:#f4f7fa}
         <div class="modal-actions"><button class="basic" id="gcp-cancel" type="button">취소</button><button class="strong" type="submit">Google로 로그인</button></div>
       </form>
     </dialog>
+    <dialog id="rdp-password-dialog" class="monitor-dialog" aria-labelledby="rdp-password-title">
+      <h2 id="rdp-password-title">원격 접속 암호 설정</h2>
+      <p id="rdp-password-name"></p>
+      <p>Windows 인증에 성공한 암호만 저장하며, 이후 모든 DX 사용자의 접속에 사용됩니다.</p>
+      <form id="rdp-password-form" autocomplete="off">
+        <label>Windows 암호<input id="rdp-password" type="password" autocomplete="new-password" required></label>
+        <p id="rdp-password-error" class="warning" role="alert"></p>
+        <div class="modal-actions"><button id="rdp-password-cancel" class="basic" type="button">취소</button><button id="rdp-password-save" class="strong" type="submit">저장</button></div>
+      </form>
+    </dialog>
     <dialog id="stop-dialog" class="monitor-dialog" aria-labelledby="stop-title">
       <h2 id="stop-title">AWS 서버를 중지할까요?</h2>
       <p id="stop-name" class="selected-name"></p>
@@ -924,7 +935,7 @@ function canControl(row,action) {
   const entry = current(row);
   if (!entry.control || (row.cloud==='GCP' ? gcpBusy : loginBusy) || inFlight.has(serverKey(row))) return false;
   return action === 'start' ? entry.state === 'stopped' :
-    (action === 'stop' || action === 'rdp') && entry.state === 'running';
+    (action === 'stop' || action === 'rdp' || action === 'password') && entry.state === 'running';
 }
 
 function controls(row) {
@@ -951,7 +962,8 @@ function serverRow(group) {
   return '<div class="layout data">'+
     '<div class="identity"><div class="retailer"><input type="checkbox" class="server-select" data-select="'+esc(key)+'" aria-label="'+esc(row.server)+' 선택"'+(selectedServers.has(key)?' checked':'')+(selectable?'':' disabled')+'>'+esc(row.retailer)+'</div>'+
     '<div class="subline">'+(products.join(' · ')||'제품군 미설정')+'</div></div>'+
-    '<div class="technical"><div class="name">'+esc(row.server||'서버 미등록')+'</div><div class="subline">'+meta+'</div></div>'+
+    '<div class="technical"><div class="name">'+esc(row.server||'서버 미등록')+'</div><div class="subline">'+meta+'</div>'+
+    (webMode?'<button type="button" class="basic" data-act="password" data-key="'+esc(key)+'"'+(canControl(row,'password')?'':' disabled')+'>접속 암호 설정</button>':'')+'</div>'+
     '<div class="status" data-light="'+tone+'">'+label+'</div><div class="actions">'+controls(row)+'</div>'+
     '</div>';
 }
@@ -1215,7 +1227,10 @@ async function perform(row,action) {
   try{
     const google=row.cloud==='GCP';
     const result=await request(google?'gcp/control':'control',{key,action,region:entry.region,confirmed:true});
-    if(!result.ok)message(result.message,'error');
+    if(result.password_required && action==='rdp'){
+      promptPassword(row,true);
+      remoteOpened=true;
+    }else if(!result.ok)message(result.message,'error');
     if(result.ok && action==='rdp'){
       remoteOpened=webMode;
       message(result.message);
@@ -1245,6 +1260,9 @@ $('dx-result').onclick=event=>{
   const {key,act}=button.dataset;
   const items=rows.filter(r=>['AWS','GCP'].includes(r.cloud) && serverKey(r)===key);
   if(!items.length||!canControl(items[0],act))return;
+  if(act==='password'){
+    promptPassword(items[0],false); return;
+  }
   if(act!=='stop'){perform(items[0],act);return;}
   pendingStop=items[0];
   const entry=current(pendingStop);
@@ -1252,6 +1270,33 @@ $('dx-result').onclick=event=>{
   $('stop-name').textContent=pendingStop.server+' · '+entry.region;
   $('stop-scope').textContent=[...new Set(items.map(r=>r.retailer+' '+r.product))].join(', ');
   $('stop-dialog').showModal();
+};
+let pendingPassword=null;
+function promptPassword(row,connect){
+  pendingPassword={row,connect};
+  $('rdp-password-name').textContent=row.server;
+  $('rdp-password-save').textContent=connect?'인증 후 접속':'인증 후 저장';
+  $('rdp-password').value=''; $('rdp-password-error').textContent='';
+  $('rdp-password-dialog').showModal();
+}
+$('rdp-password-cancel').onclick=()=>$('rdp-password-dialog').close();
+$('rdp-password-dialog').onclose=()=>{pendingPassword=null; $('rdp-password').value='';};
+$('rdp-password-form').onsubmit=async event=>{
+  event.preventDefault();
+  if(!pendingPassword || $('rdp-password-save').disabled)return;
+  const {row,connect}=pendingPassword;
+  if(!canControl(row,'password'))return;
+  const entry=current(row), key=serverKey(row), save=$('rdp-password-save');
+  const password=$('rdp-password').value;
+  $('rdp-password').value='';
+  save.disabled=true; $('rdp-password-error').textContent='';
+  try{
+    const result=await request(row.cloud==='GCP'?'gcp/control':'control',
+      {key,action:connect?'rdp':'password',region:entry.region,confirmed:true,password});
+    if(!result.ok){$('rdp-password-error').textContent=result.message;return;}
+    $('rdp-password-dialog').close(); message('접속 암호를 저장했습니다.');
+  }catch{$('rdp-password-error').textContent='암호를 저장하지 못했습니다. 다시 시도해 주세요.';}
+  finally{save.disabled=false;}
 };
 $('dx-result').onchange=event=>{
   const input=event.target.closest('input[data-select]');
