@@ -27,8 +27,8 @@ class CurrentCorrectionsTests(unittest.TestCase):
                 reason TEXT, retailer TEXT DEFAULT 'MediaMarkt', item TEXT DEFAULT '186101572',
                 rule_id INTEGER, updated_id TEXT, updated_at TIMESTAMP, cancel_memo TEXT
             );
-            CREATE TABLE monitoring_validation_rules (id INTEGER PRIMARY KEY, detail_name TEXT);
-            INSERT INTO monitoring_validation_rules VALUES (1, 'price'), (2, 'ratings');
+            CREATE TABLE monitoring_validation_rules (id INTEGER PRIMARY KEY, detail_name TEXT, detail_code TEXT);
+            INSERT INTO monitoring_validation_rules (id, detail_name) VALUES (1, 'price'), (2, 'ratings');
         ''')
 
     def add(self, ident, status, time='17:32:59', **fields):
@@ -46,12 +46,13 @@ class CurrentCorrectionsTests(unittest.TestCase):
                 self.cursor = db.cursor()
 
             def execute(self, sql, params):
-                assert sql.lstrip().startswith('SELECT'), sql
+                assert sql.lstrip().startswith(('SELECT', 'WITH')), sql
                 if 'jsonb_to_recordset' in sql:
                     # PostgreSQL expands the bound JSON; emulate only that table
                     # function, then execute the actual union/ranking/filter SQL.
                     params = list(params)
-                    payload = json.loads(params.pop(1))
+                    index = sql[:sql.index('jsonb_to_recordset')].count('%s')
+                    payload = json.loads(params.pop(index))
                     db.execute('DROP TABLE IF EXISTS saved_reviews')
                     db.execute('CREATE TEMP TABLE saved_reviews AS SELECT * FROM monitoring_corrections WHERE 0')
                     for row in payload:
@@ -198,6 +199,61 @@ class CurrentCorrectionsTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 services.cancel_corrections([-1], 'cancel', 'reviewer')
             connect.assert_not_called()
+
+    def test_daily_report_counts_only_current_format_reviews_on_the_selected_day(self):
+        from apps.dx.dx_layer4.corrections import format_reviews
+        from apps.dx.dx_layer4.report import services as report
+
+        self.db.executescript("""
+            CREATE TABLE monitoring_check_log (section TEXT, expected_count INTEGER, actual_count INTEGER,
+                rate REAL, status TEXT, memo TEXT, crawl_date DATE, layer INTEGER, is_del INTEGER,
+                confirm_step INTEGER, id INTEGER);
+            CREATE TABLE monitoring_check_log_issues (id INTEGER, section TEXT, title TEXT,
+                issue_date DATE, symptom TEXT, cause TEXT, action TEXT, resolution_status TEXT,
+                resolution_memo TEXT, crawl_date DATE, is_del INTEGER);
+            CREATE TABLE item_mst_history (table_name TEXT, item_id INTEGER, field_name TEXT,
+                old_value TEXT, new_value TEXT, changed_at TIMESTAMP);
+            CREATE TABLE tv_item_mst (id INTEGER, account_name TEXT, item TEXT);
+            CREATE TABLE monitoring_check_log_keywords (event_name TEXT, category TEXT,
+                product_name TEXT, event_date DATE, check_log_id INTEGER);
+        """)
+        self.add(1, 'normal', '10:00:00', correction_type='format_check', reason='superseded')
+        self.add(2, 'normal', correction_type='format_check', crawl_date='2026-10-22', record_id=44)
+        self.add(3, 'corrected', correction_type='format_check', record_id=45)
+        self.add(4, 'corrected', correction_type='cross_field', record_id=48, rule_id=1)
+        saved = [self.review(), self.review(-2), self.review(-3)]
+        saved[1].update(record_id=46, status='reverted')
+        saved[2].update(record_id=47, status='error')
+        day = date(2026, 10, 23)
+
+        @contextmanager
+        def connection():
+            with self.connection() as (db, cursor):
+                execute = cursor.execute
+                cursor.execute = lambda sql, params: execute(sql.replace(
+                    "DATE(%s) + INTERVAL '1 day'", "DATE(%s, '+1 day')"), params)
+                yield db, cursor
+
+        with patch.object(report, 'dx_connection', connection), \
+                patch.object(report, '_load_auto_null_reviews', return_value=[]), \
+                patch.object(report, '_sem_tv_observation_summary', return_value=None), \
+                patch.object(report, '_carrefour_tv_summary', return_value=None), \
+                patch.object(format_reviews, 'list_rows', side_effect=lambda date: saved if date == day else []):
+            full = report.get_report_data(day)
+            compact = report.get_report_data(day, compact=True)
+            next_day = report.get_report_data(date(2026, 10, 24), compact=True)
+
+        format_rows = [row for row in full['details'] if row['correction_type'] == 'format_check']
+        self.assertCountEqual([(42, 'normal'), (45, 'corrected'), (47, 'error')],
+                              [(row['record_id'], row['status']) for row in format_rows])
+        self.assertEqual({'normal': 1, 'corrected': 1, 'error': 1}, full['type_summary']['format_check'])
+        self.assertEqual([{'reason': 'reviewed', 'correction_type': 'format_check', 'count': 1}],
+                         full['reason_summary'])
+        grouped = compact['grouped_details']['format_check']
+        self.assertEqual(['dx_seib.dx_seib_ref_retail_com'], list(grouped))
+        self.assertCountEqual([(row['status'], row['count'], row['auto_applied']) for row in next(iter(grouped.values()))],
+                              [('normal', 1, False), ('corrected', 1, False), ('error', 1, False)])
+        self.assertNotIn('format_check', next_day['grouped_details'])
 
 
 if __name__ == '__main__':

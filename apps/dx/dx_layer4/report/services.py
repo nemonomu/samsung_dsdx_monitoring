@@ -9,6 +9,7 @@ from apps.common.db import dx_connection
 from apps.common.inspection_dates import resolve_monitoring_date
 from apps.common.seib_retail import CARREFOUR_START
 from apps.common.sem_retail import SEM_TV_OBSERVATION_RETAILERS, SEM_TV_OBSERVATION_START
+from apps.dx.dx_layer4.corrections.services import _current_source
 
 logger = logging.getLogger(__name__)
 
@@ -219,6 +220,7 @@ def _load_report_totals(cursor, target_date):
         SELECT correction_type, status, COUNT(*) as cnt
         FROM monitoring_corrections
         WHERE crawl_date = %s AND status IS NOT NULL AND table_name <> 'hhp_retail_com'
+          AND correction_type <> 'format_check'
         GROUP BY correction_type, status
         ORDER BY correction_type, status
     """, (str(target_date),))
@@ -233,6 +235,7 @@ def _load_report_totals(cursor, target_date):
         SELECT reason, correction_type, COUNT(*) as cnt
         FROM monitoring_corrections
         WHERE crawl_date = %s AND status = 'normal' AND table_name <> 'hhp_retail_com'
+          AND correction_type <> 'format_check'
         GROUP BY reason, correction_type
         ORDER BY cnt DESC
     """, (str(target_date),))
@@ -248,6 +251,7 @@ def _load_report_totals(cursor, target_date):
         SELECT table_name, correction_type, status, COUNT(*) as cnt
         FROM monitoring_corrections
         WHERE crawl_date = %s AND status IS NOT NULL AND table_name <> 'hhp_retail_com'
+          AND correction_type <> 'format_check'
         GROUP BY table_name, correction_type, status
         ORDER BY table_name, correction_type
     """, (str(target_date),))
@@ -278,6 +282,26 @@ def _group_for_daily_report(details):
             'rule_name': rule, 'reason': reason, 'count': count,
         })
     return grouped
+
+
+def _add_format_review_totals(details, type_summary, reason_summary, table_summary):
+    statuses = Counter()
+    reasons = Counter()
+    for row in details:
+        if row['correction_type'] != 'format_check':
+            continue
+        status = row['status']
+        statuses[status] += 1
+        table_counts = table_summary.setdefault(row['table_name'], {}).setdefault('format_check', {})
+        table_counts[status] = table_counts.get(status, 0) + 1
+        if status == 'normal':
+            reasons[row['reason'] or '미지정'] += 1
+    if statuses:
+        type_summary['format_check'] = dict(statuses)
+        reason_summary.extend(
+            {'reason': reason, 'correction_type': 'format_check', 'count': count}
+            for reason, count in reasons.most_common()
+        )
 
 
 def get_report_data(target_date, *, compact=False):
@@ -324,24 +348,38 @@ def get_report_data(target_date, *, compact=False):
             })
 
         if compact:
-            # merge_report and _merge_auto_null_reviews still need scratch totals.
+            # _merge_auto_null_reviews still needs scratch totals.
             type_summary, reason_summary, table_summary = {}, [], {}
         else:
             type_summary, reason_summary, table_summary = _load_report_totals(cursor, target_date)
 
-        # The daily view does not need potentially long review bodies or audit values.
-        audit_values = 'NULL, NULL' if compact else 'c.old_value, c.new_value'
+        # Format results come from the current day's saved decisions, including legacy
+        # corrections. Reapplying an approved value does not create a review record.
+        format_source, format_params, _ = _current_source(target_date)
+        audit_values = 'NULL AS old_value, NULL AS new_value' if compact else 'c.old_value, c.new_value'
+        columns = f"""c.correction_type, c.table_name, c.column_name,
+                      c.record_id, {audit_values}, c.status, c.memo, c.reason,
+                      c.created_id, c.retailer, c.item, c.rule_id, c.created_at"""
         cursor.execute(f"""
+            WITH report_rows AS (
+                SELECT {columns}
+                FROM monitoring_corrections c
+                WHERE c.crawl_date = %s AND c.status IN ('corrected', 'normal')
+                  AND c.table_name <> 'hhp_retail_com' AND c.correction_type <> 'format_check'
+                UNION ALL
+                SELECT {columns}
+                FROM {format_source}
+                WHERE c.correction_type = 'format_check'
+                  AND c.status IN ('corrected', 'normal', 'error')
+            )
             SELECT c.correction_type, c.table_name, c.column_name,
-                   c.record_id, {audit_values}, c.status, c.memo,
+                   c.record_id, c.old_value, c.new_value, c.status, c.memo,
                    c.reason, c.created_id, c.retailer, c.item,
                    c.rule_id, r.detail_name, r.detail_code
-            FROM monitoring_corrections c
+            FROM report_rows c
             LEFT JOIN monitoring_validation_rules r ON c.rule_id = r.id
-            WHERE c.crawl_date = %s AND c.status IN ('corrected', 'normal')
-              AND c.table_name <> 'hhp_retail_com'
             ORDER BY c.correction_type, c.table_name, c.created_at
-        """, (str(target_date),))
+        """, [str(target_date), *format_params])
         details = []
         for row in cursor.fetchall():
             details.append({
@@ -363,9 +401,8 @@ def get_report_data(target_date, *, compact=False):
             })
 
         _fill_sea_retailer_names(cursor, details)
-
-        from apps.dx.dx_layer2.format_validation.review_service import merge_report
-        merge_report(cursor, target_date, type_summary, reason_summary, table_summary, details)
+        if not compact:
+            _add_format_review_totals(details, type_summary, reason_summary, table_summary)
 
         auto_null_reviews = _load_auto_null_reviews(cursor, target_date)
         _merge_auto_null_reviews(

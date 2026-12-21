@@ -3,7 +3,7 @@ window.DXDailyFile = (function () {
     'use strict';
 
     const allowed = new Set(['DIV', 'SPAN', 'H2', 'H3', 'H4', 'P', 'B', 'STRONG', 'BR', 'A',
-        'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD']);
+        'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'DETAILS', 'SUMMARY', 'SMALL']);
     const day = /^dr-day-(\d{4}-\d{2}-\d{2})$/;
 
     function read(content) {

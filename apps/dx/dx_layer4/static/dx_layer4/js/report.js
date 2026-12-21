@@ -113,7 +113,11 @@
                 const group = target.closest('.dr-shop');
                 const type = target.closest('.dr-type')?.id.slice(3) || '';
                 const code = target.closest('.dr-market')?.id.split('-').pop() || '';
-                reset(group ? '' : type, code, groupsByNode.get(group));
+                reset(type, code, groupsByNode.get(group));
+                if (group || id === 'dr-observations') {
+                    target.scrollIntoView({block: 'start'});
+                    return;
+                }
             }
             $('dailyWorkspace').scrollIntoView({block: 'start'});
         };

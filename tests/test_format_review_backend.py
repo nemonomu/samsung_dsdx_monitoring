@@ -308,19 +308,6 @@ class FormatReviewTests(TestCase):
         self.assertEqual(total,detail['total_format_count'])
         self.assertEqual(total,stats['tables'][0]['retailers'][0]['issue_count'])
 
-    def test_report_no_double_count_and_error_not_corrected(self):
-        self.apply()
-        self.apply('<div>','error')
-        details=[{'correction_type':'format_check','table_name':'ref_retail_com', 'record_id':3,
-                  'column_name':'pick_up_availability','status':'normal','reason':'과거 확인'}]
-        types,reasons,tables={},{},{}
-        reasons=[]
-        with patch.object(services, '_get_format_stats_raw', side_effect=AssertionError('full format scan')), \
-             patch.object(service, 'inventory', side_effect=AssertionError('interactive inventory')):
-            service.merge_report(None,DAY,types,reasons,tables,details)
-        self.assertEqual({'normal':3,'error':1},types['format_check'])
-        self.assertEqual(4,len(details))
-
     def change_product(self, product, country='sea'):
         self.raw['table'] = 'tv_retail' if country == 'sea' and product == 'tv' else f'{country}_{product}_retail'
         self.raw['actual_table'] = f'public.{product}_retail_com' if country == 'sea' else f'public.{country}_{product}_retail'
@@ -435,24 +422,6 @@ class FormatReviewTests(TestCase):
         self.assertEqual([], self.inventory()['registrations'])
         event.refresh_from_db()
         self.assertTrue(event.is_del)
-
-    def test_shared_report_uses_destination_table_and_deduplicates(self):
-        self.apply()
-        def load(_cursor, _day, table, *_args, **_kwargs):
-            if table not in ('sea_ref_retail', 'sea_ldy_retail'):
-                return {}
-            raw = copy.deepcopy(self.raw)
-            raw['table'] = table
-            raw['actual_table'] = 'public.ldy_retail_com' if table == 'sea_ldy_retail' else 'public.ref_retail_com'
-            return raw
-        types, reasons, tables, details = {}, [], {}, []
-        with patch.object(services, '_get_format_stats_raw', side_effect=AssertionError('full format scan')), \
-             patch.object(services, '_get_format_detail_raw', side_effect=load):
-            service.merge_report(None, DAY, types, reasons, tables, details)
-            service.merge_report(None, DAY, types, reasons, tables, details)
-        self.assertEqual(6, len(details))
-        self.assertEqual({'normal': 6}, types['format_check'])
-        self.assertEqual({'public.ref_retail_com', 'public.ldy_retail_com'}, {r['table_name'] for r in details})
 
     def test_api_authentication_and_invalid_request(self):
         factory=RequestFactory()

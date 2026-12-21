@@ -177,16 +177,15 @@ class Layer4ReportAutoNullTests(unittest.TestCase):
         cursor = ScriptedCursor([
             {'fetchall': [('sem_retail', 100, 98, 98, 'OK', '수집 마감 메모')]},
             {'fetchall': [(7, 'sem_retail', '수집 지연', day, '지연', '원인', '조치', 'resolved', '완료')]},
-            {'fetchall': [('cross_field', 'corrected', 1), ('format_check', 'normal', 1),
-                          ('duplicate_check', 'corrected', 1)]},
-            {'fetchall': [('기존 확인', 'format_check', 1)]},
-            {'fetchall': [(table, 'cross_field', 'corrected', 1), (table, 'format_check', 'normal', 1),
+            {'fetchall': [('cross_field', 'corrected', 1), ('duplicate_check', 'corrected', 1)]},
+            {},
+            {'fetchall': [(table, 'cross_field', 'corrected', 1),
                           (table, 'duplicate_check', 'corrected', 1)]},
             {'fetchall': [
                 ('cross_field', table, 'savings', 11, '20', '10', 'corrected', '원문 확인',
                  None, 'reviewer', 'Walmart', '11', 592, '할인금액 일치', 'sem_tv_mx_tv_savings_amount_match'),
                 ('format_check', table, 'screen_size', 12, '55inch', '55inch', 'normal', '',
-                 '기존 확인', 'reviewer', 'Walmart', '12', None, None, None),
+                 '당일 확인', 'reviewer', 'Walmart', '12', None, None, None),
                 ('duplicate_check', table, 'sku', 13, 'old', 'new', 'corrected', '중복 SKU 확인',
                  None, 'reviewer', 'Walmart', '13', None, None, None),
             ]},
@@ -208,6 +207,7 @@ class Layer4ReportAutoNullTests(unittest.TestCase):
         ]}
         carrefour_error = {'error': 'Carrefour TV 검수 현황을 조회하지 못했습니다.'}
         with patch.object(self.service, 'dx_connection', connection), \
+                patch.object(self.service, '_current_source', return_value=('saved c', [day], {})), \
                 patch.object(self.service, '_load_auto_null_reviews',
                              return_value=[review]) as loader, \
                 patch.object(self.service, '_sem_tv_observation_summary', return_value=sem_summary), \
@@ -227,7 +227,7 @@ class Layer4ReportAutoNullTests(unittest.TestCase):
         }, result['type_summary'])
         by_type = result['grouped_details']
         self.assertEqual('할인금액 일치', by_type['cross_field'][table][0]['rule_name'])
-        self.assertEqual('기존 확인', by_type['format_check'][table][0]['reason'])
+        self.assertEqual('당일 확인', by_type['format_check'][table][0]['reason'])
         self.assertEqual('중복 SKU 확인', by_type['duplicate_check'][table][0]['memo'])
         auto, = by_type['null_check'][table]
         self.assertTrue(auto['auto_applied'])
@@ -258,7 +258,7 @@ class Layer4ReportAutoNullTests(unittest.TestCase):
                 patch.object(self.service, '_load_auto_null_reviews', return_value=reviews), \
                 patch.object(self.service, '_sem_tv_observation_summary', return_value=None), \
                 patch.object(self.service, '_carrefour_tv_summary', return_value=None), \
-                patch('apps.dx.dx_layer2.format_validation.review_service.merge_report'):
+                patch.object(self.service, '_current_source', return_value=('saved c', [day], {})):
             result = self.service.get_report_data(day, compact=True)
 
         groups = result['grouped_details']['null_check'][table]
@@ -270,7 +270,7 @@ class Layer4ReportAutoNullTests(unittest.TestCase):
         self.assertNotIn('details', result)
         for private in ('secret-item', 'operator', 'internal-note', 'record_id'):
             self.assertNotIn(private, str(result))
-        self.assertNotIn('c.new_value', cursor.calls[2][0])
+        self.assertIn('NULL AS old_value, NULL AS new_value', cursor.calls[2][0])
 
     def test_report_cache_accepts_confirmed_error_counts_and_preserves_forced_refresh(self):
         from tempfile import TemporaryDirectory

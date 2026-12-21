@@ -49,7 +49,8 @@ window.DXDailyContent = (function () {
 
     function aggregate(data) {
         const rows = data.grouped_details || {};
-        const report = {...stats(), regions: new Map(), shops: new Map(), reasons: new Map(), sections: []};
+        const report = {...stats(), regions: new Map(), shops: new Map(),
+            reasons: {normal: new Map(), auto: new Map()}, sections: []};
         for (const [type, label] of Object.entries(types)) {
             const section = {...stats(), type, label, regions: new Map()};
             report.sections.push(section);
@@ -73,7 +74,16 @@ window.DXDailyContent = (function () {
                         const reason = (row.reason || '').trim().replace(/\s*\(자동 적용\)$/, '')
                             .replace(/^해당\s*값\s*정상\s*확인$/, '해당 값 정상 확인') || '사유 미등록';
                         targets.push(bucket(column.reasons, reason, () => ({reason})));
-                        if (state !== 'error') targets.push(bucket(report.reasons, reason, () => ({reason})));
+                        if (state !== 'error') {
+                            const groupReason = bucket(report.reasons[state], reason, () => ({
+                                reason, rules: new Map(), fields: new Map()
+                            }));
+                            targets.push(groupReason);
+                            const label = rule || section.label;
+                            groupReason.rules.set(label, (groupReason.rules.get(label) || 0) + count(row));
+                            targets.push(bucket(groupReason.fields, JSON.stringify([type, key, rule, field]),
+                                () => ({group, field})));
+                        }
                     }
                     for (const target of targets) {
                         target.total += count(row);
@@ -95,25 +105,48 @@ window.DXDailyContent = (function () {
     const title = g => esc(g.region + ' · ' + g.shop + ' ' + g.product);
     const shopLabel = shop => countryName(shop.region) + ' · ' + esc(shop.shop) + ' ' +
         esc(products[shop.product] || shop.product);
-    const reasonText = r => esc(r.reason) + '　' +
-        [['normal', '직접'], ['auto', '자동'], ['error', '오류 확정']]
-            .filter(([key]) => r[key]).map(([key, text]) => text + ' ' + r[key] + '건').join(' · ');
+    const outcomes = [['normal', '수동 정상 확인'], ['auto', '자동 정상 확인'], ['error', '오류 확정']];
+
+    function normalReasons(report, state, label) {
+        const reasons = sorted(report.reasons[state]);
+        if (!reasons.length) return '';
+        return heading(label + ' 사유 <small>' + report[state] + '건</small>') +
+            reasons.map(r => {
+                const fields = sorted(r.fields).map(({group, field, total}) =>
+                    pair('<a href="#dr-g' + group.id + '">' + shopLabel(group) + '</a><p>' +
+                        esc(field) + (group.rule ? ' · ' + esc(group.rule) : '') + '</p>', total + '건')).join('');
+                const rules = [...r.rules].sort((a, b) => b[1] - a[1]);
+                const breakdown = r.reason === '해당 값 정상 확인' ?
+                    '<table class="dr-rule-counts"><thead><tr><th>검증 규칙</th><th>' + label +
+                    '</th></tr></thead><tbody>' + rules.map(([rule, total]) =>
+                        '<tr><td>' + esc(rule) + '</td><td>' + total + '건</td></tr>').join('') +
+                    '</tbody></table><details class="dr-reason-targets"><summary>국가·리테일러·컬럼별 내역</summary>' +
+                    fields + '</details>' : fields;
+                return '<details class="dr-normal-reason"><summary><span>' + esc(r.reason) +
+                    '</span><strong>' + r.total + '건</strong></summary>' + breakdown + '</details>';
+            }).join('');
+    }
 
     function resultsTable(first, entries) {
         const errors = entries.some(([, r]) => r.error);
-        return '<table><thead><tr><th>' + first + '</th><th>전체</th><th>수정</th><th>직접</th><th>자동</th>' +
+        return '<table><thead><tr><th>' + first +
+            '</th><th>전체</th><th>값 수정</th><th>수동 정상 확인</th><th>자동 정상 확인</th>' +
             (errors ? '<th>오류</th>' : '') + '</tr></thead><tbody>' +
             entries.map(([name, r]) => {
-                const reasons = r.reasons ? sorted(r.reasons).map(reasonText) : [];
+                const reasons = r.reasons ? sorted(r.reasons) : [];
                 return '<tr><td>' + name + '</td><td>' + r.total + '</td><td><b>' + r.corrected +
                     '</b></td><td>' + r.normal + '</td><td>' + r.auto + '</td>' +
                     (errors ? '<td>' + r.error + '</td>' : '') + '</tr>' +
                     (reasons.length ? '<tr class="dr-reason"><td colspan="' + (errors ? 6 : 5) + '">' +
-                        reasons.join('<br>') + '</td></tr>' : '');
+                        outcomes.filter(([key]) => r[key]).map(([key, label]) =>
+                            '<details class="dr-field-reasons"><summary>' + label + ' 사유 ' + r[key] +
+                            '건</summary>' + reasons.filter(reason => reason[key]).map(reason =>
+                                '<p>' + esc(reason.reason) + ' · ' + reason[key] + '건</p>').join('') +
+                            '</details>').join('') + '</td></tr>' : '');
             }).join('') + '</tbody></table>';
     }
 
-    function observations(data) {
+    function observations(report, data) {
         const sem = data.sem_tv_observation;
         const seib = data.carrefour_tv;
         let html = '';
@@ -126,12 +159,23 @@ window.DXDailyContent = (function () {
                 warnings += alert('<b>스페인 · Carrefour TV　' + esc(check.label) + ' 미검수 ' +
                     Number(check.pending) + '건</b><p>처리 합계에서 제외했습니다.</p>');
             }
+            const carrefour = check => report.sections.find(section => section.type === check.type)
+                ?.regions.get('SEIB')?.groups.values();
             html += heading('SEIB Carrefour TV 검수 현황') + '<p>데이터일 ' + esc(seib.source_date) +
                 (retailer.collected ? ' · 수집 ' + Number(retailer.collected) + '건' : ' · 미수집') +
                 (seib.observation_day ? ' · 신규 판매처 관찰 ' + Number(seib.observation_day) + '/5일' : '') +
-                '</p><table><thead><tr><th>검증</th><th>미검수</th><th>정상 확인</th><th>수정</th></tr></thead><tbody>' +
-                checks.map(c => '<tr><td>' + esc(c.label) + '</td><td>' + esc(c.pending ?? '—') +
-                    '</td><td>' + Number(c.normal || 0) + '</td><td>' + Number(c.corrected || 0) + '</td></tr>').join('') +
+                '</p><table><thead><tr><th>검증</th><th>미검수</th><th>수동 정상 확인</th>' +
+                '<th>자동 정상 확인</th><th>값 수정</th></tr></thead><tbody>' +
+                checks.map(check => {
+                    const totals = stats();
+                    for (const group of carrefour(check) || []) {
+                        if (group.shop.toLowerCase() !== 'carrefour' || group.product !== 'TV') continue;
+                        for (const key of ['normal', 'auto', 'corrected']) totals[key] += group[key];
+                    }
+                    return '<tr><td>' + esc(check.label) + '</td><td>' + esc(check.pending ?? '—') +
+                        '</td><td>' + totals.normal + '</td><td>' + totals.auto + '</td><td>' +
+                        totals.corrected + '</td></tr>';
+                }).join('') +
                 '</tbody></table><a class="dr-internal" href="/dx/layer4/unified-inspection/?date=' +
                 data.date + '#ui-seib-title">Carrefour TV 상세 검수 보기</a>';
         }
@@ -142,6 +186,10 @@ window.DXDailyContent = (function () {
             for (const row of sem.retailers || []) {
                 const state = !row.received ? '검수 대기' : !row.checked ? '비교 대상 없음' :
                     row.failed ? '이상 있음' : row.review_count ? '확인 필요' : '검사 항목 이상 없음';
+                if (row.failed || row.review_count) {
+                    warnings += alert('<b>멕시코 · ' + esc(row.retailer) + ' TV 크로스필드</b><p>이상 ' +
+                        Number(row.failed || 0) + '건 · 확인 필요 ' + Number(row.review_count || 0) + '건</p>');
+                }
                 html += note('<b>' + esc(row.retailer) + ' · ' + state + '</b><p>수집 ' + Number(row.received) +
                     ' · 검사 ' + Number(row.checked) + ' · 이상 ' + Number(row.failed) +
                     ' · 확인 필요 ' + Number(row.review_count || 0) + '</p>');
@@ -185,19 +233,19 @@ window.DXDailyContent = (function () {
         ldy_color: '색상', ldy_loading_type: '투입 방식', loading_type: '투입 방식'
     }));
 
-    function summary(report, data) {
-        const extras = observations(data);
+    function summary(report, data, extras) {
         const countries = report.regions.size - Number(report.regions.has('OTHER'));
         let html = '<div class="dr-page" id="dr-summary"><div class="dr-kicker">DX　/　LAYER 4　·　' +
             data.date + ' 일일 검수 보고서</div><h2>' + (countries ? countries + '개 법인' +
                 (report.regions.has('OTHER') ? ' 및 기타 검수' : '') + '에서 ' : '') +
             report.total + '건 처리</h2><div class="dr-stats">';
-        for (const [name, key] of [['수정', 'corrected'], ['직접 정상', 'normal'], ['자동 정상', 'auto']]) {
+        for (const [name, key] of [['값 수정', 'corrected'], ['수동 정상 확인', 'normal'], ['자동 정상 확인', 'auto']]) {
             html += '<div>' + name + '<b>' + report[key] + '</b></div>';
         }
         html += '</div>' + (report.error ? alert('오류 확정 ' + report.error + '건 · 처리 합계에 포함') : '') +
             extras.warnings + '<div class="dr-links">' + jump('detail', '검증 상세 보기 ↓', true) +
-            jump('compare', '법인별 비교 ↓') + '</div>';
+            jump('compare', '법인별 비교 ↓') +
+            (extras.html ? jump('observations', '판매처별 추가 검증 현황 ↓') : '') + '</div>';
         if (report.corrected) {
             html += heading('수정이 많았던 판매처');
             for (const shop of sorted(report.shops).filter(s => s.corrected).slice(0, 3)) {
@@ -211,22 +259,26 @@ window.DXDailyContent = (function () {
         }
         html += heading('검증별 처리 결과') + resultsTable('검증 유형', report.sections.map(s =>
             ['<a href="#dr-' + s.type + '">' + s.label + '</a>', s]));
-        if (report.reasons.size) html += heading('공통 정상 사유') +
-            sorted(report.reasons).map(r => pair(reasonText(r), r.total + '건')).join('');
-        return html + extras.html + collection(data) +
+        html += normalReasons(report, 'normal', '수동 정상 확인') +
+            normalReasons(report, 'auto', '자동 정상 확인');
+        return html + collection(data) +
             '<p>검수일에 처리한 필드별 건수입니다. 같은 상품의 서로 다른 필드를 수정하면 각각 집계합니다.</p></div>';
     }
 
-    function details(report) {
+    function details(report, extras) {
         let id = 0;
         let html = '<div class="dr-page" id="dr-detail"><h2>검증 상세</h2>' +
-            '<p>직접은 사람이 정상으로 확인한 건수, 자동은 기존 정상 이력을 적용한 건수입니다.</p>' +
+            '<p>값 수정은 수집값을 고친 건, 수동 정상 확인은 값을 그대로 두고 검수자가 정상으로 확인한 건, ' +
+            '자동 정상 확인은 시스템이 기존 확인 이력 등을 적용한 건입니다.</p>' +
             '<div class="dr-index">' + report.sections.map(s => jump(s.type, s.label + ' ' + s.total)).join('') + '</div>';
         for (const section of report.sections) {
             const regions = sorted(section.regions);
             html += '<div class="dr-type" id="dr-' + section.type + '"><h3 class="dr-section">' +
                 section.label + '　' + section.total + '건</h3>';
             if (!regions.length) html += '<p>해당 검증의 처리 기록이 없습니다.</p>';
+            if (section.type === 'format_check') {
+                html += '<p>조회일의 직접 검수 기록을 집계합니다. 이전 정상 승인 재적용 건은 집계에서 제외합니다.</p>';
+            }
             if (regions.length > 1) html += '<div class="dr-index">' +
                 regions.map(r => jump(section.type + '-' + r.region, countryName(r.region))).join('') + '</div>';
             for (const region of regions) {
@@ -249,7 +301,7 @@ window.DXDailyContent = (function () {
             }
             html += '</div>';
         }
-        return html + '</div>';
+        return html + (extras.html ? '<div id="dr-observations">' + extras.html + '</div>' : '') + '</div>';
     }
 
     function compare(report) {
@@ -258,7 +310,8 @@ window.DXDailyContent = (function () {
                 const parts = report.sections.filter(s => s.regions.has(r.region));
                 return '<div class="dr-country">' + pair('<b>' + countryName(r.region) + ' · ' + r.region +
                     '</b>', '수정 ' + r.corrected + '건') +
-                    '<p>' + (r.sourceDate ? '수집일 ' + esc(r.sourceDate) + ' · ' : '') + '전체 ' + r.total + ' · 직접 정상 ' + r.normal + ' · 자동 정상 ' + r.auto +
+                    '<p>' + (r.sourceDate ? '수집일 ' + esc(r.sourceDate) + ' · ' : '') + '전체 ' + r.total +
+                    ' · 수동 정상 확인 ' + r.normal + ' · 자동 정상 확인 ' + r.auto +
                     (r.error ? ' · 오류 확정 ' + r.error : '') + '</p>' +
                     parts.map(s => jump(s.type + '-' + r.region, s.label + ' ' + s.regions.get(r.region).total)).join('') +
                     '</div>';
@@ -271,9 +324,10 @@ window.DXDailyContent = (function () {
         if (!report.total && !data.sem_tv_observation && !data.carrefour_tv &&
             ![data.collection_status, data.collection_issues, data.missing_keywords, data.excluded_items].some(list => list?.length)) return null;
         // The archive and the offline copy always include every page, including hidden tabs.
-        const detail = details(report);
+        const extras = observations(report, data);
+        const detail = details(report, extras);
         const content = '<div class="dx-daily" id="dr-day-' + data.date + '">' +
-            summary(report, data) + detail + compare(report) + '</div>';
+            summary(report, data, extras) + detail + compare(report) + '</div>';
         return {date: data.date, content, report};
     }
 

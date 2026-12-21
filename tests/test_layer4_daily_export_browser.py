@@ -30,6 +30,11 @@ def check_export():
                      item='PRIVATE_ITEM', new_value='PRIVATE_VALUE'),
                 dict(retailer='Coppel', column_name='ldy_capacity', status='normal', count=18,
                      auto_applied=True, reason='상품페이지 내 항목 부재'),
+            ]}, 'cross_field': {'dx_sem.dx_sem_ldy_retail_com': [
+                dict(retailer='Coppel', column_name='star_rating', status='normal', count=5,
+                     reason='해당 값 정상 확인', rule_name='별점과 카운트의 0값 일치'),
+                dict(retailer='Coppel', column_name='count_of_reviews', status='normal', count=2,
+                     reason='해당값 정상확인', rule_name='리뷰 수 존재 시 리뷰본문 확인'),
             ]}},
         }
         content = page.evaluate('data => DXDailyContent.snapshot(data).content', source)
@@ -50,13 +55,21 @@ def check_export():
         page.goto(file.as_uri())
         assert not page.locator('script,link,img,iframe,form,[src],a:not([href^="#"])').count()
         assert page.evaluate('Array.from(document.links).every(a => document.getElementById(a.hash.slice(1)))')
+        reason = page.locator('#dr-summary details.dr-normal-reason').filter(has_text='해당 값 정상 확인')
+        assert '7건' in reason.locator('summary').first.inner_text()
+        assert not reason.locator('table').is_visible()
+        reason.locator('summary').first.click()
+        assert reason.locator('tbody tr').all_text_contents() == [
+            '별점과 카운트의 0값 일치5건', '리뷰 수 존재 시 리뷰본문 확인2건',
+        ]
+        assert '자동 정상 확인 사유 18건' in page.locator('#dr-summary').inner_text()
         for width in (320, 390, 768):
             page.set_viewport_size({'width': width, 'height': 850})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             page.locator('#dr-summary a[href="#dr-detail"]').click()
             page.locator('#dr-detail .dr-index a[href="#dr-null_check"]').first.click()
             assert page.url.endswith('#dr-null_check')
-            assert '자동 18건' in page.locator('#dr-null_check').inner_text()
+            assert '자동 정상 확인 사유 18건' in page.locator('#dr-null_check').inner_text()
             assert 'SEM · Coppel LDY' in page.locator('#dr-null_check').inner_text()
             assert '멕시코' in page.locator('#dr-compare').inner_text()
         browser.close()

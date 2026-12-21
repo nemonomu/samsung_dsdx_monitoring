@@ -170,7 +170,7 @@ for (const name of ['HTML 수집 오류', 'pick_up_availability', '오류 확정
     'SIEL · Amazon REF', 'SIEL · Flipkart LDY', 'SEDA · Magalu LDY', 'SEDA · Casas Bahia TV',
     'SEM · Liverpool TV', 'SEM · Liverpool REF', 'SEM · Liverpool LDY',
     'SEG · OTTO REF', 'SEG · MediaMarkt LDY', 'SEG · Amazon TV', 'SEUK · Argos TV', 'SEIB · Carrefour TV',
-    'SEIB Carrefour TV 검수 현황', '신규 판매처 관찰 1/5일','<td>필드 누락</td><td>—</td><td>0</td><td>0</td>',
+    'SEIB Carrefour TV 검수 현황', '신규 판매처 관찰 1/5일','<td>필드 누락</td><td>—</td><td>0</td><td>0</td><td>0</td>',
     'Walmart · 이상 있음','수집 3 · 검사 2 · 이상 1 · 확인 필요 0', 'Sam&#39;s Club · 검수 대기']) {
     assert(content.includes(name), name);
 }
@@ -209,7 +209,9 @@ assert.equal(result.report.corrected,21);
 assert(result.content.includes('수집일 2026-08-10'));
 assert(result.content.includes('SEA · Costco LDY_DRYER'));
 assert(result.content.includes('SEM · Coppel LDY　39건'));
-assert(result.content.includes('상품페이지 내 항목 부재　자동 9건'));
+assert(result.content.includes('상품페이지 내 항목 부재 · 9건'));
+assert(result.content.includes('수동 정상 확인 사유 <small>3건</small>'));
+assert(result.content.includes('자동 정상 확인 사유 <small>18건</small>'));
 assert(result.content.includes('&lt;b&gt;test&lt;/b&gt;'));
 assert(!result.content.includes('SECRET'));
 assert(!result.content.includes('21건을 수정하고 18건은'));

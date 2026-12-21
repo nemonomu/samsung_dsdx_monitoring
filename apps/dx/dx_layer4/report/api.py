@@ -24,7 +24,7 @@ def report_data(request):
         authenticated = getattr(getattr(request, 'user', None), 'is_authenticated', False)
         if request.method == 'GET' and authenticated and request.GET.get('refresh') != '1':
             data = monitoring_cached_value(
-                'layer4-report-grouped-v1' if compact else 'layer4-daily-report-carrefour-tv',
+                'layer4-report-grouped-v2' if compact else 'layer4-daily-report-v2',
                 target_date.isoformat(), load, scope=(None, 4),
                 cacheable=lambda result: (result.get('success') is True
                                           and not (result.get('sem_tv_observation') or {}).get('error')
