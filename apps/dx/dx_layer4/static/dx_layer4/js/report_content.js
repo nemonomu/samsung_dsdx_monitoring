@@ -72,9 +72,16 @@ window.DXDailyContent = (function () {
                     const rank = bucket(seller.fields, field, () => ({field}));
                     const part = bucket(section.regions, region, () => ({region, groups: new Map()}));
                     const group = bucket(part.groups, key + rule, () => ({...src, rule, seller, fields: new Map()}));
-                    const column = bucket(group.fields, field, () => ({field, reasons: new Map()}));
+                    const column = bucket(group.fields, field, () => ({field, reasons: new Map(), changes: new Map()}));
                     const targets = [report, country, seller, rank, section, part, group, column];
-                    if (state !== 'corrected') {
+                    if (state === 'corrected') {
+                        for (const change of row.changes || []) {
+                            const pairKey = JSON.stringify([change.old_value, change.new_value]);
+                            const stored = column.changes.get(pairKey) || {...change, count: 0};
+                            stored.count += count(change);
+                            column.changes.set(pairKey, stored);
+                        }
+                    } else {
                         const reason = (row.reason || '').trim().replace(/\s*\(자동 적용\)$/, '')
                             .replace(/^해당\s*값\s*정상\s*확인$/, '해당 값 정상 확인') || '사유 미등록';
                         targets.push(bucket(column.reasons, reason, () => ({reason})));
@@ -140,6 +147,22 @@ window.DXDailyContent = (function () {
             }).join('');
     }
 
+    function correctionValue(value) {
+        if (value === null) return '<code class="dr-null-value">NULL</code>';
+        return '<code>' + (value === '' ? '빈 문자열 ("")' : esc(value)) + '</code>';
+    }
+
+    function correctionValues(row) {
+        if (!row.changes?.size) return '';
+        const changes = [...row.changes.values()].sort((a, b) => b.count - a.count);
+        return '<details class="dr-value-changes"><summary>값 수정 전후 ' + row.corrected +
+            '건</summary><table class="dr-value-table"><thead><tr><th>원래 값</th><th></th><th>수정된 값</th>' +
+            '<th>건수</th></tr></thead><tbody>' + changes.map(change =>
+                '<tr><td>' + correctionValue(change.old_value) + '</td><td>→</td><td>' +
+                correctionValue(change.new_value) + '</td><td>' + change.count + '건</td></tr>').join('') +
+            '</tbody></table></details>';
+    }
+
     function resultsTable(first, entries) {
         const errors = entries.some(([, r]) => r.error);
         return '<table><thead><tr><th>' + first +
@@ -147,15 +170,16 @@ window.DXDailyContent = (function () {
             (errors ? '<th>오류</th>' : '') + '</tr></thead><tbody>' +
             entries.map(([name, r]) => {
                 const reasons = r.reasons ? sorted(r.reasons) : [];
+                const changes = correctionValues(r);
                 return '<tr><td>' + name + '</td><td>' + r.total + '</td><td><b>' + r.corrected +
                     '</b></td><td>' + r.normal + '</td><td>' + r.auto + '</td>' +
                     (errors ? '<td>' + r.error + '</td>' : '') + '</tr>' +
-                    (reasons.length ? '<tr class="dr-reason"><td colspan="' + (errors ? 6 : 5) + '">' +
-                        outcomes.filter(([key]) => r[key]).map(([key, label]) =>
+                    (reasons.length || changes ? '<tr class="dr-reason"><td colspan="' + (errors ? 6 : 5) + '">' +
+                        outcomes.filter(([key]) => reasons.length && r[key]).map(([key, label]) =>
                             '<details class="dr-field-reasons"><summary>' + label + ' 사유 ' + r[key] +
                             '건</summary>' + reasons.filter(reason => reason[key]).map(reason =>
                                 '<p>' + esc(reason.reason) + ' · ' + reason[key] + '건</p>').join('') +
-                            '</details>').join('') + '</td></tr>' : '');
+                            '</details>').join('') + changes + '</td></tr>' : '');
             }).join('') + '</tbody></table>';
     }
 

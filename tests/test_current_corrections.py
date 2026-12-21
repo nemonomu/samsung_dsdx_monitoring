@@ -219,7 +219,7 @@ class CurrentCorrectionsTests(unittest.TestCase):
         """)
         self.add(1, 'normal', '10:00:00', correction_type='format_check', reason='superseded')
         self.add(2, 'normal', correction_type='format_check', crawl_date='2026-10-22', record_id=44)
-        self.add(3, 'corrected', correction_type='format_check', record_id=45)
+        self.add(3, 'corrected', correction_type='format_check', record_id=45, old_value='', new_value='322 L')
         self.add(4, 'corrected', correction_type='cross_field', record_id=48, rule_id=1)
         saved = [self.review(), self.review(-2), self.review(-3)]
         saved[1].update(record_id=46, status='reverted')
@@ -253,6 +253,9 @@ class CurrentCorrectionsTests(unittest.TestCase):
         self.assertEqual(['dx_seib.dx_seib_ref_retail_com'], list(grouped))
         self.assertCountEqual([(row['status'], row['count'], row['auto_applied']) for row in next(iter(grouped.values()))],
                               [('normal', 1, False), ('corrected', 1, False), ('error', 1, False)])
+        changes = next(row['changes'] for row in next(iter(grouped.values())) if row['status'] == 'corrected')
+        self.assertEqual([{'old_value': '', 'new_value': '322 L', 'count': 1}], changes)
+        self.assertTrue(all('changes' not in row for row in next(iter(grouped.values())) if row['status'] != 'corrected'))
         self.assertNotIn('format_check', next_day['grouped_details'])
 
 

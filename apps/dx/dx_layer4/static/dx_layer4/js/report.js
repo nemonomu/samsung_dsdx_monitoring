@@ -37,7 +37,7 @@
                     const node = $('dr-g' + g.id);
                     groupsByNode.set(node, g);
                     const fields = sorted(g.fields);
-                    return {g, node, lines: [...node.querySelectorAll('tbody tr:not(.dr-reason)')].map((tr, i) => ({
+                    return {g, node, lines: [...node.querySelectorAll(':scope > table > tbody > tr:not(.dr-reason)')].map((tr, i) => ({
                         tr, field: fields[i], reason: tr.nextElementSibling?.classList.contains('dr-reason') ? tr.nextElementSibling : null
                     }))};
                 })

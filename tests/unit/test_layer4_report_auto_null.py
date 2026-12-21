@@ -237,10 +237,12 @@ class Layer4ReportAutoNullTests(unittest.TestCase):
     def test_daily_report_counts_fields_after_auto_merge_without_sending_item_history(self):
         day = '2026-12-17'
         table = 'dx_sem.dx_sem_ldy_retail_com'
+        value_pairs = [(None, '24inch')] * 2 + [('', '24inch'), ('NULL', '24inch'), ('32inch', None),
+                                              (None, None)] + [(None, '27inch')] * 15
         rows = [
-            ('null_check', table, 'ldy_capacity', i, None, None, 'corrected',
+            ('null_check', table, 'ldy_capacity', i, old, new, 'corrected',
              'internal-note', None, 'operator', 'Coppel', 'secret-item', None, None, None)
-            for i in range(21)
+            for i, (old, new) in enumerate(value_pairs)
         ]
         cursor = ScriptedCursor([{}, {}, {'fetchall': rows}, {'fetchall': [
             ('tv_item_mst', 100, 'Amazon', 'secret-item')]}, {}])
@@ -264,13 +266,20 @@ class Layer4ReportAutoNullTests(unittest.TestCase):
         groups = result['grouped_details']['null_check'][table]
         self.assertEqual([(21, False), (9, True), (9, True)],
                          [(r['count'], r['auto_applied']) for r in groups])
+        self.assertEqual({
+            (None, '24inch'): 2, ('', '24inch'): 1, ('NULL', '24inch'): 1, ('32inch', None): 1,
+            (None, None): 1, (None, '27inch'): 15,
+        }, {(row['old_value'], row['new_value']): row['count'] for row in groups[0]['changes']})
+        self.assertEqual(groups[0]['count'], sum(row['count'] for row in groups[0]['changes']))
+        self.assertTrue(all('changes' not in group for group in groups[1:]))
         self.assertEqual('2026-12-16', result['source_dates']['SEA'])
         self.assertEqual(day, result['source_dates']['SIEL'])
         self.assertEqual(1, result['excluded_items'][0]['count'])
         self.assertNotIn('details', result)
         for private in ('secret-item', 'operator', 'internal-note', 'record_id'):
             self.assertNotIn(private, str(result))
-        self.assertIn('NULL AS old_value, NULL AS new_value', cursor.calls[2][0])
+        self.assertIn("CASE WHEN c.status = 'corrected' THEN c.old_value END AS old_value", cursor.calls[2][0])
+        self.assertIn("CASE WHEN c.status = 'corrected' THEN c.new_value END AS new_value", cursor.calls[2][0])
 
     def test_report_cache_accepts_confirmed_error_counts_and_preserves_forced_refresh(self):
         from tempfile import TemporaryDirectory

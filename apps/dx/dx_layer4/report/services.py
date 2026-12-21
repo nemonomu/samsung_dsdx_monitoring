@@ -3,7 +3,7 @@ Layer 4 보고서 Services — 보고서 데이터 조회
 """
 
 import logging
-from collections import Counter
+from collections import Counter, defaultdict
 
 from apps.common.db import dx_connection
 from apps.common.inspection_dates import resolve_monitoring_date
@@ -268,19 +268,31 @@ def _load_report_totals(cursor, target_date):
 
 
 def _group_for_daily_report(details):
-    """Aggregate only after history de-duplication and format decisions."""
-    counts = Counter(
-        (d['correction_type'], d['table_name'], d['retailer'], d['column_name'],
-         d['status'], bool(d.get('auto_applied')), d.get('rule_name') or d.get('detail_code') or '',
-         (d.get('original_reason') or d.get('reason') or '') if d['status'] != 'corrected' else '')
-        for d in details
-    )
+    """Summarize corrections and their exact value pairs from the same report records."""
+    counts = Counter()
+    changes = defaultdict(Counter)
+    for detail in details:
+        status = detail['status']
+        reason = '' if status == 'corrected' else detail.get('original_reason') or detail.get('reason') or ''
+        key = (detail['correction_type'], detail['table_name'], detail['retailer'], detail['column_name'],
+               status, bool(detail.get('auto_applied')), detail.get('rule_name') or detail.get('detail_code') or '',
+               reason)
+        counts[key] += 1
+        if status == 'corrected':
+            changes[key][(detail['old_value'], detail['new_value'])] += 1
     grouped = {}
-    for (kind, table, shop, column, status, auto, rule, reason), count in counts.items():
-        grouped.setdefault(kind, {}).setdefault(table, []).append({
+    for key, count in counts.items():
+        kind, table, shop, column, status, auto, rule, reason = key
+        row = {
             'retailer': shop, 'column_name': column, 'status': status, 'auto_applied': auto,
             'rule_name': rule, 'reason': reason, 'count': count,
-        })
+        }
+        if status == 'corrected':
+            row['changes'] = [
+                {'old_value': old, 'new_value': new, 'count': quantity}
+                for (old, new), quantity in changes[key].most_common()
+            ]
+        grouped.setdefault(kind, {}).setdefault(table, []).append(row)
     return grouped
 
 
@@ -356,7 +368,10 @@ def get_report_data(target_date, *, compact=False):
         # Format results come from the current day's saved decisions, including legacy
         # corrections. Reapplying an approved value does not create a review record.
         format_source, format_params, _ = _current_source(target_date)
-        audit_values = 'NULL AS old_value, NULL AS new_value' if compact else 'c.old_value, c.new_value'
+        audit_values = 'c.old_value, c.new_value'
+        if compact:
+            audit_values = """CASE WHEN c.status = 'corrected' THEN c.old_value END AS old_value,
+                              CASE WHEN c.status = 'corrected' THEN c.new_value END AS new_value"""
         columns = f"""c.correction_type, c.table_name, c.column_name,
                       c.record_id, {audit_values}, c.status, c.memo, c.reason,
                       c.created_id, c.retailer, c.item, c.rule_id, c.created_at"""

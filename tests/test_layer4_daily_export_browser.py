@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright
 BASE = Path(__file__).resolve().parents[1] / 'apps/dx/dx_layer4'
 JS = BASE / 'static/dx_layer4/js'
 DAY = '2026-12-17'
+CORRECTION_TEXT = '<script>alert(1)</script>'
 
 
 def check_reason_breakdown(page):
@@ -34,14 +35,37 @@ def check_reason_breakdown(page):
         assert targets.locator('a').first.is_visible()
 
 
+def check_value_changes(page):
+    field = page.locator('#dr-null_check-SEM .dr-shop')
+    values = field.locator('.dr-value-changes')
+    assert values.count() == 1
+    assert '21건' in values.locator('summary').inner_text()
+    assert not values.locator('table').is_visible()
+    values.locator('summary').click()
+    rows = [row.locator('td').all_text_contents() for row in values.locator('tbody > tr').all()]
+    assert rows == [
+        [CORRECTION_TEXT, '→', '27inch', '13건'],
+        ['NULL', '→', '24inch', '5건'],
+        ['빈 문자열 ("")', '→', '24inch', '1건'],
+        ['NULL', '→', '24inch', '1건'],
+        ['32inch', '→', 'NULL', '1건'],
+    ]
+    assert sum(int(row[-1][:-1]) for row in rows) == 21
+    assert values.locator('code.dr-null-value').count() == 2
+    assert not values.locator('script').count()
+
+
 def check_export():
     with TemporaryDirectory() as directory, sync_playwright() as p:
         browser = p.chromium.launch(channel='chrome', headless=True)
         page = browser.new_page(accept_downloads=True)
         page.set_default_timeout(4000)
-        page.set_content((BASE / 'templates/layer4/daily_style.html').read_text(encoding='utf-8'))
-        page.add_script_tag(content="window.L4 = {CHECK_SECTION_NAMES: {}};")
-        for file in ('report_content.js', 'report_export.js'):
+        style = (BASE / 'templates/layer4/daily_style.html').read_text(encoding='utf-8')
+        template = (BASE / 'templates/layer4/report.html').read_text(encoding='utf-8')
+        screen = template.split('{% block layer4_content %}')[1].split('{% endblock %}')[0]
+        page.set_content(style + screen)
+        page.add_script_tag(content="window.L4 = {CHECK_SECTION_NAMES: {}, _sectionHandler: {}};")
+        for file in ('report_content.js', 'report_export.js', 'report.js'):
             page.add_script_tag(path=JS / file)
 
         source = {
@@ -50,8 +74,16 @@ def check_export():
             'collection_issues': [{'title': 'PRIVATE_ISSUE', 'action': 'PRIVATE_ACTION'}],
             'sem_tv_observation': {'source_date': DAY, 'rule_count': 8, 'retailers': []},
             'grouped_details': {'null_check': {'dx_sem.dx_sem_ldy_retail_com': [
-                dict(retailer='Coppel', column_name='ldy_capacity', status='corrected', count=21,
-                     item='PRIVATE_ITEM', new_value='PRIVATE_VALUE'),
+                dict(retailer='Coppel', column_name='ldy_capacity', status='corrected', count=18,
+                     item='PRIVATE_ITEM', new_value='PRIVATE_VALUE', changes=[
+                         dict(old_value=None, new_value='24inch', count=2),
+                         dict(old_value='', new_value='24inch', count=1),
+                         dict(old_value='NULL', new_value='24inch', count=1),
+                         dict(old_value='32inch', new_value=None, count=1),
+                         dict(old_value=CORRECTION_TEXT, new_value='27inch', count=13),
+                     ]),
+                dict(retailer='coppel', column_name='ldy_capacity', status='corrected', count=3,
+                     changes=[dict(old_value=None, new_value='24inch', count=3)]),
                 dict(retailer='Coppel', column_name='ldy_capacity', status='normal', count=18,
                      auto_applied=True, reason='상품페이지 내 항목 부재'),
                 dict(retailer='Coppel', column_name='star_rating', status='normal', count=1,
@@ -73,8 +105,18 @@ def check_export():
         content = page.evaluate('data => DXDailyContent.snapshot(data).content', source)
         assert 'INTERNAL_MEMO' in content and 'PRIVATE_ISSUE' in content
         assert '판매처별 추가 검증 현황' not in content and 'dr-observations' not in content
-        page.evaluate('html => document.body.innerHTML = html', content)
+        page.evaluate("""data => {
+            window.getSelectedDate = () => data.date;
+            window.fetch = async () => ({ok: true, json: async () => data});
+            return L4._sectionHandler.report();
+        }""", dict(source, success=True))
         check_reason_breakdown(page)
+        page.locator('#dr-summary a[href="#dr-null_check"]').click()
+        page.locator('#dailySearch').fill('ldy_capacity')
+        assert '39건' in page.locator('#dailyMatches').inner_text()
+        check_value_changes(page)
+        page.locator('#dailySearch').fill('sku')
+        assert not page.locator('#dr-null_check-SEM .dr-value-changes').is_visible()
         assert page.evaluate('value => DXDailyFile.supports(value)', content)
         assert not page.evaluate('DXDailyFile.supports("<p>Legacy document</p>")')
         # Only static content and local fragment links may survive a stored document edit.
@@ -92,6 +134,7 @@ def check_export():
         assert not page.locator('script,link,img,iframe,form,[src],a:not([href^="#"])').count()
         assert page.evaluate('Array.from(document.links).every(a => document.getElementById(a.hash.slice(1)))')
         check_reason_breakdown(page)
+        check_value_changes(page)
         assert '자동 정상 확인 사유 27건' in page.locator('#dr-summary').inner_text()
         for width in (320, 390, 768):
             page.set_viewport_size({'width': width, 'height': 850})

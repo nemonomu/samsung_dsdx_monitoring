@@ -48,7 +48,16 @@
 .dx-daily table th {background: #f4f6fb; font-size: 12px; color: var(--muted)}
 .dx-daily table :is(td,th):first-child {text-align: left; width: 38%}
 .dx-daily .dr-rule-counts :is(th,td):first-child {width: 72%}
-.dx-daily table .dr-reason td {background: #f8f9fd; color: var(--muted); font-size: 12px; padding: 5px 8px}
+.dx-daily table .dr-reason > td {background: #f8f9fd; color: var(--muted); font-size: 12px; padding: 5px 8px}
+.dx-daily .dr-value-changes summary {color: var(--purple)}
+.dx-daily .dr-field-reasons + .dr-value-changes {margin-top: 4px}
+.dx-daily table.dr-value-table {margin-bottom: 2px; font-size: 12px}
+.dx-daily .dr-value-table :is(th,td):first-child {width: 39%}
+.dx-daily .dr-value-table :is(th,td):nth-child(2) {width: 8%; text-align: center}
+.dx-daily .dr-value-table :is(th,td):nth-child(3) {width: 39%; text-align: left}
+.dx-daily .dr-value-table :is(th,td):last-child {width: 14%}
+.dx-daily .dr-value-table code {font: 12px Consolas, 'Malgun Gothic', monospace; white-space: pre-wrap}
+.dx-daily .dr-null-value {color: var(--purple); background: #f1eaf9; border-radius: 4px; padding: 1px 4px}
 .dx-daily table b {color: var(--blue)}
 .dx-daily .dr-back {text-align: right; margin-bottom: 10px; font-size: 12px}
 .dx-daily .dr-back a {display: inline-block; padding: 6px 0 6px 12px}
