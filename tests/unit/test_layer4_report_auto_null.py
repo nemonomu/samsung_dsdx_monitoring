@@ -294,7 +294,8 @@ class Layer4ReportAutoNullTests(unittest.TestCase):
         result = {'success': True, 'type_summary': {'format_check': {'error': 3}}}
         with TemporaryDirectory() as directory, \
                 override_settings(DEBUG=False, MONITORING_CACHE_DIR=directory, MONITORING_CACHE_ENABLED=True), \
-                patch.object(api, 'get_report_data', return_value=result) as load:
+                patch.object(api, 'get_report_data', return_value=result) as load, \
+                patch.object(api, 'column_review_report', return_value=[{'state': 'applied'}]) as column_reviews:
             first = api.report_data(request)
             self.assertEqual(200, first.status_code)
             self.assertEqual('no-store', first['Cache-Control'])
@@ -304,10 +305,13 @@ class Layer4ReportAutoNullTests(unittest.TestCase):
             self.assertEqual(2, load.call_count)
             request.GET = request.GET.copy()
             request.GET['view'] = 'daily'
-            self.assertEqual(200, api.report_data(request).status_code)
+            daily = api.report_data(request)
+            self.assertEqual(200, daily.status_code)
+            self.assertIn(b'"column_reviews": [{"state": "applied"}]', daily.content)
             self.assertEqual(200, api.report_data(request).status_code)
             self.assertEqual(3, load.call_count)
             load.assert_called_with(date(2026, 11, 23), compact=True)
+            column_reviews.assert_called_once_with(date(2026, 11, 23))
 
     def test_legacy_sea_retailer_is_filled_from_source_record(self):
         details = [

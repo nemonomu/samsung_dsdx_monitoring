@@ -72,6 +72,14 @@ def check_export():
             'date': DAY,
             'collection_status': [{'section': 'retail', 'memo': 'INTERNAL_MEMO'}],
             'collection_issues': [{'title': 'PRIVATE_ISSUE', 'action': 'PRIVATE_ACTION'}],
+            'column_reviews': [
+                dict(country='SIEL', product='REF', retailer='Amazon', column='sku_status',
+                     source_date=DAY, registered_at=DAY + 'T14:01:17+09:00', current=0, baseline=6,
+                     status='abnormal', state='not_applied', memo='정상 확인 <script>COLLECTION_MEMO</script>'),
+                dict(country='SEG', product='TV', retailer='Amazon', column='discount_type',
+                     source_date=DAY, registered_at=DAY + 'T14:02:02+09:00', current=7, baseline=38,
+                     status='abnormal', state='applied', memo='할인 표시 확인'),
+            ],
             'sem_tv_observation': {'source_date': DAY, 'rule_count': 8, 'retailers': []},
             'grouped_details': {'null_check': {'dx_sem.dx_sem_ldy_retail_com': [
                 dict(retailer='Coppel', column_name='ldy_capacity', status='corrected', count=18,
@@ -110,6 +118,11 @@ def check_export():
             window.fetch = async () => ({ok: true, json: async () => data});
             return L4._sectionHandler.report();
         }""", dict(source, success=True))
+        reviews = page.locator('#dr-column-review')
+        assert reviews.locator('.dr-column-review-item').count() == 2
+        assert '현재 판정 미반영' in reviews.inner_text()
+        assert '14:01:17 KST' in reviews.inner_text()
+        assert '정상 확인 <script>COLLECTION_MEMO</script>' in reviews.inner_text()
         check_reason_breakdown(page)
         page.locator('#dr-summary a[href="#dr-null_check"]').click()
         page.locator('#dailySearch').fill('ldy_capacity')
@@ -132,6 +145,8 @@ def check_export():
         page.context.set_offline(True)
         page.goto(file.as_uri())
         assert not page.locator('script,link,img,iframe,form,[src],a:not([href^="#"])').count()
+        assert '현재 판정 반영' in reviews.inner_text()
+        assert '정상 확인 <script>COLLECTION_MEMO</script>' in reviews.inner_text()
         assert page.evaluate('Array.from(document.links).every(a => document.getElementById(a.hash.slice(1)))')
         check_reason_breakdown(page)
         check_value_changes(page)

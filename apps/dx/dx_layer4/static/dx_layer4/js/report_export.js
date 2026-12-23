@@ -30,6 +30,7 @@ window.DXDailyFile = (function () {
                 if (name === 'id' && /^dr-[\w-]+$/.test(value)) continue;
                 if (name === 'href' && node.tagName === 'A' && /^#dr-[\w-]+$/.test(value)) continue;
                 if (name === 'colspan' && /^[56]$/.test(value)) continue;
+                if (name === 'open' && node.tagName === 'DETAILS' && node.classList.contains('dr-column-review-group')) continue;
                 node.removeAttribute(name);
             }
         }

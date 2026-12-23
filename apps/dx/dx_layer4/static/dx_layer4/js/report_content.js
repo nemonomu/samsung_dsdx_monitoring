@@ -227,6 +227,33 @@ window.DXDailyContent = (function () {
         return html;
     }
 
+    function columnReviews(data) {
+        const entries = data.column_reviews || [];
+        if (!entries.length && !data.column_reviews_unavailable) return '';
+        const stateLabels = {
+            applied: '현재 판정 반영', not_applied: '현재 판정 미반영',
+            cancelled: '정상 확인 취소', unknown: '현재 판정 확인 불가'
+        };
+        const statusLabels = {abnormal: '이상', review: '확인 필요'};
+        const title = '<div id="dr-column-review">' + heading('컬럼 수집 이상 정상 확인 <small>Layer 1</small>');
+        if (data.column_reviews_unavailable) {
+            return title + note('컬럼 정상 확인 등록 내역을 불러오지 못했습니다.') + '</div>';
+        }
+        return title + '<details class="dr-column-review-group" open><summary>' +
+            '<span class="dr-validation-line"><b>' + esc(data.date) + ' 정상 확인 등록</b><strong>' +
+            entries.length + '건</strong></span></summary>' + entries.map(row => {
+            const time = row.registered_at.slice(11, 19);
+            const counts = row.baseline == null ? '' : ' · 등록 당시 기준 ' + Number(row.baseline) +
+                '건 / 수집 ' + Number(row.current) + '건 · ' + esc(statusLabels[row.status] || row.status);
+            return '<div class="dr-column-review-item"><div class="dr-column-review-head"><b>' +
+                countryName(row.country) + ' · ' + esc(row.retailer) + ' · ' + esc(products[row.product] || row.product) +
+                '</b><small>' + esc(time) + ' KST</small></div><div class="dr-column-review-field"><code>' +
+                esc(row.column) + '</code><strong>' + esc(stateLabels[row.state] || stateLabels.unknown) +
+                '</strong></div><p>데이터일 ' + esc(row.source_date) + counts + '</p>' +
+                (row.memo ? '<p class="dr-column-review-memo">' + esc(row.memo) + '</p>' : '') + '</div>';
+        }).join('') + '</details></div>';
+    }
+
     const shortNames = new Map(Object.entries({
         sku: 'SKU', ldy_capacity: '용량', capacity: '용량', ref_capacity: '용량', screen_size: '화면 크기',
         final_sku_price: '판매가', original_sku_price: '원가', savings: '할인 정보', star_rating: '별점',
@@ -261,7 +288,7 @@ window.DXDailyContent = (function () {
             ['<a href="#dr-' + s.type + '">' + s.label + '</a>', s]));
         html += normalReasons(report, 'normal', '수동 정상 확인') +
             normalReasons(report, 'auto', '자동 정상 확인');
-        return html + collection(data) +
+        return html + collection(data) + columnReviews(data) +
             '<p>검수일에 처리한 필드별 건수입니다. 같은 상품의 서로 다른 필드를 수정하면 각각 집계합니다.</p></div>';
     }
 
@@ -323,7 +350,9 @@ window.DXDailyContent = (function () {
         const report = aggregate(data);
         const warnings = reviewWarnings(data);
         if (!report.total && !warnings &&
-            ![data.collection_status, data.collection_issues, data.missing_keywords, data.excluded_items].some(list => list?.length)) return null;
+            !data.column_reviews_unavailable &&
+            ![data.collection_status, data.collection_issues, data.missing_keywords,
+                data.excluded_items, data.column_reviews].some(list => list?.length)) return null;
         // The archive and the offline copy always include every page, including hidden tabs.
         const detail = details(report);
         const content = '<div class="dx-daily" id="dr-day-' + data.date + '">' +

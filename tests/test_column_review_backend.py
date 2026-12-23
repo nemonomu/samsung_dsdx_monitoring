@@ -16,6 +16,7 @@ from django.core.management import call_command
 from PIL import Image
 from apps.dx.dx_layer1.column_statistics import reviews as api
 from apps.dx.dx_layer1.models import ColumnNormalReview, ColumnReviewImage
+from apps.dx.dx_layer4.report.column_reviews import column_review_report
 
 PREFIX = '/dx/layer1/api/column-review/'
 urlpatterns = [path(PREFIX.lstrip('/'), api.review),
@@ -54,6 +55,49 @@ class ColumnReviewTests(TestCase):
         if files:
             payload['images'] = [image_file()]
         return self.client.post(PREFIX, payload)
+
+    def test_daily_report_uses_kst_registration_date_and_keeps_unapplied_memos(self):
+        source_day = date(2026, 12, 22)
+        report_day = date(2026, 12, 23)
+        rows = [
+            dict(ROW, column='sku_status', current=0, baseline=6),
+            dict(ROW, column='sales_count', current=5, baseline=9, status='review'),
+            dict(ROW, column='savings'),
+        ]
+        data = dict(CONTEXT, country='SIEL', product='REF', comparison_date=str(source_day),
+                    daily=[{'date': str(source_day), 'total': 387, 'raw_total': 387}],
+                    comparisons=rows)
+        for row, registered_at in zip(rows, (
+                '2026-12-22T15:00:00+00:00',
+                '2026-12-23T14:59:59+00:00',
+                '2026-12-23T15:00:00+00:00',
+        )):
+            context = api.context_for(data, row)
+            if row['column'] == 'sku_status':
+                context.update(total=393, raw_total=393)
+            ColumnNormalReview.objects.create(
+                fingerprint=api.fingerprint(context), context=context, source_date=source_day,
+                environment=context['environment'], active=True,
+                history=[{'action': 'confirm', 'at': registered_at, 'memo': row['column'],
+                          'images': [{'url': '/private-attachment'}], 'username': 'operator'}],
+            )
+        other = dict(api.context_for(data, rows[0]), environment='test')
+        ColumnNormalReview.objects.create(
+            fingerprint=api.fingerprint(other), context=other, source_date=source_day,
+            environment='test', active=True,
+            history=[{'action': 'confirm', 'at': '2026-12-22T15:01:00+00:00'}],
+        )
+
+        with patch('apps.dx.dx_layer4.report.column_reviews.review_comparisons', return_value=data) as compare:
+            entries = column_review_report(report_day)
+
+        self.assertEqual(['sku_status', 'sales_count'], [row['memo'] for row in entries])
+        self.assertEqual(['not_applied', 'applied'], [row['state'] for row in entries])
+        self.assertEqual([str(source_day)] * 2, [row['source_date'] for row in entries])
+        self.assertEqual('2026-12-23T00:00:00+09:00', entries[0]['registered_at'])
+        self.assertNotIn('operator', str(entries))
+        self.assertNotIn('/private-attachment', str(entries))
+        compare.assert_called_once_with('SIEL', 'REF', 'Amazon', source_day)
 
     def test_confirm_reload_image_cancel_and_history(self):
         response = self.save(memo='쇼핑몰에서도 해당 항목이 없는 것을 확인')

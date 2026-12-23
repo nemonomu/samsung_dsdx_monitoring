@@ -19,7 +19,7 @@ from apps.dx.dx_layer1.models import ColumnNormalReview as Review, ColumnReviewI
 from apps.dx.dx_layer1.collection_issues.services import environment
 from apps.dx.dx_layer1.collection_issues.queries import raw_counts
 from .services import select_source, daily_counts
-from .comparison import attach_comparisons, KST
+from .comparison import BASELINE_DAYS, attach_comparisons, KST
 
 logger = logging.getLogger(__name__)
 SALT = 'column-normal-review-v1'
@@ -63,6 +63,14 @@ def attach_reviews(data):
     return data
 
 
+def review_comparisons(country, product, retailer, day):
+    data = daily_counts(country, product, retailer, day, BASELINE_DAYS + 1)
+    totals = raw_counts(country, product, retailer, day, day)
+    current = next(item for item in data['daily'] if item['date'] == str(day))
+    current['raw_total'] = totals.get(str(day), 0)
+    return attach_comparisons(data, day)
+
+
 def inspect(target):
     if not isinstance(target, dict) or any(not isinstance(target.get(k), str) for k in TARGET_KEYS):
         raise ValueError('검수 대상을 확인하세요.')
@@ -74,12 +82,7 @@ def inspect(target):
     if mapping['source_date'] != target['source_date']:
         raise ValueError('검수일과 원본 수집일을 확인하세요.')
     day = date.fromisoformat(target['source_date'])
-    data = daily_counts(target['country'], target['product'], target['retailer'], day, 29)
-    totals = raw_counts(target['country'], target['product'], target['retailer'], day, day)
-    for item in data['daily']:
-        if item['date'] == str(day):
-            item['raw_total'] = totals.get(str(day), 0)
-    data = attach_comparisons(data, day)
+    data = review_comparisons(target['country'], target['product'], target['retailer'], day)
     data.update(mapping)
     row = next((r for r in data['comparisons'] if r['column'] == target['column']), None)
     if row is None:
