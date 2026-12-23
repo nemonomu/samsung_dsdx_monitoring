@@ -3,8 +3,10 @@ const fs = require('fs');
 const vm = require('vm');
 const base = 'apps/dx/dx_layer1/static/dx_layer1/js/';
 let saved = [], date = '2026-09-30';
+const events = new Map();
 const sandbox = {
     document: {}, localStorage: {}, console, AbortController, setTimeout, clearTimeout,
+    addEventListener: (name, handler) => events.set(name, handler),
     esc: value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
     fetch: async () => ({ok: true, json: async () => ({date, reviews: saved})}),
 };
@@ -235,5 +237,65 @@ function record(item) {
     assert.equal(target.metric, 'main');
     assert.deepEqual(Array.from(expected.counts).slice(0,3), [200,100,200]);
     assert.equal(expected.batch_id, 'a1');
+
+    // Saving a metric check updates the open dashboard and leaves other retailers pending.
+    date = '2026-12-23';
+    const liverpool = {retailer:'Liverpool', main_count:52, bsr_count:15, actual:52,
+        batch_id:'liv20261223_000004', batch_count:1, instance_deadline_passed:true, status:'VOLUME_LOW',
+        volume_alerts:[{metric:'bsr', baseline:24, actual:15, rule:'median_first_5d', status:'VOLUME_LOW'}]};
+    const coppel = {retailer:'Coppel', main_count:16, bsr_count:16, actual:16,
+        batch_id:'c20261223_000005', batch_count:1, instance_deadline_passed:true, status:'VOLUME_LOW',
+        volume_alerts:[{metric:'bsr', baseline:30, actual:16, rule:'median_28d', status:'VOLUME_LOW'}]};
+    const dryer = {name:'LDY_DRYER', source_date:date, retailers:[liverpool, coppel]};
+    const sem = {checks:[{check_type:'sem_retail', status:'VOLUME_LOW', categories:[dryer]}]};
+    sandbox.currentStatsData = sem;
+    sandbox.getSelectedDate = () => date;
+    sandbox.document.querySelectorAll = () => [];
+    sandbox.document.getElementById = () => null;
+    sandbox.renderLayer1Stats = current => review.decorate(current, date);
+    saved = [];
+    await review.load(date);
+    review.decorate(sem, date);
+    assert(badge(dryer).includes('미확인 2건'));
+    const confirmation = record(liverpool);
+    confirmation.context = {...confirmation.context, version:2, environment:'production', metric:'bsr',
+        basis:JSON.stringify({alerts:[['bsr',24,15,'median_first_5d',false,'VOLUME_LOW']]})};
+    saved = [confirmation];
+    await events.get('collection-review-changed')();
+    assert(badge(liverpool).includes('✓ 정상 확인'));
+    assert(!review.reviewed(coppel));
+    assert(badge(dryer).includes('미확인 1건'));
+
+    const historical = date;
+    const ref = {retailer:'Coppel', main_count:98, bsr_count:100, actual:98,
+        batch_id:'c20261223_070533', batch_count:1, status:'VOLUME_LOW',
+        volume_alerts:[{metric:'main', baseline:100, actual:98, rule:'main_lt_bsr', status:'VOLUME_LOW'}]};
+    const coppelDryer = {...coppel, volume_alerts:[
+        {metric:'main', baseline:19, actual:16, rule:'median_28d', status:'VOLUME_REVIEW'}], status:'VOLUME_REVIEW'};
+    const history = {checks:[{check_type:'sem_retail', categories:[
+        {name:'REF', source_date:historical, retailers:[ref]},
+        {name:'LDY_DRYER', source_date:historical, retailers:[liverpool, coppelDryer]},
+    ]}]};
+    review.decorate(history, historical);
+    function savedMain(row, basis) {
+        const entry = record(row);
+        entry.context = {...entry.context, version:2, environment:'production', metric:'main',
+            basis:JSON.stringify({alerts:[basis]})};
+        return entry;
+    }
+    const sameDay = [confirmation,
+        savedMain(ref, ['main', null, null, 'main_lt_bsr', false, 'VOLUME_LOW']),
+        savedMain(coppelDryer, ['main', 19, 16, 'median_28d', false, 'VOLUME_LOW'])];
+    date = '2026-12-24';
+    saved = [];
+    await review.load(date);
+    date = historical;
+    saved = sameDay;
+    await review.load(historical);
+    review.decorate(history, historical);
+    assert([ref, coppelDryer, liverpool].every(item => badge(item).includes('✓ 정상 확인')));
+    ref.batch_id = 'different';
+    review.decorate(history, historical);
+    assert(!review.reviewed(ref) && review.reviewed(liverpool));
     console.log('Layer1 review scopes, tooltips, aggregates, cancellation and escaping passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

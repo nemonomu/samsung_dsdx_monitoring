@@ -89,6 +89,31 @@ class InstanceVerdictTests(TestCase):
         changed = {**row, 'alerts': [{**row['alerts'][0], 'reason': 'changed threshold'}]}
         self.assertEqual({}, match(changed))
 
+    def test_sem_confirmation_matches_same_counts_in_historical_view(self):
+        cases = [
+            ('REF', [98, 100, 98, 1], ['main', None, None, 'main_lt_bsr', False, 'VOLUME_LOW'],
+             dict(metric='main', baseline=100, actual=98, rule='main_lt_bsr', status='VOLUME_LOW')),
+            ('LDY_DRYER', [16, 16, 16, 1], ['main', 19, 16, 'median_28d', False, 'VOLUME_LOW'],
+             dict(metric='main', baseline=19, actual=16, rule='median_28d', status='VOLUME_REVIEW')),
+        ]
+        for product, counts, basis, alert in cases:
+            with self.subTest(product=product):
+                day = dict(self.row(), date='2026-12-23', product=product, state='complete',
+                           retailer='Coppel', main=counts[0], bsr=counts[1], total=counts[2],
+                           batch_count=1, alerts=[alert])
+                context = dict(version=2, metric='main', date=day['date'], counts=counts,
+                               basis=json.dumps({'alerts': [basis]}))
+                record = SimpleNamespace(context=context, active=True,
+                                         history=[dict(action='confirm', at='1')], pk=1)
+                index = {('SEM', product, 'Coppel', 'daily', day['date'], 'batch'): [record]}
+                def match(row):
+                    return matching_reviews(row, 'SEM', product, 'Coppel', 'daily', index)
+
+                self.assertIn('main', match(day))
+                self.assertEqual({}, match({**day, 'batch_id': 'other'}))
+                self.assertEqual({}, match({**day, 'main': day['main'] + 1}))
+                self.assertEqual({}, match({**day, 'alerts': [{**alert, 'baseline': alert['baseline'] + 1}]}))
+
     def test_costco_bsr_retirement_remains_supported_after_deadline(self):
         context = {'version': 1, 'country': 'SEA', 'retailer': 'Costco', 'product': 'LDY'}
         old = [{'metric': 'main', 'baseline': 72, 'actual': 67, 'rule': 'main_lt_bsr',

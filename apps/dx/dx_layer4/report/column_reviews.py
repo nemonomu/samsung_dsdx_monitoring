@@ -20,15 +20,22 @@ def _current_comparison(scope):
 
 
 def _unique_confirmations(entries):
+    def comparison_key(entry):
+        return (entry['country'], entry['product'], entry['retailer'], entry['source_date'],
+                entry['column'], entry['baseline'], entry['current'], entry['status'])
+
+    applied = {comparison_key(entry) for entry, _ in entries if entry['state'] == 'applied'}
     seen = set()
     unique = []
-    for entry in sorted(entries, key=lambda row: row['registered_at']):
+    for entry, has_batch_ids in sorted(entries, key=lambda pair: pair[0]['registered_at']):
+        comparison = comparison_key(entry)
+        if not has_batch_ids and entry['state'] == 'not_applied' and comparison in applied:
+            continue
         memo = ' '.join((entry['memo'] or '').split())
         day = entry['source_date']
         if memo.startswith((day + ' ', day + '[')):
             memo = memo[len(day):].lstrip()
-        key = (entry['country'], entry['product'], entry['retailer'], day, entry['column'],
-               entry['baseline'], entry['current'], entry['status'], entry['state'], memo)
+        key = (*comparison, entry['state'], memo)
         if memo and key in seen:
             continue
         seen.add(key)
@@ -92,11 +99,11 @@ def column_review_report(target_date):
             else:
                 state = 'cancelled'
 
-            entries.append({
+            entries.append(({
                 'country': scope[0], 'product': scope[1], 'retailer': scope[2],
                 'source_date': scope[3].isoformat(), 'column': context['column'],
                 'registered_at': registered_at.isoformat(),
                 'current': context['current'], 'baseline': context['baseline'],
                 'status': context['status'], 'state': state, 'memo': event.get('memo', ''),
-            })
+            }, bool(registered_batches)))
     return _unique_confirmations(entries)

@@ -313,6 +313,20 @@ class ColumnReviewTests(TestCase):
         self.assertEqual(f'{day} {memo}', entries[0]['memo'])
         self.assertEqual(3, ColumnNormalReview.objects.count())
 
+        row['current'] = 0
+        current = api.context_for(data, row)
+        ColumnNormalReview.objects.create(
+            fingerprint=api.fingerprint(current), context=current, source_date=day,
+            environment=current['environment'], active=True,
+            history=[dict(action='confirm', at=f'{day}T17:37:24+09:00', memo='')],
+        )
+        with patch('apps.dx.dx_layer4.report.column_reviews.review_comparisons', return_value=data):
+            entries = column_review_report(day)
+        self.assertEqual(['15:00:00', '17:37:24'], [item['registered_at'][11:19] for item in entries])
+        self.assertEqual('applied', entries[1]['state'])
+        self.assertEqual('', entries[1]['memo'])
+        self.assertEqual(4, ColumnNormalReview.objects.count())
+
     def test_daily_report_excludes_confirmations_that_included_a_deleted_batch(self):
         from django.test import RequestFactory
         from apps.dx.dx_layer4.report import api as report_api
@@ -326,7 +340,7 @@ class ColumnReviewTests(TestCase):
         confirmations = [
             (dict(current, current=0, batch_ids=['deleted', 'remaining']), '삭제된 배치 포함'),
             (dict(current, current=1, batch_ids=['deleted', 'remaining']), '삭제된 배치 재확인'),
-            (dict(current, current=3, batch_ids=['older']), 'DB에 남은 이전 배치'),
+            (dict(current, batch_ids=['older']), 'DB에 남은 이전 배치'),
             (current, '남은 배치 정상 확인'),
         ]
         for minute, (context, memo) in enumerate(confirmations):

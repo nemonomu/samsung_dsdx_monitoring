@@ -38,6 +38,17 @@ def alert_basis(alerts):
     return sorted(result, key=lambda item: item[0])
 
 
+def _sem_metric_basis(basis, counts):
+    # Live deadline alerts and historical alerts use different display labels
+    # and representations of the MAIN < BSR rule for the same collected counts.
+    return [
+        (metric, counts[1] if rule == 'main_lt_bsr' and baseline is None else baseline,
+         counts[0] if rule == 'main_lt_bsr' and actual is None else actual,
+         rule, exact, 'VOLUME_LOW' if status in ('VOLUME_REVIEW', 'VOLUME_HIGH') else status)
+        for metric, baseline, actual, rule, exact, status in basis
+    ]
+
+
 def legacy_review_basis(context, basis, current, *, confirmed=False, deadline=False, previous_alerts=(), current_alerts=()):
     def reasons(alerts, metric=None):
         return sorted((str(a.get('metric')), str(a.get('baseline')), str(a.get('actual')),
@@ -101,6 +112,9 @@ def matching_reviews(day, country, product, retailer, slot, index):
                 metric = c.get('metric')
                 basis = [tuple(entry) for entry in parsed]
                 expected = [entry for entry in current_basis if entry[0] == metric]
+                if country == 'SEM':
+                    basis = _sem_metric_basis(basis, c['counts'])
+                    expected = _sem_metric_basis(expected, c['counts'])
             else:
                 basis = legacy_review_basis(c, alert_basis(parsed), current_basis,
                                             confirmed=record.active and event.get('action') == 'confirm',

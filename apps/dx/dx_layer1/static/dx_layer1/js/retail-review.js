@@ -35,6 +35,13 @@
             });
     }
 
+    function semMetricBasis(basis, counts) {
+        return basis.map(([metric, baseline, actual, rule, exact, status]) => [metric,
+            rule === 'main_lt_bsr' && baseline == null ? counts[1] : baseline,
+            rule === 'main_lt_bsr' && actual == null ? counts[0] : actual,
+            rule, exact, ['VOLUME_REVIEW', 'VOLUME_HIGH'].includes(status) ? 'VOLUME_LOW' : status]);
+    }
+
     function retiredLaundryBsr(context, basis) {
         return context.version===1 && context.country==='SEA' && context.retailer==='Costco'
             && ['LDY','LDY_DRYER'].includes(context.product)
@@ -76,6 +83,10 @@
             try {
                 let basis=c.version===2?JSON.parse(c.basis).alerts:alertBasis(JSON.parse(c.basis).alerts || []);
                 let expected=c.version===2?current.filter(a=>a[0]===c.metric):current;
+                if (c.version === 2 && context.country === 'SEM') {
+                    basis = semMetricBasis(basis, context.counts);
+                    expected = semMetricBasis(expected, context.counts);
+                }
                 const event=record.history.at(-1);
                 if (stable(basis)!==stable(expected) && retiredLaundryBsr(c,basis)) {
                     const oldBsr=basis.filter(a=>a[0]==='bsr' && a[1]===100 && a[3]==='fixed_100' && a[4]);
@@ -363,8 +374,9 @@
     }
     L1.retailReview = {load, decorate, badge, open, reviewed, rejected, reasons};
     window.addEventListener?.('collection-review-changed', async () => {
-        if (typeof currentData === 'undefined' || !currentData) return;
-        await load(getSelectedDate());
-        repaint();
+        if (typeof currentStatsData === 'undefined' || !currentStatsData) return;
+        const day = getSelectedDate();
+        await load(day);
+        if (getSelectedDate() === day) repaint();
     });
 })();
