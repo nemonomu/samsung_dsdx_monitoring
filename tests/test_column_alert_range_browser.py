@@ -116,8 +116,8 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelectorAll('#cca-body .ccs-note-cell').length === 6")
     assert len(summary_requests) == 1, 'batch memo summaries by inspection range'
     first = page.locator('#cca-body tr').first
-    assert first.locator('.ccs-volatility-link').inner_text() == '건수 범위 36~93건'
-    assert 'column=sku_status' in first.locator('.ccs-volatility-link').get_attribute('href')
+    assert first.locator('.ccs-volatility-link').count() == 0
+    assert first.locator('[data-column-review]').count() == 0
     assert page.locator('.cca-table thead th.ccs-target').bounding_box()['width'] <= 122
     assert '메모 1건' in first.locator('.ccs-note-cell').inner_text()
     first.locator('.ccs-note-cell').click()
@@ -137,8 +137,10 @@ with sync_playwright() as p:
     assert page.locator('#ccs-note-history li p').last.text_content() == linked_excerpt
     page.locator('#ccs-note-cancel').click()
     assert '메모 2건' in first.locator('.ccs-note-cell').inner_text()
-    assert '메모 추가' in page.locator('#cca-body tr').nth(2).locator('.ccs-note-cell').inner_text()
-    first.locator('.ccs-note-archive-trigger').click()
+    assert '메모 보기' in page.locator('#cca-body tr').nth(2).locator('.ccs-note-cell').inner_text()
+    assert first.locator('td.ccs-note-col button').count() == 1
+    first.locator('.ccs-note-cell').click()
+    page.locator('#ccs-note-archive-view').click()
     page.locator('#ccs-note-archive-panel').wait_for()
     assert page.locator('#ccs-note-archive-list strong').all_inner_texts() == ['12/9', '12/3']
     assert linked_excerpt not in page.locator('#ccs-note-archive-list').text_content()
@@ -150,7 +152,6 @@ with sync_playwright() as p:
     page.locator('#ccs-note-day-view').click()
     assert page.locator('#ccs-note-text').is_visible()
     page.locator('#ccs-note-cancel').click()
-    page.screenshot(path=str(ROOT / 'output/column-alert-range-desktop.png'), full_page=True)
 
     page.locator('#cca-end-date').fill('2026-09-29')
     page.locator('#cca-filters button').click()
@@ -167,7 +168,6 @@ with sync_playwright() as p:
     assert page.locator('#cca-body tr').count() == 2
     page.set_viewport_size({'width': 390, 'height': 844})
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    page.screenshot(path=str(ROOT / 'output/column-alert-range-mobile.png'), full_page=True)
 
     page.set_viewport_size({'width': 1440, 'height': 1000})
     page.goto('http://column-alerts.test/statistics/?country=SEA&product=TV&retailer=Amazon&date=2026-10-02&column=sku_status')
@@ -175,8 +175,7 @@ with sync_playwright() as p:
         page.add_script_tag(path=str(STATIC / 'js' / script))
     page.locator('#ccs-body .ccs-note-cell').first.wait_for()
     assert '메모 2건' in page.locator('#ccs-body .ccs-note-cell').first.inner_text()
-    assert page.locator('#ccs-body .ccs-volatility').inner_text() == '건수 범위 36~93건'
-    assert '수집률 범위 36~93%' in page.locator('#ccs-body .ccs-volatility').get_attribute('title')
+    assert page.locator('#ccs-body .ccs-volatility').count() == 0
     page.locator('#ccs-body .ccs-note-cell').first.click()
     page.locator('#ccs-note-history li').first.wait_for()
     assert page.locator('#ccs-note-history li').count() == 2

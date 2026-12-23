@@ -1,15 +1,19 @@
 """Dated column remarks and assignment of preserved remarks without a data date."""
 from collections import defaultdict
 from datetime import date, timedelta, timezone as tz
+from difflib import SequenceMatcher
+from hashlib import sha256
 import json
 import logging
 import re
+from unicodedata import normalize
 from uuid import UUID
 
-from django.db import DatabaseError
-from django.db.models import Count, Q
+from django.db import DatabaseError, transaction
+from django.db.models import Count, Prefetch, Q
 from django.http import JsonResponse
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
@@ -19,8 +23,11 @@ from apps.dx.dx_document.manual import dx_access
 from apps.dx.dx_document.manual_catalog import retailer_token
 from apps.dx.dx_layer1.collection_issues.retry import retry_locked_write
 from apps.dx.dx_layer1.collection_issues.services import environment
-from apps.dx.dx_layer1.models import ColumnStatisticsNote, ColumnStatisticsNoteEntry
+from apps.dx.dx_layer1.models import (
+    CollectionIssue, ColumnNormalReview, ColumnReviewImage, ColumnStatisticsNote, ColumnStatisticsNoteEntry,
+)
 
+from .reviews import image_url, read_images
 from .services import EXCLUDED_COLUMNS, catalog
 
 
@@ -52,15 +59,83 @@ def serialize(note):
     if isinstance(note, ColumnStatisticsNote):
         return {**item, 'legacy_id': note.pk, 'revision': note.revision,
                 'updated_at': note.updated_at.isoformat(), 'has_excerpt': getattr(note, 'has_excerpt', False)}
-    return {**item, 'created_by': note.created_by}
+    images = [{'url': image_url(image)} for image in note.images.all()]
+    return {**item, 'created_by': note.created_by, 'images': images}
+
+
+def same_memo(left, right):
+    left, right = (re.sub(r'[^\w]+', '', normalize('NFKC', text).casefold()) for text in (left, right))
+    return bool(left and right and (left == right or (
+        min(len(left), len(right)) >= 12
+        and re.findall(r'\d+', left) == re.findall(r'\d+', right)
+        and SequenceMatcher(None, left, right, autojunk=False).ratio() >= 0.9
+    )))
+
+
+def decisions_for(scope, column, day):
+    records = ColumnNormalReview.objects.filter(
+        environment=scope['environment'], context__country=scope['country'],
+        context__product=scope['product'], context__column=column, source_date__lte=day,
+    ).order_by('-source_date', '-pk')
+    decisions = []
+    for record in records.iterator():
+        context = record.context
+        if retailer_token(context['retailer']) != scope['retailer']:
+            continue
+        for entry in reversed(record.history):
+            decisions.append({
+                **entry, 'source_date': str(record.source_date),
+                'baseline': context.get('baseline'), 'current': context.get('current'),
+                'status': context.get('status'), 'batch_ids': context.get('batch_ids'),
+            })
+    return sorted(decisions, key=lambda entry: (entry['source_date'], entry['at']), reverse=True)
+
+
+def add_review_memos(entries, decisions, day):
+    for decision in decisions:
+        if decision['source_date'] != str(day) or decision['action'] != 'confirm':
+            continue
+        memo, images = decision.get('memo') or '', decision.get('images') or []
+        if not memo and not images:
+            continue
+        matching = next((entry for entry in entries if same_memo(entry['text'], memo)), None)
+        if matching is None and not memo and entries:
+            matching = entries[0]
+        if matching is None:
+            entries.append({'text': memo, 'images': images, 'created_at': decision['at'],
+                            'created_by': decision['username']})
+        elif images:
+            unique = {image['url']: image for image in (*matching.get('images', ()), *images)}
+            matching['images'] = list(unique.values())
+
+
+def note_images(query):
+    return query.prefetch_related(Prefetch('images',
+                                           queryset=ColumnReviewImage.objects.only('pk', 'note_id')))
+
+
+def attach_detected_counts(entries, scope, retailer):
+    days = {entry['source_date'] for entry in entries}
+    if not days:
+        return
+    detected = {str(issue.source_date): issue for issue in CollectionIssue.objects.filter(
+        **{**scope, 'retailer': retailer}, source_date__in=days,
+    ).only('source_date', 'first_detected_at', 'baseline', 'observed_count', 'severity')}
+    for entry in entries:
+        issue = detected.get(entry['source_date'])
+        if issue and issue.first_detected_at <= parse_datetime(entry['created_at']):
+            entry.update(baseline=issue.baseline, current=issue.observed_count, status=issue.severity)
 
 
 def list_notes(data):
-    scope = selection({**data, 'column': ''})
-    scope.pop('column')
+    scope = selection({**data, 'column': data.get('column', '')})
+    column = scope.pop('column')
+    if column:
+        scope['column'] = column
     day = source_day(data.get('source_date'))
     grouped = defaultdict(list)
-    for note in ColumnStatisticsNoteEntry.objects.filter(**scope, source_date=day).order_by('-pk'):
+    dated = ColumnStatisticsNoteEntry.objects.filter(**scope)
+    for note in note_images(dated.filter(source_date=day).order_by('-pk')):
         grouped[note.column].append(serialize(note))
     unassigned = {}
     legacy = ColumnStatisticsNote.objects.filter(**scope).filter(
@@ -72,7 +147,27 @@ def list_notes(data):
                                        'excerpt_text': excerpt.text if excerpt else ''}
         else:
             grouped[note.column].append(serialize(note))
-    return JsonResponse({'notes': grouped, 'unassigned': unassigned})
+    result = {'notes': grouped, 'unassigned': unassigned}
+    if column:
+        decisions = decisions_for(scope, column, day)
+        add_review_memos(grouped[column], decisions, day)
+        earlier = [
+            {**serialize(note), 'source_date': str(note.source_date)}
+            for note in note_images(dated.filter(source_date__lt=day).order_by('-source_date', '-pk'))
+        ]
+        earlier.extend(
+            {**serialize(note), 'source_date': str(note.source_date)}
+            for note in ColumnStatisticsNote.objects.filter(**scope, source_date__lt=day).exclude(text='')
+        )
+        canonical_retailer = next(
+            name for source in catalog()
+            if (source['country'], source['product']) == (scope['country'], scope['product'])
+            for name in source['retailers'] if retailer_token(name) == scope['retailer']
+        )
+        attach_detected_counts(earlier, scope, canonical_retailer)
+        result.update(decisions=decisions, earlier_notes=sorted(
+            earlier, key=lambda entry: (entry['source_date'], entry['created_at']), reverse=True))
+    return JsonResponse(result)
 
 
 def note_summary(data):
@@ -112,7 +207,8 @@ def assign_legacy(identity, day, legacy_id, revision):
     return JsonResponse({'note': serialize(note)})
 
 
-def append_note(identity, day, text, request_id, author):
+@transaction.atomic
+def append_note(identity, day, text, request_id, author, images=()):
     if not isinstance(text, str) or not text.strip() or len(text) > 2000 or '\x00' in text:
         raise ValueError('비고를 1~2000자로 입력해주세요.')
     if not isinstance(request_id, str) or len(request_id) != 36:
@@ -123,7 +219,15 @@ def append_note(identity, day, text, request_id, author):
         raise ValueError('저장 요청 번호를 확인해주세요.') from exc
     values = {**identity, 'source_date': day, 'text': text.strip(), 'created_by': author}
     note, created = ColumnStatisticsNoteEntry.objects.get_or_create(request_id=token, defaults=values)
-    if not created and any(getattr(note, key) != value for key, value in values.items()):
+    digests = [sha256(raw).hexdigest() for raw, _ in images]
+    if created:
+        ColumnReviewImage.objects.bulk_create([
+            ColumnReviewImage(note=note, revision=0, created_at=note.created_at,
+                              content=raw, content_type=content_type, digest=digest)
+            for (raw, content_type), digest in zip(images, digests)
+        ])
+    elif (any(getattr(note, key) != value for key, value in values.items())
+          or list(note.images.order_by('pk').values_list('digest', flat=True)) != digests):
         return JsonResponse({'error': '이미 사용한 저장 요청입니다. 다시 조회해주세요.'}, status=409)
     return JsonResponse({'note': serialize(note)}, status=201 if created else 200)
 
@@ -139,9 +243,12 @@ def notes(request):
             if data.get('summary') == '1':
                 return note_summary(data)
             return list_notes(data)
-        if len(request.body) > 16000:
-            return JsonResponse({'error': '비고는 최대 2000자까지 입력할 수 있습니다.'}, status=413)
-        data = json.loads(request.body)
+        if request.content_type == 'multipart/form-data':
+            data = request.POST.dict()
+        else:
+            if len(request.body) > 16000:
+                return JsonResponse({'error': '비고는 최대 2000자까지 입력할 수 있습니다.'}, status=413)
+            data = json.loads(request.body)
         if not isinstance(data, dict):
             raise ValueError('비고 입력을 확인해주세요.')
         identity = selection(data)
@@ -151,8 +258,9 @@ def notes(request):
         if 'legacy_id' in data:
             return retry_locked_write(lambda: assign_legacy(
                 identity, day, data['legacy_id'], data.get('revision')))
+        images = read_images(request.FILES.getlist('images'))
         return retry_locked_write(lambda: append_note(
-            identity, day, data.get('text'), data.get('request_id'), request.user.get_username()))
+            identity, day, data.get('text'), data.get('request_id'), request.user.get_username(), images))
     except (json.JSONDecodeError, UnicodeError):
         return JsonResponse({'error': '비고 입력을 확인해주세요.'}, status=400)
     except ValueError as exc:

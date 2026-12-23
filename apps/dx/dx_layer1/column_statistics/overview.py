@@ -55,7 +55,7 @@ def prepared_generation():
 
 
 def _key(scope, day, generation):
-    return 'column-counts:v2:' + ':'.join((generation, *scope, str(day)))
+    return 'column-counts:v3:' + ':'.join((generation, *scope, str(day)))
 
 
 def _preview(scope, target):
@@ -231,7 +231,7 @@ def live_counts(scope, target, *, refresh=False):
 
     if refresh or preview:
         return read()
-    return monitoring_cached_value('column-overview-live-v4', _live_identity(scope, target, history), read,
+    return monitoring_cached_value('column-overview-live-v5', _live_identity(scope, target, history), read,
                                    scope=country_layer_scope(scope[0], 1))
 
 
@@ -273,7 +273,7 @@ def detail_counts(scope, target, days):
     if _fresh_snapshot(result, timezone.now()):
         return result
     _, history = _prior_window(scope, target)
-    return monitoring_cached_value('column-overview-live-v4', _live_identity(scope, target, history),
+    return monitoring_cached_value('column-overview-live-v5', _live_identity(scope, target, history),
                                    scope=country_layer_scope(scope[0], 1))
 
 
@@ -296,13 +296,13 @@ def _active_reviews(country, comparisons):
 
 
 def _summary(data, active_reviews):
-    from .reviews import context_for, fingerprint
+    from .reviews import context_for, review_keys
 
     rows = []
     for row in data['comparisons']:
         item = {'column': row['column'], 'status': row['status']}
         if (row['status'] in ('abnormal', 'review')
-                and fingerprint(context_for(data, row)) in active_reviews):
+                and any(key in active_reviews for key in review_keys(context_for(data, row)))):
             item['review'] = {'active': True}
         rows.append(item)
     item = {'product': data['product'], 'retailer': data['retailer'],

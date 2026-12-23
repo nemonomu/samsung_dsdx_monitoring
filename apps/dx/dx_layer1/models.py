@@ -13,12 +13,20 @@ class ColumnNormalReview(models.Model):
 
 
 class ColumnReviewImage(models.Model):
-    review = models.ForeignKey(ColumnNormalReview, on_delete=models.PROTECT, related_name='images')
+    review = models.ForeignKey(ColumnNormalReview, null=True, on_delete=models.PROTECT, related_name='images')
+    note = models.ForeignKey('ColumnStatisticsNoteEntry', null=True, on_delete=models.PROTECT, related_name='images')
     revision = models.PositiveIntegerField()
     content = models.BinaryField()
     content_type = models.CharField(max_length=32)
     digest = models.CharField(max_length=64)
     created_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.CheckConstraint(
+            condition=(models.Q(review__isnull=False, note__isnull=True)
+                       | models.Q(review__isnull=True, note__isnull=False)),
+            name='column_review_image_has_one_owner',
+        )]
 
 
 class RetailRankReview(models.Model):

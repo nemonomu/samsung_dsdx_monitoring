@@ -57,7 +57,7 @@
 .ccs-note-dialog {width:min(560px,calc(100% - 28px));max-height:calc(100% - 28px);margin:auto;padding:20px;border:1px solid #ccd9e3;border-radius:10px;color:#294452;box-sizing:border-box}
 .ccs-note-dialog::backdrop {background:#14263866}
 .ccs-note-dialog h3 {margin:0 0 5px;font-size:16px}
-.ccs-note-dialog form {display:flex;flex-direction:column;max-height:calc(100dvh - 70px)}
+.ccs-note-dialog form {display:flex;flex-direction:column;max-height:calc(100dvh - 70px);overflow:auto}
 .ccs-note-scope {white-space:pre-line}
 .ccs-note-views {display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid #dbe5eb}
 .ccs-note-views[hidden] {display:none}
@@ -73,6 +73,17 @@
 .ccs-note-dialog label {display:block;margin:16px 0 6px;font-size:13px;font-weight:600}
 .ccs-note-dialog textarea {box-sizing:border-box;width:100%;min-height:106px;padding:9px 10px;resize:vertical;border:1px solid #b9cad8;border-radius:6px;font:inherit}
 .ccs-note-error {margin:8px 0 0;color:#b3263a;font-size:12px}
+.ccs-note-paste {border:1px dashed #9bbbc0;border-radius:6px;margin-top:8px;padding:8px 10px;background:#f6fbfa;color:#29564e}
+.ccs-note-paste:focus-visible {outline:2px solid #527db9}
+.ccs-note-dialog .column-review-images {gap:8px;margin:7px 0}
+.ccs-note-dialog .column-review-images :is(figure,a) {width:108px}
+.ccs-note-dialog .column-review-images img {height:76px}
+.ccs-note-dialog .column-review-images:empty {display:none}
+.ccs-note-history details {padding:8px 10px;margin:6px 0;background:#f6f9fc;border:1px solid #e1e9ee;border-radius:6px}
+.ccs-note-history details small {display:block;margin-top:4px}
+.ccs-note-history summary,.ccs-note-review summary {cursor:pointer}
+.ccs-note-review {border-top:1px solid #dbe5eb;margin-top:12px;padding-top:10px}
+.ccs-note-review textarea {min-height:62px}
 .ccs-note-actions {display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .ccs-note-actions button {padding:7px 14px;border-radius:6px;cursor:pointer}
 .ccs-note-actions button[type=button] {border:1px solid #ccd9e3;background:white;color:inherit}

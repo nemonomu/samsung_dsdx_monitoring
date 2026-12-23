@@ -5,7 +5,7 @@ import logging
 from django.utils.dateparse import parse_datetime
 
 from apps.dx.dx_layer1.column_statistics.reviews import (
-    KST, Review, context_for, environment, fingerprint, review_comparisons,
+    KST, Review, context_for, environment, review_comparisons, review_keys,
 )
 
 logger = logging.getLogger(__name__)
@@ -39,7 +39,7 @@ def column_review_report(target_date):
                     try:
                         data = review_comparisons(*scope)
                         comparisons[scope] = {
-                            row['column']: fingerprint(context_for(data, row))
+                            row['column']: review_keys(context_for(data, row))
                             for row in data['comparisons']
                         }
                     except Exception:
@@ -49,7 +49,7 @@ def column_review_report(target_date):
                 if current is None:
                     state = 'unknown'
                 else:
-                    state = ('applied' if current.get(context['column']) == record['fingerprint']
+                    state = ('applied' if record['fingerprint'] in current.get(context['column'], ())
                              else 'not_applied')
 
             entries.append({

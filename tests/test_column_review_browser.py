@@ -1,7 +1,6 @@
 """Real templates and review API, isolated in-memory DB, synthetic clipboard image."""
 import base64
 import copy
-import io
 import os
 import sys
 from pathlib import Path
@@ -60,10 +59,10 @@ def route_request(route):
             comparison_date=fixture.TARGET['source_date'], daily=[dict(date=fixture.TARGET['source_date'],total=300,raw_total=300)],
             comparisons=[copy.deepcopy(fixture.ROW), {**fixture.ROW,'column':'sku'}])
         route.fulfill(json=api.attach_reviews(data))
-    elif path.startswith(fixture.PREFIX):
+    elif path.startswith((fixture.PREFIX, fixture.NOTES)):
         target_url = path + ('?' + urlparse(route.request.url).query if route.request.method=='GET' else '')
         if route.request.method == 'POST':
-            if failed_save:
+            if failed_save and path == fixture.NOTES:
                 route.fulfill(status=503,json={'error':'테스트 저장 실패: 다시 시도하세요.'})
                 return
             response = client.generic('POST', target_url, data=route.request.post_data_buffer,
@@ -79,20 +78,25 @@ def route_request(route):
 
 # Requests run serially in Playwright's callback greenlet against this test-only DB.
 with patch.dict(os.environ, {'DJANGO_ALLOW_ASYNC_UNSAFE':'true'}), patch.object(api,'inspect',side_effect=inspect), sync_playwright() as p:
+    token = client.get(fixture.PREFIX, fixture.TARGET).json()['token']
+    approved = client.post(fixture.PREFIX, {**fixture.TARGET, 'token': token, 'action': 'confirm',
+                                           'memo': '기존 검수 메모', 'images': fixture.image_file()})
+    assert approved.status_code == 200
     browser = p.chromium.launch(channel='msedge',headless=True)
     page = browser.new_page(viewport={'width':1440,'height':1000})
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.route('**/*',route_request)
     page.goto('http://column-review.test/?date=2026-10-15')
-    expect(page.locator('[data-column-review]')).to_have_count(2)
-    page.locator('[data-column-review]').first.click()
-    dialog = page.locator('.column-review-dialog')
-    expect(dialog.locator('textarea')).to_be_visible()
-    expect(dialog.locator('.column-review-paste')).to_contain_text('근거 이미지 (선택)')
+    expect(page.locator('#cca-body .ccs-note-cell')).to_have_count(1)
+    expect(page.locator('#cca-body [data-column-review]')).to_have_count(0)
+    page.locator('#cca-body .ccs-note-cell').click()
+    dialog = page.locator('#ccs-note-dialog')
+    expect(dialog.locator('#ccs-note-text')).to_be_visible()
+    expect(dialog.locator('#ccs-note-paste')).to_contain_text('이미지 첨부 (선택)')
     encoded = base64.b64encode(fixture.image_file().read()).decode()
 
     def paste():
-        dialog.locator('.column-review-paste').focus()
+        dialog.locator('#ccs-note-paste').focus()
         page.evaluate('''encoded => {
             const bytes=Uint8Array.from(atob(encoded), c=>c.charCodeAt(0));
             const clipboard=new DataTransfer();
@@ -102,48 +106,53 @@ with patch.dict(os.environ, {'DJANGO_ALLOW_ASYNC_UNSAFE':'true'}), patch.object(
 
     paste()
     paste()
-    expect(dialog.locator('[data-previews] img')).to_have_count(2)
-    dialog.locator('[data-remove]').first.click()
-    expect(dialog.locator('[data-previews] img')).to_have_count(1)
-    dialog.locator('textarea').fill('실제 페이지 확인: <b>정상</b>')
+    expect(dialog.locator('#ccs-note-attachments img')).to_have_count(2)
+    dialog.locator('#ccs-note-attachments button').first.click()
+    expect(dialog.locator('#ccs-note-attachments img')).to_have_count(1)
+    dialog.locator('#ccs-note-text').fill('실제 페이지 확인: <b>수정 예정</b>')
     failed_save = True
-    dialog.get_by_role('button',name='정상 확인',exact=True).click()
-    expect(dialog.locator('[data-error]')).to_contain_text('테스트 저장 실패')
-    expect(dialog.locator('[data-previews] img')).to_have_count(1)
-    expect(dialog.locator('textarea')).to_have_value('실제 페이지 확인: <b>정상</b>')
+    dialog.locator('#ccs-note-save').click()
+    expect(dialog.locator('#ccs-note-error')).to_contain_text('테스트 저장 실패')
+    expect(dialog.locator('#ccs-note-attachments img')).to_have_count(1)
+    expect(dialog.locator('#ccs-note-text')).to_have_value('실제 페이지 확인: <b>수정 예정</b>')
     failed_save = False
-    dialog.get_by_role('button',name='정상 확인',exact=True).click()
-    expect(dialog.locator('[data-error]')).to_contain_text('저장했습니다')
-    expect(dialog.locator('.column-review-entry img')).to_have_count(1)
-    expect(dialog.locator('.column-review-memo')).to_have_text('실제 페이지 확인: <b>정상</b>')
-    expect(dialog.locator('.column-review-memo b')).to_have_count(0)
-    assert ColumnNormalReview.objects.get().active
-    assert ColumnReviewImage.objects.count()==1
-    expect(page.locator('#cca-body [data-column-review]')).to_have_count(1)
-    dialog.get_by_role('button',name='닫기',exact=True).click()
+    dialog.locator('#ccs-note-save').click()
+    expect(dialog.locator('#ccs-note-history img')).to_have_count(1)
+    expect(dialog.locator('#ccs-note-history p')).to_have_text('실제 페이지 확인: <b>수정 예정</b>')
+    expect(dialog.locator('#ccs-note-history p b')).to_have_count(0)
+    assert not ColumnNormalReview.objects.filter(context__column='sku').exists()
+    assert ColumnReviewImage.objects.filter(note__isnull=False).count() == 1
+    expect(page.locator('#cca-body .ccs-badge')).to_have_text('이상')
+    dialog.locator('#ccs-note-review summary').click()
+    dialog.get_by_role('button', name='보류', exact=True).click()
+    expect(dialog.locator('#ccs-note-review-status')).to_contain_text('보류')
+    assert not ColumnNormalReview.objects.get(context__column='sku').active
+    dialog.locator('#ccs-note-cancel').click()
     page.reload()
     expect(page.locator('[data-status=confirmed]')).to_contain_text('1')
     page.locator('[data-status=confirmed]').click()
-    page.locator('#cca-body [data-column-review]').click()
-    expect(dialog.locator('.column-review-entry img')).to_have_count(1)
-    assert dialog.locator('.column-review-entry img').evaluate('(img)=>img.complete && img.naturalWidth>0')
-    output=ROOT/'output'
-    output.mkdir(exist_ok=True)
-    page.screenshot(path=str(output/'column-review-evidence-desktop.png'))
+    page.locator('#cca-body .ccs-note-cell').click()
+    expect(dialog.locator('#ccs-note-history img')).to_have_count(1)
+    dialog.locator('#ccs-note-archive-view').click()
+    dialog.locator('#ccs-note-decisions summary').first.click()
+    expect(dialog.locator('#ccs-note-decisions')).to_contain_text('기준 건수 100건')
+    expect(dialog.locator('#ccs-note-decisions img')).to_be_visible()
+    expect(dialog.locator('#ccs-note-decisions img')).to_have_js_property('complete', True)
     page.set_viewport_size({'width':390,'height':844})
-    page.screenshot(path=str(output/'column-review-evidence-mobile.png'))
     assert dialog.evaluate('(el)=>el.scrollWidth <= el.clientWidth')
-    dialog.locator('textarea').fill('다시 확인 필요')
+    dialog.locator('#ccs-note-day-view').click()
+    dialog.locator('#ccs-note-review summary').click()
+    dialog.locator('#ccs-note-review-reason').fill('다시 확인 필요')
     dialog.get_by_role('button',name='정상 확인 취소',exact=True).click()
-    expect(dialog.locator('[data-error]')).to_contain_text('저장했습니다')
-    assert not ColumnNormalReview.objects.get().active
-    assert ColumnReviewImage.objects.count()==1
-    assert len(ColumnNormalReview.objects.get().history)==2
+    expect(dialog.locator('#ccs-note-review-status')).to_contain_text('자동 판정')
+    assert not ColumnNormalReview.objects.get(context__column='offer').active
+    assert ColumnReviewImage.objects.filter(review__isnull=False).count()==1
+    assert len(ColumnNormalReview.objects.get(context__column='offer').history)==2
     dialog.get_by_role('button',name='정상 확인',exact=True).click()
-    expect(dialog.locator('[data-error]')).to_have_text('저장했습니다.')
-    review = ColumnNormalReview.objects.get()
+    expect(dialog.locator('#ccs-note-review-status')).to_have_text('현재 정상 확인')
+    review = ColumnNormalReview.objects.get(context__column='offer')
     assert review.active and review.history[-1]['images']==[]
-    assert ColumnReviewImage.objects.count()==1
+    assert ColumnReviewImage.objects.filter(review__isnull=False).count()==1
     assert not errors, errors
     browser.close()
 print('PASS: image-optional confirmation, paste, preview/remove, retry, persistence, history, cancellation and mobile layout.')

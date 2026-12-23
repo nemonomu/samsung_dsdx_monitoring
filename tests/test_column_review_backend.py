@@ -14,13 +14,16 @@ from django.test import TestCase, Client, override_settings
 from django.urls import path
 from django.core.management import call_command
 from PIL import Image
-from apps.dx.dx_layer1.column_statistics import reviews as api
-from apps.dx.dx_layer1.models import ColumnNormalReview, ColumnReviewImage
+from apps.dx.dx_layer1.column_statistics import notes, reviews as api
+from apps.dx.dx_layer1.models import CollectionIssue, ColumnNormalReview, ColumnReviewImage, ColumnStatisticsNoteEntry
+from uuid import uuid4
 from apps.dx.dx_layer4.report.column_reviews import column_review_report
 
 PREFIX = '/dx/layer1/api/column-review/'
+NOTES = '/dx/layer1/api/column-statistics/notes/'
 urlpatterns = [path(PREFIX.lstrip('/'), api.review),
-               path((PREFIX+'images/<int:image_id>/').lstrip('/'), api.image)]
+               path((PREFIX+'images/<int:image_id>/').lstrip('/'), api.image),
+               path(NOTES.lstrip('/'), notes.notes)]
 TARGET = dict(country='SEA', product='TV', retailer='Amazon', column='offer',
               source_date='2026-10-14', inspection_date='2026-10-15')
 CONTEXT = dict(environment='production', country='SEA', product='TV', retailer='Amazon',
@@ -55,6 +58,103 @@ class ColumnReviewTests(TestCase):
         if files:
             payload['images'] = [image_file()]
         return self.client.post(PREFIX, payload)
+
+    def test_note_projection_prefers_existing_memo_and_preserves_all_photos(self):
+        first = self.save(memo='상품 페이지 정상 확인', files=True).json()['review']['history'][0]
+        url = first['images'][0]['url']
+        self.assertTrue(ColumnNormalReview.objects.get().active)
+        self.assertEqual('상품 페이지 정상 확인', self.client.get(NOTES, TARGET).json()['notes']['offer'][0]['text'])
+        request_id = str(uuid4())
+        for code in (201, 200):
+            response = self.client.post(NOTES, {
+                **TARGET, 'text': '상품 페이지 정상 확인.', 'request_id': request_id, 'images': image_file(),
+            })
+            self.assertEqual(code, response.status_code, response.content)
+        data = self.client.get(NOTES, TARGET).json()
+        entry, = data['notes']['offer']
+        self.assertEqual('상품 페이지 정상 확인.', entry['text'])
+        self.assertEqual(2, len(entry['images']))
+        self.assertEqual(url, entry['images'][1]['url'])
+        for image in entry['images']:
+            self.assertEqual(200, self.client.get(image['url']).status_code)
+        self.assertEqual(url, data['decisions'][0]['images'][0]['url'])
+        self.assertEqual(100, data['decisions'][0]['baseline'])
+        self.assertEqual(20, data['decisions'][0]['current'])
+        self.assertTrue(ColumnNormalReview.objects.get().active)
+        self.assertEqual(1, ColumnStatisticsNoteEntry.objects.count())
+
+    def test_large_note_images_use_existing_storage_and_are_compressed_on_save(self):
+        capture = io.BytesIO()
+        Image.new('RGBA', (2700, 300), (20, 40, 60, 160)).save(capture, format='PNG', compress_level=0)
+        original = capture.getvalue()
+        request_id = str(uuid4())
+        for code in (201, 200):
+            result = self.client.post(NOTES, {
+                **TARGET, 'text': '큰 화면 캡처', 'request_id': request_id,
+                'images': SimpleUploadedFile('capture.png', original, content_type='image/png'),
+            })
+            self.assertEqual(code, result.status_code, result.content)
+        saved = ColumnReviewImage.objects.get(note__isnull=False)
+        self.assertIsNone(saved.review_id)
+        self.assertFalse(ColumnNormalReview.objects.exists())
+        self.assertLess(len(saved.content), len(original))
+        url, = [item['url'] for item in result.json()['note']['images']]
+        self.assertEqual(api.image_url(saved), url)
+        response = self.client.get(url)
+        self.assertEqual(saved.content_type, response['Content-Type'])
+        with Image.open(io.BytesIO(response.content)) as img:
+            self.assertEqual(2560, img.width)
+            red, green, blue, alpha = img.convert('RGBA').getpixel((0, 0))
+            self.assertEqual(160, alpha)
+            self.assertTrue(all(abs(value - original) <= 1
+                                for value, original in zip((red, green, blue), (20, 40, 60))))
+        saved.note.environment = 'test'
+        saved.note.save(update_fields=['environment'])
+        self.assertEqual(404, self.client.get(url).status_code)
+
+    def test_note_and_hold_keep_abnormal_status_and_batch_removal_invalidates_confirmation(self):
+        self.context['batch_ids'] = ['a', 'b']
+        for product in ('TV', 'REF', 'LDY'):
+            response = self.client.post(NOTES, {
+                **TARGET, 'country': 'SIEL', 'product': product, 'column': 'retailer_sku_name_similar',
+                'text': '수정 예정', 'request_id': str(uuid4()),
+            })
+            self.assertEqual(201, response.status_code, response.content)
+        self.assertFalse(ColumnNormalReview.objects.exists())
+        held = self.save(action='hold', files=False).json()
+        self.assertFalse(held['review']['active'])
+        self.assertEqual('abnormal', held['comparison']['status'])
+        approved = self.save(files=True).json()['review']
+        self.assertTrue(approved['active'])
+        self.context['batch_ids'] = ['a']
+        live = self.get_review()
+        self.assertFalse(live['review']['active'])
+        self.assertEqual('abnormal', live['comparison']['status'])
+        self.assertEqual(['a', 'b'], live['previous'][0]['context']['batch_ids'])
+        data = dict(TARGET, comparison_date=TARGET['source_date'], daily=[
+            {'date': TARGET['source_date'], 'total': 300, 'raw_total': 300, 'batch_ids': ['a']},
+        ], comparisons=[dict(ROW)])
+        self.assertIsNone(api.attach_reviews(data)['comparisons'][0]['review'])
+        archive = self.client.get(NOTES, TARGET).json()['decisions']
+        self.assertEqual('confirm', archive[0]['action'])
+        self.assertTrue(archive[0]['images'])
+        self.assertEqual('hold', archive[1]['action'])
+
+    def test_earlier_note_uses_recorded_detection_counts_instead_of_later_counts(self):
+        from django.utils import timezone
+
+        previous = '2026-10-13'
+        CollectionIssue.objects.create(
+            environment='production', country='SEA', product='TV', retailer='Amazon',
+            source_date=previous, column='offer', severity='abnormal', baseline=100,
+            observed_count=20, current_count=90, first_detected_at=timezone.now(),
+            last_checked_at=timezone.now(),
+        )
+        response = self.client.post(NOTES, {**TARGET, 'source_date': previous,
+                                           'text': '과거에 본 값', 'request_id': str(uuid4())})
+        self.assertEqual(201, response.status_code)
+        earlier, = self.client.get(NOTES, TARGET).json()['earlier_notes']
+        self.assertEqual((100, 20, 'abnormal'), (earlier['baseline'], earlier['current'], earlier['status']))
 
     def test_daily_report_uses_kst_registration_date_and_keeps_unapplied_memos(self):
         source_day = date(2026, 12, 22)

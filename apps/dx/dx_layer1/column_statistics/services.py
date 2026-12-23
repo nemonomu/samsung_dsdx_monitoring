@@ -100,7 +100,8 @@ def query_spec(source, retailer, columns, start, end, *, sample_field=None):
         if sample_field:
             return _sample_query(source, sample_field, ctes, jiomart.LATEST_ROWS, 'source.source_day'), [*params, str(start), str(end)]
         counts = ', '.join(f'COUNT(*) FILTER (WHERE {_present(column)}) AS "{column}"' for column in columns)
-        return (f'WITH {ctes} SELECT source.source_day, COUNT(*) AS total, {counts} '
+        return (f'WITH {ctes} SELECT source.source_day, COUNT(*) AS total, {counts}, '
+                f'{_batch_ids(source)} '
                 f'{jiomart.LATEST_ROWS} GROUP BY source.source_day ORDER BY source.source_day'), params
     home_depot = source['key'] in ('sea_ref', 'sea_ldy') and retailer['name'] == 'HomeDepot'
     is_costco = source['country'] == 'SEA' and retailer['name'] == 'Costco'
@@ -159,9 +160,14 @@ def query_spec(source, retailer, columns, start, end, *, sample_field=None):
                              f'FROM scoped source{join}{where}' + (' AND ' if where else ' WHERE ') + anchor,
                              'source.stats_day'), [*params, *_retailer_params(retailer), str(start), str(end)]
     sql = (f"WITH {', '.join(ctes)} SELECT source.stats_day, COUNT(*) AS total, "
-           f"{', '.join(expressions)} FROM scoped source{join}{where} "
+           f"{', '.join(expressions)}, {_batch_ids(source)} FROM scoped source{join}{where} "
            "GROUP BY source.stats_day ORDER BY source.stats_day")
     return sql, params
+
+
+def _batch_ids(source):
+    batch = f"NULLIF(BTRIM(CAST(source.{source['batch_column']} AS TEXT)), '')"
+    return f"ARRAY_AGG(DISTINCT {batch}) FILTER (WHERE {batch} IS NOT NULL) AS review_batch_ids"
 
 
 def _sample_query(source, field, ctes, scope, data_day):
@@ -295,6 +301,8 @@ def daily_counts(country, product, retailer_name, end, days, *, cursor=None):
         values = list(record.values()) if isinstance(record, dict) else record
         by_day[str(values[0])] = {'total': int(values[1]),
                                 'counts': {c: int(v) for c, v in zip(columns, values[2:])}}
+        if len(values) > len(columns) + 2:
+            by_day[str(values[0])]['batch_ids'] = sorted(values[-1] or [])
     dates = [str(start + timedelta(days=i)) for i in range(days)]
     return {'country': country, 'product': product, 'retailer': retailer_name,
             'active_from': str(active_from(source, retailer_name)) if active_from(source, retailer_name) else None,

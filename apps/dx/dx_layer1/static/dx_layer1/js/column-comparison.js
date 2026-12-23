@@ -12,6 +12,8 @@
         }
         return `<span class="ccs-badge ${esc(row.status)}">${esc(label)}</span>`;
     };
+    const verdictBadge = row => row.review?.active ? '' :
+        `<span class="ccs-badge ${esc(row.status)}">${esc(labels[row.status] || '비교 불가')}</span>`;
     const ratio = row => {
         if (!comparable(row)) return '—';
         const rounded = Number(row.ratio.toFixed(2));
@@ -52,5 +54,5 @@
         if (status === 'alerts') return ['abnormal', 'review', 'uncollected'].includes(statusGroup);
         return status === 'all' || statusGroup === status;
     }
-    window.ColumnComparison = {labels, esc, number, badge, ratio, delta, volatility, group, rank, detail, tabs, matches};
+    window.ColumnComparison = {labels, esc, number, badge, verdictBadge, ratio, delta, volatility, group, rank, detail, tabs, matches};
 })();

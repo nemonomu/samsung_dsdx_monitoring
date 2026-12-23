@@ -126,7 +126,7 @@ def daily(request):
             or is_preview(country, product, retailer, target)
         refresh = request.GET.get('refresh') == '1'
         generation = None if preview else prepared_generation()
-        key = (f'column-statistics:v6:{generation}:{country}:{product}:{retailer}:{target}:{query_days}'
+        key = (f'column-statistics:v7:{generation}:{country}:{product}:{retailer}:{target}:{query_days}'
                if generation else None)
         scope = (country, product, retailer)
         result = None

@@ -5,9 +5,10 @@ import json
 import logging
 from datetime import date
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError, features
 from django.core import signing
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.http import Http404, HttpResponse, JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -25,6 +26,8 @@ logger = logging.getLogger(__name__)
 SALT = 'column-normal-review-v1'
 MAX_IMAGE = 5 * 1024 * 1024
 MAX_TOTAL = 15 * 1024 * 1024
+MAX_IMAGE_EDGE = 2560
+IMAGE_TYPES = {'PNG': 'image/png', 'JPEG': 'image/jpeg', 'WEBP': 'image/webp'}
 TARGET_KEYS = ('country', 'product', 'retailer', 'column', 'inspection_date', 'source_date')
 
 
@@ -35,10 +38,21 @@ def fingerprint(context):
 
 def context_for(data, row):
     day = next(d for d in data['daily'] if d['date'] == data['comparison_date'])
-    return dict(environment=environment(), country=data['country'], product=data['product'],
-                retailer=data['retailer'], source_date=data['comparison_date'], column=row['column'],
-                current=row['current'], baseline=row['baseline'], status=row['status'],
-                total=day['total'], raw_total=day.get('raw_total', day['total']))
+    context = dict(environment=environment(), country=data['country'], product=data['product'],
+                   retailer=data['retailer'], source_date=data['comparison_date'], column=row['column'],
+                   current=row['current'], baseline=row['baseline'], status=row['status'],
+                   total=day['total'], raw_total=day.get('raw_total', day['total']))
+    if 'batch_ids' in day:
+        context['batch_ids'] = day['batch_ids']
+    return context
+
+
+def review_keys(context):
+    exact = fingerprint(context)
+    if 'batch_ids' not in context:
+        return (exact,)
+    # Approvals recorded before batch membership was captured use the old counts.
+    return exact, fingerprint({key: value for key, value in context.items() if key != 'batch_ids'})
 
 
 def target_for(data, row):
@@ -57,7 +71,7 @@ def attach_reviews(data):
         context__country=data['country'], context__product=data['product'], context__retailer=data['retailer'])}
     history_columns = {r.context['column'] for r in records.values()}
     for row, context in contexts:
-        row['review'] = summary(records.get(fingerprint(context)))
+        row['review'] = summary(next((records[key] for key in review_keys(context) if key in records), None))
         row['review_target'] = target_for(data, row)
         row['review_history'] = row['column'] in history_columns
     return data
@@ -90,6 +104,26 @@ def inspect(target):
     return context_for(data, row), row
 
 
+def compact_image(raw, fmt):
+    with Image.open(io.BytesIO(raw)) as original:
+        if max(original.size) <= MAX_IMAGE_EDGE and len(raw) <= 64 * 1024:
+            return raw, IMAGE_TYPES[fmt]
+        image = ImageOps.exif_transpose(original)
+        image.thumbnail((MAX_IMAGE_EDGE, MAX_IMAGE_EDGE), Image.Resampling.LANCZOS)
+        keep_alpha = 'A' in image.getbands() or 'transparency' in image.info
+        image = image.convert('RGBA' if keep_alpha else 'RGB')
+        output = io.BytesIO()
+        if features.check('webp'):
+            image.save(output, 'WEBP', lossless=True)
+            compact_type = IMAGE_TYPES['WEBP']
+        else:
+            image.save(output, 'PNG', optimize=True)
+            compact_type = IMAGE_TYPES['PNG']
+        if output.tell() < len(raw):
+            return output.getvalue(), compact_type
+    return raw, IMAGE_TYPES[fmt]
+
+
 def read_images(files):
     if len(files) > 5 or sum(f.size for f in files) > MAX_TOTAL:
         raise ValueError('근거 이미지는 최대 5장, 합계 15MB까지 첨부할 수 있습니다.')
@@ -103,13 +137,17 @@ def read_images(files):
         try:
             with Image.open(io.BytesIO(raw)) as img:
                 fmt = img.format
-                if fmt not in ('PNG', 'JPEG', 'WEBP') or img.width * img.height > 20000000 or getattr(img, 'n_frames', 1) != 1:
+                if fmt not in IMAGE_TYPES or img.width * img.height > 20000000 or getattr(img, 'n_frames', 1) != 1:
                     raise ValueError('PNG·JPG·WEBP 정지 이미지(2천만 화소 이하)를 첨부하세요.')
                 img.verify()
+            result.append(compact_image(raw, fmt))
         except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
             raise ValueError('이미지 파일을 읽을 수 없습니다.') from exc
-        result.append((raw, {'PNG':'image/png', 'JPEG':'image/jpeg', 'WEBP':'image/webp'}[fmt]))
     return result
+
+
+def image_url(image):
+    return f'/dx/layer1/api/column-review/images/{image.pk}/'
 
 
 def serialize(record):
@@ -125,8 +163,13 @@ def review(request):
         payload = request.GET if request.method == 'GET' else request.POST
         target = {k:payload.get(k) for k in TARGET_KEYS}
         context, row = inspect(target)
-        digest = fingerprint(context)
-        record = Review.objects.filter(environment=environment(), fingerprint=digest).first()
+        digest, *legacy = review_keys(context)
+        candidates = Review.objects.filter(environment=environment(), fingerprint__in=(digest, *legacy))
+        records = {entry.fingerprint: entry for entry in candidates}
+        record = records.get(digest)
+        if record is None and legacy and (old := records.get(legacy[0])) and old.active:
+            record = old
+            digest = old.fingerprint
         revision = record.revision if record else 0
         stamp = dict(fingerprint=digest, revision=revision)
         if request.method == 'GET':
@@ -141,9 +184,9 @@ def review(request):
         if expected != stamp:
             return JsonResponse({'error':'수집 결과 또는 검수 이력이 변경됐습니다. 창을 다시 열어 확인하세요.'}, status=409)
         action, memo = payload.get('action'), payload.get('memo', '').strip()
-        if action not in ('confirm', 'cancel') or len(memo) > 1000:
+        if action not in ('confirm', 'hold', 'cancel') or len(memo) > 1000:
             raise ValueError('처리 동작과 설명(최대 1,000자)을 확인하세요.')
-        if action == 'confirm' and (row['status'] not in ('abnormal', 'review') or (record and record.active)):
+        if action in ('confirm', 'hold') and (row['status'] not in ('abnormal', 'review') or (record and record.active)):
             raise ValueError('아직 정상 확인하지 않은 이상·확인 필요 항목만 처리할 수 있습니다.')
         if action == 'cancel' and (not record or not record.active or not memo):
             raise ValueError('정상 확인된 항목인지 확인하고 취소 사유를 입력하세요.')
@@ -162,7 +205,7 @@ def review(request):
             for raw, content_type in images:
                 evidence = Evidence.objects.create(review=record, revision=revision+1,
                     content=raw, content_type=content_type, digest=hashlib.sha256(raw).hexdigest(), created_at=now)
-                entry['images'].append(dict(url=f'/dx/layer1/api/column-review/images/{evidence.pk}/'))
+                entry['images'].append(dict(url=image_url(evidence)))
             record.history = [*record.history, entry]
             record.save(update_fields=['history'])
             record.refresh_from_db()
@@ -184,7 +227,8 @@ def review(request):
 @require_GET
 @never_cache
 def image(request, image_id):
-    item = Evidence.objects.filter(pk=image_id, review__environment=environment()).first()
+    env = environment()
+    item = Evidence.objects.filter(Q(review__environment=env) | Q(note__environment=env), pk=image_id).first()
     if item is None:
         raise Http404()
     response = HttpResponse(bytes(item.content), content_type=item.content_type)

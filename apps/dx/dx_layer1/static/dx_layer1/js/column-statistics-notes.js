@@ -16,7 +16,15 @@
     const original = document.getElementById('ccs-note-original');
     const originalToggle = document.getElementById('ccs-note-original-toggle');
     const assign = document.getElementById('ccs-note-assign');
+    const decisions = document.getElementById('ccs-note-decisions');
+    const attachments = document.getElementById('ccs-note-attachments');
+    const review = document.getElementById('ccs-note-review');
+    const reviewStatus = document.getElementById('ccs-note-review-status');
+    const reviewActions = document.getElementById('ccs-note-review-actions');
+    const reviewReason = document.getElementById('ccs-note-review-reason');
     const endpoint = '/dx/layer1/api/column-statistics/notes/';
+    const reviewEndpoint = '/dx/layer1/api/column-review/';
+    const reviewLabels = {confirm: '정상 확인', hold: '보류', cancel: '정상 확인 취소'};
     const time = new Intl.DateTimeFormat('ko-KR', {
         timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short',
     });
@@ -25,6 +33,7 @@
     let active;
     let summaries = new WeakMap();
     let saving = false;
+    let pendingImages = [];
 
     function scopeOf({country, product, retailer, comparison_date}) {
         return {country, product, retailer, source_date: comparison_date};
@@ -46,6 +55,8 @@
         close.disabled = saving;
         input.readOnly = saving;
         assign.disabled = saving;
+        reviewActions.querySelectorAll('button').forEach(button => {button.disabled = saving;});
+        reviewReason.readOnly = saving;
     }
 
     function legacyTime(note) {
@@ -88,9 +99,77 @@
         const isArchive = view === 'archive';
         history.hidden = compose.hidden = save.hidden = isArchive;
         archive.hidden = !isArchive;
+        review.hidden = isArchive || !active?.scope.inspection_date;
         dayView.setAttribute('aria-pressed', String(!isArchive));
         archiveView.setAttribute('aria-pressed', String(isArchive));
         history.parentElement.scrollTop = 0;
+    }
+
+    function appendImages(parent, entries) {
+        const images = document.createElement('div');
+        images.className = 'column-review-images';
+        for (const {url} of entries || []) {
+            if (!/^\/dx\/layer1\/api\/column-review\/images\/\d+\/$/.test(url)) continue;
+            const link = document.createElement('a');
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            const image = document.createElement('img');
+            image.src = url;
+            image.alt = '첨부 사진';
+            image.loading = 'lazy';
+            link.append(image, '첨부 보기');
+            images.append(link);
+        }
+        if (images.children.length) parent.append(images);
+    }
+
+    function historyEntry(entry, action, metrics) {
+        const card = document.createElement('details');
+        const title = document.createElement('summary');
+        const label = document.createElement('strong');
+        label.textContent = `${entry.source_date} · ${action}`;
+        const stamp = document.createElement('small');
+        stamp.textContent = [time.format(new Date(entry.at || entry.created_at)),
+            entry.username || entry.created_by].filter(Boolean).join(' · ');
+        title.append(label, stamp);
+        const counts = document.createElement('p');
+        counts.textContent = metrics;
+        const body = document.createElement('p');
+        body.textContent = entry.memo || entry.text || '';
+        card.append(title, counts);
+        if (body.textContent) card.append(body);
+        appendImages(card, entry.images);
+        return card;
+    }
+
+    function showDecisions(editor) {
+        const {labels, number} = window.ColumnComparison;
+        const historicalCounts = entry => {
+            const ratio = entry.current == null || !entry.baseline ? '—' :
+                (100 * entry.current / entry.baseline).toLocaleString('ko-KR', {maximumFractionDigits: 2}) + '%';
+            const count = value => value == null ? '—' : number(value) + '건';
+            return entry.current == null ? '당시 건수 기록 없음' :
+                `기준 건수 ${count(entry.baseline)} · 비교일 건수 ${count(entry.current)} · 기준 대비 ${ratio}`;
+        };
+        const entries = editor.data.decisions.map(entry => {
+            const verdict = labels[entry.status] || '판정 기록 없음';
+            const batches = entry.batch_ids?.length ? ' · 배치 ' + entry.batch_ids.join(', ') : '';
+            return {entry, label: `${reviewLabels[entry.action] || entry.action} · 자동 판정 ${verdict}`,
+                details: historicalCounts(entry) + batches};
+        });
+        entries.push(...editor.data.earlierNotes.map(entry => ({
+            entry,
+            label: entry.status ? `메모 · 최초 탐지 ${labels[entry.status] || entry.status}` : '메모',
+            details: historicalCounts(entry),
+        })));
+        const items = entries.sort((a, b) => b.entry.source_date.localeCompare(a.entry.source_date) ||
+            Date.parse(b.entry.at || b.entry.created_at) - Date.parse(a.entry.at || a.entry.created_at))
+            .map(({entry, label, details}) => historyEntry(entry, label, details));
+        decisions.replaceChildren(...items);
+        if (!items.length && !editor.data.unassigned.has(editor.column)) {
+            decisions.textContent = '이전 기록이 없습니다.';
+        }
     }
 
     function showHistory(editor) {
@@ -109,6 +188,7 @@
                 const body = document.createElement('p');
                 body.textContent = note.text;
                 row.append(meta, body);
+                appendImages(row, note.images);
                 list.append(row);
             }
             history.append(list);
@@ -116,7 +196,11 @@
             history.textContent = '이 날짜에 작성한 메모가 없습니다.';
         }
         const previous = editor.data.unassigned.get(editor.column);
-        views.hidden = !previous;
+        views.hidden = false;
+        originalToggle.hidden = !previous;
+        archiveList.replaceChildren();
+        original.hidden = true;
+        showDecisions(editor);
         if (previous) {
             const rows = archiveSections(previous).map(({label, body}) => {
                 const row = document.createElement('li');
@@ -155,25 +239,11 @@
         button.type = 'button';
         button.className = 'ccs-note-cell';
         button.setAttribute('aria-haspopup', 'dialog');
-        button.textContent = count ? `메모 ${count}건 보기` : '메모 추가';
+        button.textContent = count ? `메모 ${count}건 보기` : '메모 보기';
         button.setAttribute('aria-label', `${column}의 ${scope.source_date} ${button.textContent}`);
         button.onclick = () => open(button, scope, column, cell, state, 'day');
         if (button.parentNode !== cell) cell.replaceChildren(button);
-        let archiveButton = cell.querySelector('.ccs-note-archive-trigger');
-        if (!state.counts.has(noteKey(scope, column, null))) {
-            archiveButton?.remove();
-            return;
-        }
-        if (!archiveButton) {
-            archiveButton = document.createElement('button');
-            archiveButton.type = 'button';
-            archiveButton.className = 'ccs-note-text-button ccs-note-archive-trigger';
-            archiveButton.textContent = '이전 메모 보기';
-            archiveButton.setAttribute('aria-haspopup', 'dialog');
-            cell.append(archiveButton);
-        }
-        archiveButton.setAttribute('aria-label', `${column} 이전 메모 보기`);
-        archiveButton.onclick = () => open(archiveButton, scope, column, cell, state, 'archive');
+        cell.querySelector('.ccs-note-archive-trigger')?.remove();
     }
 
     function renderTable(tbody, cells, filters) {
@@ -236,10 +306,20 @@
         state.paint();
     }
 
+    async function readHistory(editor) {
+        const query = new URLSearchParams({...editor.identity, column: editor.column});
+        const payload = await request(endpoint + '?' + query);
+        editor.data = {
+            notes: new Map(Object.entries(payload.notes)),
+            unassigned: new Map(Object.entries(payload.unassigned)),
+            decisions: payload.decisions || [],
+            earlierNotes: payload.earlier_notes || [],
+        };
+    }
+
     async function open(button, scope, column, cell, state, view) {
         if (dialog.open) return;
         const {inspection_date, ...identity} = scope;
-        const query = new URLSearchParams(identity).toString();
         const editor = {button, cell, scope, column, identity, state};
         active = editor;
         document.getElementById('ccs-note-title').textContent = `${column} 메모`;
@@ -248,16 +328,15 @@
             `${target}\n판정 데이터일 ${scope.source_date} · 검수일 ${inspection_date}`;
         history.textContent = '메모를 불러오는 중입니다.';
         views.hidden = notice.hidden = true;
+        review.open = false;
+        reviewActions.hidden = true;
+        reviewReason.value = reviewStatus.textContent = '';
         selectView('day');
         input.value = '';
         updateControls();
         dialog.showModal();
         try {
-            const payload = await request(endpoint + '?' + query);
-            editor.data = {
-                notes: new Map(Object.entries(payload.notes)),
-                unassigned: new Map(Object.entries(payload.unassigned)),
-            };
+            await readHistory(editor);
             if (active === editor && dialog.open) {
                 showHistory(editor);
                 if (view === 'archive' && !views.hidden) {
@@ -275,6 +354,60 @@
         }
     }
 
+    function csrf() {
+        return form.querySelector('[name=csrfmiddlewaretoken]').value;
+    }
+
+    function releaseImages() {
+        pendingImages.forEach(({url}) => URL.revokeObjectURL(url));
+        pendingImages = [];
+        attachments.replaceChildren();
+    }
+
+    function showAttachments() {
+        attachments.replaceChildren(...pendingImages.map(({url}, index) => {
+            const figure = document.createElement('figure');
+            const image = document.createElement('img');
+            image.src = url;
+            image.alt = `첨부 이미지 ${index + 1}`;
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = '제거';
+            remove.onclick = () => {
+                if (saving) return;
+                URL.revokeObjectURL(pendingImages.splice(index, 1)[0].url);
+                active.submission = null;
+                showAttachments();
+                document.getElementById('ccs-note-paste').focus();
+            };
+            figure.append(image, remove);
+            return figure;
+        }));
+    }
+
+    dialog.addEventListener('paste', event => {
+        if (saving || compose.hidden || !active || review.contains(event.target)) return;
+        const files = Array.from(event.clipboardData?.files || []);
+        if (!files.length) return;
+        event.preventDefault();
+        const all = [...pendingImages.map(item => item.file), ...files];
+        const allowed = ['image/png', 'image/jpeg', 'image/webp'];
+        notice.hidden = false;
+        if (all.some(file => !allowed.includes(file.type))) {
+            notice.textContent = 'PNG·JPG·WEBP 이미지를 첨부하세요.';
+            return;
+        }
+        if (all.length > 5 || all.some(file => file.size > 5 * 1024**2)
+                || all.reduce((sum, file) => sum + file.size, 0) > 15 * 1024**2) {
+            notice.textContent = '이미지는 최대 5장, 한 장 5MB, 합계 15MB까지 첨부할 수 있습니다.';
+            return;
+        }
+        notice.hidden = true;
+        active.submission = null;
+        pendingImages.push(...files.map(file => ({file, url: URL.createObjectURL(file)})));
+        showAttachments();
+    });
+
     async function write(values) {
         const editor = active;
         if (!editor?.data || saving) return;
@@ -282,10 +415,19 @@
         notice.hidden = true;
         updateControls();
         try {
+            const payload = {...editor.identity, column: editor.column, ...values};
+            const headers = {'X-CSRFToken': csrf()};
+            let body;
+            if (!values.legacy_id && pendingImages.length) {
+                body = new FormData();
+                Object.entries(payload).forEach(([key, value]) => body.append(key, value));
+                pendingImages.forEach(({file}) => body.append('images', file, file.name || 'capture.png'));
+            } else {
+                headers['Content-Type'] = 'application/json';
+                body = JSON.stringify(payload);
+            }
             const added = await request(endpoint, {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json', 'X-CSRFToken': form.querySelector('[name=csrfmiddlewaretoken]').value},
-                body: JSON.stringify({...editor.identity, column: editor.column, ...values}),
+                method: 'POST', headers, body,
             });
             const entries = editor.data.notes.get(editor.column) || [];
             if (values.legacy_id) {
@@ -295,6 +437,13 @@
                 editor.data.notes.set(editor.column, [added.note, ...entries]);
                 input.value = '';
                 editor.submission = null;
+                releaseImages();
+            }
+            try {
+                await readHistory(editor);
+            } catch {
+                notice.textContent = '메모가 저장되었습니다. 전체 기록은 메모 창을 다시 열어 확인해주세요.';
+                notice.hidden = false;
             }
             showHistory(editor);
             selectView('day');
@@ -307,6 +456,79 @@
             updateControls();
         }
     }
+
+    function showReview(editor) {
+        const {comparison, review: decision} = editor.review;
+        const previous = decision.history.at(-1)?.action;
+        reviewStatus.textContent = decision.active ? '현재 정상 확인' :
+            previous === 'hold' ? '보류 · 자동 판정 유지' : '자동 판정 · ' + window.ColumnComparison.labels[comparison.status];
+        const canReview = ['abnormal', 'review'].includes(comparison.status);
+        reviewActions.hidden = !canReview && !decision.active;
+        reviewReason.placeholder = decision.active ? '취소 사유를 입력하세요.' : '판정 사유를 입력할 수 있습니다.';
+        reviewActions.querySelectorAll('[data-review-action]').forEach(button => {
+            button.hidden = button.dataset.reviewAction === 'cancel' ? !decision.active : decision.active;
+        });
+    }
+
+    review.addEventListener('toggle', async () => {
+        const editor = active;
+        if (!editor || !dialog.open || !review.open) return;
+        if (editor.review) {showReview(editor); return;}
+        if (editor.loadingReview) return;
+        editor.loadingReview = true;
+        reviewActions.hidden = true;
+        reviewStatus.textContent = '현재 판정을 불러오는 중입니다.';
+        const query = new URLSearchParams({...editor.scope, column: editor.column});
+        try {
+            editor.review = await request(reviewEndpoint + '?' + query);
+            if (active === editor && dialog.open) showReview(editor);
+        } catch (error) {
+            if (active === editor) reviewStatus.textContent = error.message;
+        } finally {
+            editor.loadingReview = false;
+        }
+    });
+
+    reviewActions.addEventListener('click', async event => {
+        const action = event.target.closest('[data-review-action]')?.dataset.reviewAction;
+        const editor = active;
+        if (!action || !editor?.review || saving) return;
+        const memo = reviewReason.value.trim();
+        if (action === 'cancel' && !memo) {
+            reviewStatus.textContent = '정상 확인 취소 사유를 입력하세요.';
+            reviewReason.focus();
+            return;
+        }
+        saving = true;
+        updateControls();
+        try {
+            const {target, token} = editor.review;
+            const body = new FormData();
+            Object.entries({...target, token, action, memo}).forEach(([key, value]) => body.append(key, value));
+            const result = await request(reviewEndpoint, {
+                method: 'POST', headers: {'X-CSRFToken': csrf()}, body,
+            });
+            editor.review = {...editor.review, ...result};
+            reviewReason.value = '';
+            window.ColumnAlertCache?.invalidate(target, target.inspection_date);
+            document.dispatchEvent(new CustomEvent('column-review-saved', {detail: {target, comparison: result.comparison}}));
+            showReview(editor);
+            try {
+                await readHistory(editor);
+                showHistory(editor);
+                updateSummary(editor);
+            } catch (error) {
+                reviewStatus.textContent += ' · 기록 조회 실패. 메모 창을 다시 열어주세요.';
+            }
+        } catch (error) {
+            reviewStatus.textContent = error.message;
+            editor.review = null;
+            reviewActions.hidden = true;
+        } finally {
+            saving = false;
+            updateControls();
+        }
+    });
 
     form.addEventListener('submit', event => {
         event.preventDefault();
@@ -335,6 +557,7 @@
         if (dialog.open) return;
         const opener = active?.button?.isConnected ? active.button : active?.cell?.querySelector('button');
         opener?.focus();
+        releaseImages();
         active = null;
     });
 
