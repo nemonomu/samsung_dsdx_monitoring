@@ -193,7 +193,9 @@ class WebsiteTests(SimpleTestCase):
         self.assert_launch(self.control('rdp'), 'aws', '192.0.2.10')
         self.ec2.get_console_output.assert_called_once_with(InstanceId=self.vm['InstanceId'], Latest=True)
         self.cert.return_value = b'renewed-cert'
-        self.assertFalse(self.control('rdp').json()['ok'])
+        mismatch = self.control('rdp').json()
+        self.assertFalse(mismatch['ok'])
+        self.assertNotIn('rdp_pending', mismatch)
         self.assertFalse(self.control('password', password='new-input').json()['ok'])
         self.verify_password.assert_not_called()
         self.save_password.assert_not_called()
@@ -201,17 +203,42 @@ class WebsiteTests(SimpleTestCase):
         self.assert_launch(self.control('rdp'), 'aws', '192.0.2.10')
         self.assertNotIn('THUMBPRINT', str(self.session()))
 
-    def test_no_grant_if_console_missing_stale_malformed_or_unavailable(self):
+    def test_aws_boot_waits_before_grant_and_rechecks_the_instance(self):
         self.vm['State']['Name'] = 'running'
         self.post('aws/status', keys=[AWS_KEY])
         line = self.console['Output']
-        for output in ('', line.replace('00:44:51', '00:40:51'), line + 'A', line + '\nRDPCERTIFICATE-THUMBPRINT: bad'):
+        for output in ('', line.replace('00:44:51', '00:40:51')):
             self.console['Output'] = output
-            self.assertFalse(self.control('rdp').json()['ok'])
+            view = self.control('rdp').json()
+            self.assertFalse(view['ok'])
+            self.assertTrue(view['rdp_pending'])
+            self.assertNotIn('launch_url', view)
+        self.cert.assert_not_called()
+        self.console['Output'] = line
+        self.cert.side_effect = ConnectionRefusedError()
+        self.assertTrue(self.control('rdp').json()['rdp_pending'])
+        self.signer.read_bytes.assert_not_called()
+        self.cert.side_effect = None
+        self.assert_launch(self.control('rdp'), 'aws', '192.0.2.10')
+        self.vm['InstanceId'] = 'i-' + 'c' * 17
+        changed = self.control('rdp').json()
+        self.assertFalse(changed['ok'])
+        self.assertNotIn('rdp_pending', changed)
+
+    def test_no_grant_if_console_malformed_or_unavailable(self):
+        self.vm['State']['Name'] = 'running'
+        self.post('aws/status', keys=[AWS_KEY])
+        line = self.console['Output']
+        for output in (line + 'A', line + '\nRDPCERTIFICATE-THUMBPRINT: bad'):
+            self.console['Output'] = output
+            view = self.control('rdp').json()
+            self.assertFalse(view['ok'])
+            self.assertNotIn('rdp_pending', view)
         self.console.update(InstanceId='i-wrong', Output=line)
         self.assertFalse(self.control('rdp').json()['ok'])
         self.ec2.get_console_output.side_effect = RuntimeError('private details')
         view = self.control('rdp').json()
+        self.assertNotIn('rdp_pending', view)
         self.assertFalse(view['ok'])
         self.assertNotIn('private details', str(view))
         self.cert.assert_not_called()

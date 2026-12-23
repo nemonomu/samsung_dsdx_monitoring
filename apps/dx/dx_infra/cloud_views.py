@@ -187,6 +187,8 @@ def cloud_request(request, provider, operation):
         request.session[slot] = snapshot
         return JsonResponse(_public(snapshot))
     except Exception as error:
+        if isinstance(error, cloud.RdpPending) and operation == 'control' and data.get('action') == 'rdp':
+            return JsonResponse({'ok': False, 'rdp_pending': True, 'message': str(error)})
         if operation == 'status':
             request.session.pop(slot, None)
         elif snapshot:

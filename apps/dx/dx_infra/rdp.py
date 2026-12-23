@@ -17,7 +17,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
-from .cloud import CloudError
+from .cloud import CloudError, RdpPending
 
 
 GATEWAY_KEY = Path('/etc/dx-infra-web/guacamole-json.key')
@@ -83,6 +83,8 @@ def aws_fingerprint(address, thumbprint):
         if not cert.not_valid_before_utc <= datetime.now(timezone.utc) <= cert.not_valid_after_utc:
             raise CloudError('Windows 원격 인증서의 유효기간을 확인해 주세요.')
         return 'sha256:' + hashlib.sha256(der).digest().hex(':')
+    except (ConnectionRefusedError, TimeoutError):
+        raise RdpPending('Windows 원격 접속 응답을 기다리고 있습니다.') from None
     except (OSError, ValueError):
         raise CloudError('Windows 원격 인증서를 확인하지 못했습니다. 잠시 후 다시 접속해 주세요.') from None
 

@@ -1,14 +1,29 @@
 // Open the tab in the click handler, before the cloud lookup loses user activation.
-async function openRemote(send) {
+async function openRemote(send, aws) {
   if(location.protocol!=='https:')return {ok:false,message:'HTTPS로 홈페이지를 다시 열어 주세요.'};
   const tab=window.open('','_blank');
   if(!tab)return {ok:false,message:'이 사이트의 팝업을 허용한 뒤 다시 접속해 주세요.'};
   let opened=false;
+  const controller=new AbortController();
+  const deadline=Date.now()+90000;
+  const timeout=aws?setTimeout(()=>controller.abort(),90000):null;
+  const expired={ok:false,message:'90초 동안 원격 접속 준비가 끝나지 않았습니다. 잠시 후 다시 접속해 주세요.'};
   try{
     tab.opener=null;
     tab.document.title='DX 원격 데스크톱';
     tab.document.body.textContent='서버를 확인하고 있습니다…';
-    const view=await send();
+    let view=await send(controller.signal);
+    while(aws && view.rdp_pending && !tab.closed){
+      const left=deadline-Date.now();
+      if(left<=0)return expired;
+      tab.document.body.textContent=view.message+' 5초마다 다시 확인합니다. 남은 시간 '+Math.ceil(left/1000)+'초. 탭을 닫으면 취소됩니다.';
+      await new Promise(resolve=>setTimeout(resolve,Math.min(5000,left)));
+      if(tab.closed)break;
+      if(Date.now()>=deadline)return expired;
+      view=await send(controller.signal);
+    }
+    if(tab.closed)return {ok:false,message:'원격 접속을 취소했습니다.'};
+    if(aws && Date.now()>=deadline)return expired;
     if(!view.ok)return view;
     if(typeof view.launch_url!=='string'||!/^\/guacamole\/#\/\?data=[A-Za-z0-9%]+$/.test(view.launch_url)){
       return {ok:false,message:'원격 접속 주소를 확인할 수 없습니다.'};
@@ -19,8 +34,10 @@ async function openRemote(send) {
     }
     return {ok:true,message:''};
   }catch{
+    if(controller.signal.aborted)return expired;
     return {ok:false,message:'서버에 접속할 수 없습니다. DX 로그인과 연결 상태를 확인해 주세요.'};
   }finally{
+    clearTimeout(timeout);
     if(!opened&&!tab.closed)tab.close();
   }
 }
@@ -36,12 +53,12 @@ async function request(path,body) {
     options.body=JSON.stringify(body);
   }
   if(path==='control')path='aws/control';
-  const send=async()=>{
-    const response=await fetch(root.dataset.api+path+'/',options);
+  const send=async signal=>{
+    const response=await fetch(root.dataset.api+path+'/',{...options,signal});
     if(!response.ok)throw new Error('DX request failed');
     return response.json();
   };
-  if(body?.action==='rdp')return openRemote(send);
+  if(body?.action==='rdp')return openRemote(send,path==='aws/control');
   const view=await send();
   if(path!=='session')return view;
   // Poll only a transition started in this DX session.

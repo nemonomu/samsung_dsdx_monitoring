@@ -16,6 +16,10 @@ class CloudError(Exception):
     """Only fixed, user-safe messages may be exposed to the browser."""
 
 
+class RdpPending(CloudError):
+    """The AWS connection can be retried before sending any credentials."""
+
+
 def _console_thumbprint(client, instance):
     # EC2Launch prints the listener thumbprint on boot. Never accept an older boot
     # or fall back to an earlier line if the latest record is incomplete.
@@ -27,15 +31,21 @@ def _console_thumbprint(client, instance):
     output = result.get('Output') or ''
     line = next((s for s in reversed(output.splitlines()) if marker in s), '')
     match = re.fullmatch(r'(\d{4}/\d\d/\d\d \d\d:\d\d:\d\dZ): RDPCERTIFICATE-THUMBPRINT: ([0-9a-fA-F]{40})', line.strip())
-    if match and result.get('InstanceId') == instance['InstanceId']:
+    if result.get('InstanceId') != instance['InstanceId']:
+        raise CloudError('AWS 인증서 기록의 서버가 다릅니다. 서버를 다시 확인해 주세요.')
+    if not line:
+        raise RdpPending('AWS 인증서 기록을 기다리고 있습니다.')
+    if match:
         try:
             stamp = datetime.strptime(match[1], '%Y/%m/%d %H:%M:%SZ').replace(tzinfo=timezone.utc)
         except ValueError:
             pass
         else:
-            if instance['LaunchTime'] <= stamp <= datetime.now(timezone.utc):
+            if stamp < instance['LaunchTime']:
+                raise RdpPending('AWS 인증서 기록을 기다리고 있습니다.')
+            if stamp <= datetime.now(timezone.utc):
                 return match[2].lower()
-    raise CloudError('현재 부팅의 AWS 인증서 기록이 없습니다. 시작 직후라면 잠시 후 다시 접속해 주세요.')
+    raise CloudError('AWS 원격 인증서 기록을 확인할 수 없습니다. 부팅 로그를 확인해 주세요.')
 
 
 def binding(scope, region, instance_id):
