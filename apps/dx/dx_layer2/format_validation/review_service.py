@@ -8,6 +8,9 @@ import re
 
 from django.conf import settings
 from django.core import signing
+
+from apps.common.seda_retail import seda_retailer_key
+from apps.common.sem_retail import sem_account_key_sql, sem_tv_observation_retailer
 from . import review_repository as repository
 from . import review_evidence
 
@@ -76,17 +79,34 @@ def _review_queries(data, group):
     field = group['field']
     if not all(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', part)
                for part in table.split('.')) or field not in data['validation_fields'] or not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', field):
-        return {'targets': '', 'all_values': ''}
+        return {'targets': '', 'item_history': ''}
     ids = sorted({int(row['id']) for row in group['records']})
     if not ids or any(value < 1 for value in ids):
-        return {'targets': '', 'all_values': ''}
+        return {'targets': '', 'item_history': ''}
     target_sql = (f"SELECT * FROM {table}\nWHERE id IN ({', '.join(map(str, ids))})\n"
                   "ORDER BY id;")
-    all_sql = (f"SELECT * FROM {table}\n"
-               f"WHERE account_name = {_sql_literal(data['retailer'])}\n"
-               f"  AND {field} = {_sql_literal(group['value'])}\n"
-               "ORDER BY id DESC;")
-    return {'targets': target_sql, 'all_values': all_sql}
+    items = sorted({str(row['item']) for row in group['records'] if str(row.get('item') or '').strip()})
+    if not items:
+        return {'targets': target_sql, 'item_history': ''}
+
+    account_column, retailer = 'account_name', data['retailer']
+    if data['table'] == 'sem_tv_retail':
+        account_column = sem_account_key_sql('sem_tv', account_column)
+        retailer = (sem_tv_observation_retailer('sem_tv', retailer) or retailer).strip().lower()
+    elif data['table'].startswith('seda_'):
+        account_column = "LOWER(REPLACE(BTRIM(account_name), ' ', ''))"
+        retailer = seda_retailer_key(retailer)
+
+    date_column = data.get('date_column') or ''
+    order = f'{date_column} DESC NULLS LAST, id DESC' if re.fullmatch(
+        r'[A-Za-z_][A-Za-z_0-9]*', date_column
+    ) and date_column != 'id' else 'id DESC'
+    item_list = ', '.join(map(_sql_literal, items))
+    item_sql = (f"SELECT * FROM {table}\n"
+                f"WHERE {account_column} = {_sql_literal(retailer)}\n"
+                f"  AND item IN ({item_list})\n"
+                f"ORDER BY item, {order};")
+    return {'targets': target_sql, 'item_history': item_sql}
 
 
 def shared_context(context):

@@ -3,8 +3,9 @@ import copy
 import base64
 import io
 import json
+import sqlite3
 import sys
-from contextlib import contextmanager, ExitStack
+from contextlib import closing, contextmanager, ExitStack
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
@@ -91,12 +92,45 @@ class FormatReviewTests(TestCase):
         data = self.inventory()
         group = next(g for g in data['groups'] if g['value'] == 'Pickup Ready by 9am Tomorrow')
         self.assertIn('WHERE id IN (1, 2, 3)', group['queries']['targets'])
-        self.assertIn("pick_up_availability = 'Pickup Ready by 9am Tomorrow'", group['queries']['all_values'])
+        self.assertIn("WHERE account_name = 'Lowes'\n  AND item IN ('101', '102', '103')",
+                      group['queries']['item_history'])
         self.assertEqual(['미등록 문구'], group['reasons'])
         event_id = service.apply_direct(data, [group['key']], 'normal', '상품 페이지와 허용 문구 확인',
                                         'reviewer', expected_snapshots={group['key']: group['snapshot']})
         self.assertTrue(event_id)
         self.assertTrue(any(p['value'] == group['value'] for p in self.inventory()['registrations']))
+
+    def test_item_history_includes_normal_values_for_only_the_selected_items_and_retailer(self):
+        data = {**self.raw, 'actual_table': 'products'}
+        group = dict(field='pick_up_availability', value='unexpected', records=[
+            {'id': 1, 'item': "00'2"}, {'id': 5, 'item': "00'2"}, {'id': 6, 'item': '  '},
+        ])
+        queries = service._review_queries(data, group)
+        with closing(sqlite3.connect(':memory:')) as db:
+            db.execute("""CREATE TABLE products (id INTEGER, item TEXT, account_name TEXT,
+                          crawl_strdatetime TEXT, pick_up_availability TEXT)""")
+            db.executemany('INSERT INTO products VALUES (?, ?, ?, ?, ?)', [
+                (1, "00'2", 'Lowes', '2026-10-10', 'unexpected'),
+                (2, "00'2", 'Lowes', '2026-10-08', 'Pickup Ready Today'),
+                (3, "00'2", 'Amazon', '2026-10-09', 'Pickup Ready Today'),
+                (4, '003', 'Lowes', '2026-10-09', 'unexpected'),
+                (5, "00'2", 'Lowes', '2026-10-09', 'unexpected'),
+                (6, '  ', 'Lowes', '2026-10-09', 'unexpected'),
+            ])
+            self.assertEqual([1, 5, 2], [row[0] for row in db.execute(queries['item_history'])])
+            self.assertEqual([1, 5, 6], [row[0] for row in db.execute(queries['targets'])])
+        self.assertIn("item IN ('00''2')", queries['item_history'])
+        self.assertEqual('', service._review_queries(
+            data, {**group, 'records': [{'id': 6, 'item': ''}]},
+        )['item_history'])
+
+    def test_sem_tv_item_history_uses_the_source_account_alias(self):
+        data = {**self.raw, 'table': 'sem_tv_retail', 'retailer': "Sam's Club"}
+        queries = service._review_queries(data, {
+            'field': 'pick_up_availability', 'records': [{'id': 1, 'item': '0001'}],
+        })
+        self.assertIn("WHEN LOWER(BTRIM(account_name)) = 'samsclub'", queries['item_history'])
+        self.assertIn("END = 'sam''s club'\n  AND item IN ('0001')", queries['item_history'])
 
     def test_direct_review_rejects_changed_source(self):
         group = next(g for g in self.inventory()['groups'] if g['value'] == 'Pickup Ready by 9am Tomorrow')

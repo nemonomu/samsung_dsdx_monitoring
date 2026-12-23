@@ -101,7 +101,7 @@
         return `<div class="fr-rule"><div class="fr-rule-original">${ruleText}</div>
             <div class="fr-rule-examples"><b>정상 예시</b>${examples.length ? examples.map(value => `<code>${escape(value)}</code>`).join('') : `<small>표시할 예시가 없습니다. ${exampleNote}</small>`}</div></div>
             <div class="fr-reasons"><b>이상 / 확인 필요 이유</b><span>${escape(reasons.join(' · ') || (group.states.error ? '이전에 오류로 확정한 값입니다.' : '기존 기준 통과 값의 재확인 대상입니다.'))}</span></div>
-            <details class="fr-queries"><summary>조회 SQL · 이번 처리 대상 / 동일 값 전체 이력</summary>${queryBlock('이번 처리 대상 ID 조회', queries.targets)}${queryBlock('동일 값 전체 이력 조회', queries.all_values)}</details>`;
+            <details class="fr-queries"><summary>조회 SQL · 이번 처리 대상 / Item 전체 이력</summary>${queryBlock('이번 처리 대상 ID 조회', queries.targets)}${queryBlock('Item 전체 이력 조회', queries.item_history)}</details>`;
     }
     function renderGroups() {
         if (!state.data || !el('groups')) return;
