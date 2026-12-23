@@ -378,6 +378,44 @@ class ContextTests(SimpleTestCase):
         self.assertFalse(logs[0]['context_available'])
         self.assertIn("LOWER(REPLACE(BTRIM(account_name), ' ', '')) = 'casasbahia'", tools['query'])
 
+    def test_sem_tv_samsclub_source_populates_null_review_and_copy_sql(self):
+        source = {**SOURCE, 'country': 'SEM', 'key': 'sem_tv'}
+        day = date(2026, 12, 23)
+        target = dict(id=57, account_name='samsclub', item='A001', sku='current',
+                      retailer_sku_name='Samsung TV', product_url='https://www.sams.com.mx/ip/A001',
+                      crawl_datetime='2026-12-23T00:30:00-06:00', _source_date='2026-12-23')
+        comparisons = [dict(target, id=56, _source_date='2026-12-22'),
+                       dict(target, id=55, account_name='Walmart'),
+                       dict(target, id=54, item='other'), target]
+        cursor = Cursor(self.available, [target], comparisons)
+        logs, tools = [log(retailer="Sam's Club")], {}
+        with patch.object(service.audit, '_sources', return_value={'dx_test_retail': source}):
+            service._context(cursor, logs, 3, day, tools=tools)
+
+        self.assertTrue(logs[0]['context_available'])
+        self.assertEqual([56], [row['id'] for row in logs[0]['comparisons']])
+        before, after = service.paired_rows(logs[0])[-2:]
+        self.assertIsNone(before['sku'])
+        self.assertEqual('WW90T554DAX', after['sku'])
+        for row in (before, after):
+            self.assertEqual('Samsung TV', row['retailer_sku_name'])
+            self.assertEqual(target['product_url'], row['product_url'])
+        self.assertIn("WHEN LOWER(BTRIM(source.account_name)) = 'samsclub'", cursor.calls[2][0])
+        self.assertEqual(["sam's club", 'A001', '2026-12-21', '2026-12-23'], cursor.calls[2][1])
+        self.assertIn("account_name = 'samsclub'", tools['query'])
+        self.assertIn("crawl_datetime < '2026-12-24'", tools['query'])
+        self.assertNotIn("account_name = 'Sam''s Club'", tools['query'])
+
+    def test_sem_tv_missing_source_copy_sql_still_matches_samsclub(self):
+        source = {**SOURCE, 'country': 'SEM', 'key': 'sem_tv'}
+        cursor = Cursor(self.available, [])
+        logs, tools = [log(retailer="Sam's Club")], {}
+        with patch.object(service.audit, '_sources', return_value={'dx_test_retail': source}):
+            service._context(cursor, logs, 1, date(2026, 12, 23), tools=tools)
+        self.assertFalse(logs[0]['context_available'])
+        self.assertIn("WHEN LOWER(BTRIM(account_name)) = 'samsclub'", tools['query'])
+        self.assertIn("END = 'sam''s club'", tools['query'])
+
     def test_alias_handling_keeps_item_and_other_country_identity_checks(self):
         for country, key, item in (('SEDA', 'seda_tv', 'other'), ('SEIB', 'seib_ldy', 'A001')):
             cursor = Cursor(self.available, [dict(id=57, account_name='CasasBahia', item=item)])

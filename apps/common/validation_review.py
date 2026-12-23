@@ -12,6 +12,7 @@ from apps.common.db import dx_connection
 from apps.common.inspection_dates import resolve_monitoring_date
 from apps.common.monitoring_cache import monitoring_cached_value
 from apps.common.seda_retail import seda_retailer_key
+from apps.common.sem_retail import sem_account_key_sql, sem_tv_observation_retailer
 from apps.dx.dx_layer1.column_statistics.dates import day_sql, date_column
 from apps.dx.dx_layer4.corrections import detail as audit, services as saved
 
@@ -38,13 +39,19 @@ def account_key(value):
 
 
 def _source_account_key(source, value):
-    """Match SEDA source aliases using the collection's existing policy."""
-    return seda_retailer_key(value) if source['country'] == 'SEDA' else account_key(value)
+    """Match source aliases using the collection's existing policy."""
+    if source['country'] == 'SEDA':
+        return seda_retailer_key(value)
+    if source['key'] == 'sem_tv':
+        value = sem_tv_observation_retailer(source['key'], value) or value
+    return account_key(value)
 
 
 def _source_account_sql(source, column):
     if source['country'] == 'SEDA':
         return f"LOWER(REPLACE(BTRIM({column}), ' ', ''))"
+    if source['key'] == 'sem_tv':
+        return sem_account_key_sql(source['key'], column)
     return f'LOWER(BTRIM({column}))'
 
 
@@ -228,18 +235,17 @@ def _display_query(cursor, source, columns, logs, days, tools, stamp_type, conte
         params.extend([str(end - timedelta(days=days - 1)), str(end + timedelta(days=1))])
         names = list(dict.fromkeys(row['account_name'] for row in observed
                      if 'account_name' in row and _source_account_key(source, row['account_name']) == retailer))
-        if not names:
-            # No source row remains: use the saved retailer spelling.
-            names = list(dict.fromkeys(entry['retailer'] for entry in entries))
-        if truncated or source['country'] == 'SEDA':
+        if truncated or source['country'] == 'SEDA' or (source['key'] == 'sem_tv' and not names):
             # Include historical aliases even if the current row is missing.
             parts.append(f"{_source_account_sql(source, 'account_name')} = %s")
             params.append(retailer)
-        elif names == [None]:
-            parts.append('account_name IS NULL')
         else:
-            parts.append('account_name = %s' if len(names) == 1 else 'account_name IN %s')
-            params.append(names[0] if len(names) == 1 else tuple(names))
+            names = names or list(dict.fromkeys(entry['retailer'] for entry in entries))
+            if names == [None]:
+                parts.append('account_name IS NULL')
+            else:
+                parts.append('account_name = %s' if len(names) == 1 else 'account_name IN %s')
+                params.append(names[0] if len(names) == 1 else tuple(names))
         items = list(dict.fromkeys(entry['item'] for entry in entries
                      if entry.get('item') is not None and str(entry['item']).strip()))
         item_parts = []
