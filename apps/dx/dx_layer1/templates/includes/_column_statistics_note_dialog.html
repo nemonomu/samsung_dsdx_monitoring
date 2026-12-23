@@ -21,8 +21,9 @@
             </section>
         </div>
         <div id="ccs-note-compose">
-            <label for="ccs-note-text">이 날짜에 메모 추가</label>
+            <label id="ccs-note-compose-label" for="ccs-note-text">이 날짜에 메모 추가</label>
             <textarea id="ccs-note-text" maxlength="2000" rows="3"></textarea>
+            <div id="ccs-note-existing-photos"></div>
             <div id="ccs-note-paste" class="ccs-note-paste" tabindex="0" aria-label="이미지 붙여넣기 선택 사항">
                 이미지 첨부 (선택) · <strong>Ctrl+V</strong>로 붙여넣기
             </div>
@@ -43,6 +44,7 @@
         <p id="ccs-note-error" class="ccs-note-error" role="alert" hidden></p>
         <div class="ccs-note-actions">
             <button type="button" id="ccs-note-cancel">닫기</button>
+            <button type="button" id="ccs-note-edit-cancel" hidden>수정 취소</button>
             <button type="submit" id="ccs-note-save" class="cs-primary">메모 추가</button>
         </div>
     </form>

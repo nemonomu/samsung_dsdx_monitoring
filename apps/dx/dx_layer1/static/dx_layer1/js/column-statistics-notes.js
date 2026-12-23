@@ -5,6 +5,10 @@
     const input = document.getElementById('ccs-note-text');
     const save = document.getElementById('ccs-note-save');
     const close = document.getElementById('ccs-note-cancel');
+    const editCancel = document.getElementById('ccs-note-edit-cancel');
+    const composeLabel = document.getElementById('ccs-note-compose-label');
+    const existingPhotos = document.getElementById('ccs-note-existing-photos');
+    const paste = document.getElementById('ccs-note-paste');
     const notice = document.getElementById('ccs-note-error');
     const history = document.getElementById('ccs-note-history');
     const views = document.getElementById('ccs-note-views');
@@ -54,6 +58,8 @@
         close.disabled = saving;
         input.readOnly = saving;
         assign.disabled = saving;
+        editCancel.disabled = saving;
+        history.querySelectorAll('.ccs-note-entry-actions button').forEach(button => {button.disabled = saving;});
         reviewActions.querySelectorAll('button').forEach(button => {button.disabled = saving;});
     }
 
@@ -97,10 +103,68 @@
         const isArchive = view === 'archive';
         history.hidden = compose.hidden = save.hidden = isArchive;
         archive.hidden = !isArchive;
-        review.hidden = isArchive || !active?.scope.inspection_date;
+        editCancel.hidden = isArchive || !active?.editing;
+        review.hidden = isArchive || Boolean(active?.editing) || !active?.scope.inspection_date;
         dayView.setAttribute('aria-pressed', String(!isArchive));
         archiveView.setAttribute('aria-pressed', String(isArchive));
         history.parentElement.scrollTop = 0;
+    }
+
+    function editMemo(note) {
+        if (saving || !active || active.editing === note) return;
+        const draft = input.value.trim();
+        const hasDraft = active.editing ? draft !== active.editing.text : draft || pendingImages.length;
+        if (hasDraft && !window.confirm('아직 저장하지 않은 내용을 닫고 이 메모를 수정할까요?')) return;
+        releaseImages();
+        active.submission = null;
+        active.editing = note;
+        input.value = note.text;
+        composeLabel.textContent = '메모 수정';
+        save.textContent = '수정 저장';
+        paste.hidden = true;
+        existingPhotos.replaceChildren();
+        appendImages(existingPhotos, note.images);
+        notice.hidden = true;
+        selectView('day');
+        updateControls();
+        input.focus();
+    }
+
+    function resetEditor() {
+        if (active) {
+            active.editing = null;
+            active.submission = null;
+        }
+        input.value = '';
+        composeLabel.textContent = '이 날짜에 메모 추가';
+        save.textContent = '메모 추가';
+        paste.hidden = false;
+        existingPhotos.replaceChildren();
+        releaseImages();
+    }
+
+    function memoKey(note, action) {
+        return {action, memo_key: note.memo_key, memo_revision: note.memo_revision || 0};
+    }
+
+    function noteActions(note) {
+        const actions = document.createElement('span');
+        actions.className = 'ccs-note-entry-actions';
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'ccs-note-text-button';
+        edit.textContent = '수정';
+        edit.onclick = () => editMemo(note);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'ccs-note-text-button';
+        remove.setAttribute('data-memo-delete', '');
+        remove.textContent = '삭제';
+        remove.onclick = () => {
+            if (!saving && window.confirm('이 메모를 삭제할까요?')) void write(memoKey(note, 'delete'));
+        };
+        actions.append(edit, remove);
+        return actions;
     }
 
     function appendImages(parent, entries) {
@@ -183,9 +247,14 @@
                 const author = note.created_by === '기존 비고 발췌' ? '' : note.created_by;
                 meta.textContent = note.legacy_id ? legacyTime(note) :
                     [time.format(new Date(note.created_at)), author].filter(Boolean).join(' · ');
+                if (note.edited_at) meta.textContent += ` · 수정 ${time.format(new Date(note.edited_at))}`;
+                const header = document.createElement('div');
+                header.className = 'ccs-note-entry-header';
+                header.append(meta);
+                if (note.memo_key) header.append(noteActions(note));
                 const body = document.createElement('p');
                 body.textContent = note.text;
-                row.append(meta, body);
+                row.append(header, body);
                 appendImages(row, note.images);
                 list.append(row);
             }
@@ -330,7 +399,7 @@
         reviewActions.hidden = true;
         reviewStatus.textContent = '';
         selectView('day');
-        input.value = '';
+        resetEditor();
         updateControls();
         dialog.showModal();
         try {
@@ -384,7 +453,7 @@
     }
 
     dialog.addEventListener('paste', event => {
-        if (saving || compose.hidden || !active || review.contains(event.target)) return;
+        if (saving || compose.hidden || !active || active.editing || review.contains(event.target)) return;
         const files = Array.from(event.clipboardData?.files || []);
         if (!files.length) return;
         event.preventDefault();
@@ -416,7 +485,7 @@
             const payload = {...editor.identity, column: editor.column, ...values};
             const headers = {'X-CSRFToken': csrf()};
             let body;
-            if (!values.legacy_id && pendingImages.length) {
+            if (!values.action && !values.legacy_id && pendingImages.length) {
                 body = new FormData();
                 Object.entries(payload).forEach(([key, value]) => body.append(key, value));
                 pendingImages.forEach(({file}) => body.append('images', file, file.name || 'capture.png'));
@@ -428,7 +497,14 @@
                 method: 'POST', headers, body,
             });
             const entries = editor.data.notes.get(editor.column) || [];
-            if (values.legacy_id) {
+            if (values.action) {
+                const remaining = values.action === 'delete' ?
+                    entries.filter(note => note.memo_key !== values.memo_key) :
+                    entries.map(note => note.memo_key === values.memo_key ? {...note, text: values.text,
+                        memo_revision: values.memo_revision + 1} : note);
+                editor.data.notes.set(editor.column, remaining);
+                if (editor.editing?.memo_key === values.memo_key) resetEditor();
+            } else if (values.legacy_id) {
                 editor.data.notes.set(editor.column, [...entries, added.note]);
                 editor.data.unassigned.delete(editor.column);
             } else {
@@ -489,7 +565,7 @@
     reviewActions.addEventListener('click', async event => {
         const action = event.target.closest('[data-review-action]')?.dataset.reviewAction;
         const editor = active;
-        if (!action || !editor?.data || !editor.review || saving) return;
+        if (!action || !editor?.data || editor.editing || !editor.review || saving) return;
         const memo = input.value.trim();
         if (action === 'cancel' && !memo) {
             reviewStatus.textContent = '위 메모 입력칸에 정상 확인 취소 사유를 입력하세요.';
@@ -535,6 +611,10 @@
         event.preventDefault();
         if (save.disabled) return;
         const text = input.value.trim();
+        if (active.editing) {
+            void write({...memoKey(active.editing, 'edit'), text});
+            return;
+        }
         if (active.submission?.text !== text) {
             const uuid = Array.from(crypto.getRandomValues(new Uint8Array(16)),
                 byte => byte.toString(16).padStart(2, '0')).join('');
@@ -547,6 +627,12 @@
         if (note) void write({legacy_id: note.legacy_id, revision: note.revision});
     });
     input.addEventListener('input', updateControls);
+    editCancel.addEventListener('click', () => {
+        resetEditor();
+        selectView('day');
+        updateControls();
+        input.focus();
+    });
     dayView.addEventListener('click', () => selectView('day'));
     archiveView.addEventListener('click', () => selectView('archive'));
     originalToggle.addEventListener('click', () => showOriginal(original.hidden));

@@ -113,6 +113,28 @@ class ColumnStatisticsNoteEntry(models.Model):
             name='column_note_entry_scope')]
 
 
+class ColumnStatisticsMemoChange(models.Model):
+    """Changes to a memo's display, linked to its original note or review events."""
+    environment = models.CharField(max_length=10)
+    country = models.CharField(max_length=4)
+    product = models.CharField(max_length=12)
+    retailer = models.CharField(max_length=80)
+    column = models.CharField(max_length=120)
+    source_date = models.DateField(db_index=True)
+    memo_key = models.CharField(max_length=80)
+    source_keys = models.JSONField(default=list)
+    text = models.TextField(max_length=2000, null=True)
+    revision = models.PositiveIntegerField()
+    created_by = models.CharField(max_length=150)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=('environment', 'source_date', 'memo_key', 'revision'),
+            name='column_memo_change_revision',
+        )]
+
+
 class CollectionDailySnapshot(models.Model):
     country = models.CharField(max_length=4)
     inspection_date = models.DateField()

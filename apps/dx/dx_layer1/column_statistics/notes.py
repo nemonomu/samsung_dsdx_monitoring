@@ -9,7 +9,7 @@ import re
 from unicodedata import normalize
 from uuid import UUID
 
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError, IntegrityError, transaction
 from django.db.models import Count, Prefetch, Q
 from django.http import JsonResponse
 from django.utils import timezone
@@ -24,7 +24,8 @@ from apps.dx.dx_document.manual_catalog import retailer_token
 from apps.dx.dx_layer1.collection_issues.retry import retry_locked_write
 from apps.dx.dx_layer1.collection_issues.services import environment
 from apps.dx.dx_layer1.models import (
-    CollectionIssue, ColumnNormalReview, ColumnReviewImage, ColumnStatisticsNote, ColumnStatisticsNoteEntry,
+    CollectionIssue, ColumnNormalReview, ColumnReviewImage, ColumnStatisticsMemoChange,
+    ColumnStatisticsNote, ColumnStatisticsNoteEntry,
 )
 
 from .reviews import image_url, read_images
@@ -61,10 +62,10 @@ def source_day(value):
 def serialize(note):
     item = {'text': note.text, 'created_at': note.created_at.isoformat()}
     if isinstance(note, ColumnStatisticsNote):
-        return {**item, 'legacy_id': note.pk, 'revision': note.revision,
+        return {**item, 'memo_key': f'legacy:{note.pk}', 'legacy_id': note.pk, 'revision': note.revision,
                 'updated_at': note.updated_at.isoformat(), 'has_excerpt': getattr(note, 'has_excerpt', False)}
     images = [{'url': image_url(image)} for image in note.images.all()]
-    return {**item, 'created_by': note.created_by, 'images': images}
+    return {**item, 'memo_key': f'note:{note.pk}', 'created_by': note.created_by, 'images': images}
 
 
 def same_memo(left, right):
@@ -86,9 +87,9 @@ def decisions_for(scope, column, day):
         context = record.context
         if retailer_token(context['retailer']) != scope['retailer']:
             continue
-        for entry in reversed(record.history):
+        for index, entry in reversed(list(enumerate(record.history))):
             decisions.append({
-                **entry, 'source_date': str(record.source_date),
+                **entry, 'source_date': str(record.source_date), 'memo_key': f'review:{record.pk}:{index}',
                 'baseline': context.get('baseline'), 'current': context.get('current'),
                 'status': context.get('status'), 'batch_ids': context.get('batch_ids'),
             })
@@ -101,11 +102,16 @@ def review_memo(decision):
     memo, images = decision.get('memo') or '', decision.get('images') or []
     if not memo and not images:
         return None
-    return {'text': memo, 'images': images, 'created_at': decision['at'],
+    return {'text': memo, 'images': images, 'created_at': decision['at'], 'memo_key': decision.get('memo_key'),
             'created_by': decision['username']}
 
 
+def source_keys(entry):
+    return entry.get('source_keys') or ([entry['memo_key']] if entry.get('memo_key') else [])
+
+
 def merge_images(target, entry):
+    target['source_keys'] = list(dict.fromkeys((*source_keys(target), *source_keys(entry))))
     if entry.get('images'):
         unique = {image['url']: image for image in (*target.get('images', ()), *entry['images'])}
         target['images'] = list(unique.values())
@@ -151,6 +157,39 @@ def note_images(query):
                                            queryset=ColumnReviewImage.objects.only('pk', 'note_id')))
 
 
+def memo_changes(scope, day, *, include_earlier=False):
+    period = {'source_date__lte': day} if include_earlier else {'source_date': day}
+    changes = {}
+    for change in ColumnStatisticsMemoChange.objects.filter(**scope, **period).order_by('pk').iterator():
+        for key in change.source_keys:
+            changes[str(change.source_date), key] = change
+    return changes
+
+
+def display_memos(entries, changes, day=None):
+    visible = []
+    for entry in entries:
+        source_day = str(day) if day is not None else entry['source_date']
+        matching = [changes[source_day, key] for key in source_keys(entry) if (source_day, key) in changes]
+        change = max(matching, key=lambda item: item.pk, default=None)
+        if change and (change.text is None or change.memo_key not in source_keys(entry)):
+            continue
+        if change:
+            entry = {**entry, 'text': change.text, 'memo_revision': change.revision,
+                     'edited_at': change.created_at.isoformat(), 'edited_by': change.created_by}
+        visible.append(entry)
+    return visible
+
+
+def scoped_day_memos(scope, day):
+    entries = [serialize(note) for note in note_images(
+        ColumnStatisticsNoteEntry.objects.filter(**scope, source_date=day).order_by('-pk'))]
+    entries.extend(serialize(note) for note in ColumnStatisticsNote.objects.filter(
+        **scope, source_date=day).exclude(text=''))
+    add_review_memos(entries, decisions_for(scope, scope['column'], day), day)
+    return entries
+
+
 def attach_detected_counts(entries, scope, retailer):
     days = {entry['source_date'] for entry in entries}
     if not days:
@@ -185,6 +224,7 @@ def list_notes(data):
         else:
             grouped[note.column].append(serialize(note))
     result = {'notes': grouped, 'unassigned': unassigned}
+    changes = memo_changes(scope, day, include_earlier=bool(column))
     if column:
         decisions = decisions_for(scope, column, day)
         add_review_memos(grouped[column], decisions, day)
@@ -201,9 +241,12 @@ def list_notes(data):
             if (source['country'], source['product']) == (scope['country'], scope['product'])
             for name in source['retailers'] if retailer_token(name) == scope['retailer']
         )
+        earlier = display_memos(earlier, changes)
         attach_detected_counts(earlier, scope, canonical_retailer)
         result.update(decisions=decisions, earlier_notes=sorted(
             earlier, key=lambda entry: (entry['source_date'], entry['created_at']), reverse=True))
+    for key, entries in grouped.items():
+        grouped[key] = display_memos(entries, changes, day)
     return JsonResponse(result)
 
 
@@ -230,6 +273,12 @@ def note_summary(data):
         counts[key] = counts.get(key, 0) + 1
     if start <= MEMO_CLEANUP_DATE <= end:
         counts.update(cleanup_day_counts(scope, keys))
+    changed_scopes = ColumnStatisticsMemoChange.objects.filter(period, **scope).order_by().values_list(*keys).distinct()
+    for key in changed_scopes:
+        day = key[-1]
+        identity = {'environment': scope['environment'], **dict(zip(keys[:-1], key[:-1]))}
+        entries = display_memos(scoped_day_memos(identity, day), memo_changes(identity, day), day)
+        counts[key] = len(entries)
     return JsonResponse({'counts': [[*key, count] for key, count in counts.items()]})
 
 
@@ -264,6 +313,29 @@ def assign_legacy(identity, day, legacy_id, revision):
     if note is None:
         return JsonResponse({'error': '기존 비고가 변경되었습니다. 다시 조회해주세요.'}, status=409)
     return JsonResponse({'note': serialize(note)})
+
+
+@transaction.atomic
+def change_memo(identity, day, data, author):
+    key, revision, action = data.get('memo_key'), data.get('memo_revision'), data.get('action')
+    if (not isinstance(key, str) or not re.fullmatch(r'(?:note|legacy):\d+|review:\d+:\d+', key)
+            or len(key) > 80 or type(revision) is not int or not 0 <= revision < 2**31 - 1):
+        raise ValueError('수정할 메모를 확인해주세요.')
+    text = data.get('text') if action == 'edit' else None
+    if action == 'edit' and (not isinstance(text, str) or not text.strip() or len(text) > 2000 or '\x00' in text):
+        raise ValueError('비고를 1~2000자로 입력해주세요.')
+    entries = scoped_day_memos(identity, day)
+    original = next((entry for entry in entries if entry.get('memo_key') == key), None)
+    if original is None:
+        return JsonResponse({'error': '해당 날짜의 메모를 찾을 수 없습니다.'}, status=404)
+    visible = display_memos([original], memo_changes(identity, day), day)
+    if not visible or visible[0].get('memo_revision', 0) != revision:
+        return JsonResponse({'error': '메모가 이미 변경되었습니다. 다시 조회해주세요.'}, status=409)
+    ColumnStatisticsMemoChange.objects.create(
+        **identity, source_date=day, memo_key=key, source_keys=source_keys(original),
+        text=text.strip() if text is not None else None, revision=revision + 1, created_by=author,
+    )
+    return JsonResponse({'saved': True})
 
 
 @transaction.atomic
@@ -314,6 +386,8 @@ def notes(request):
         if not identity['column'] or identity['column'] in EXCLUDED_COLUMNS:
             raise ValueError('수집 항목을 확인해주세요.')
         day = source_day(data.get('source_date'))
+        if data.get('action') in ('edit', 'delete'):
+            return retry_locked_write(lambda: change_memo(identity, day, data, request.user.get_username()))
         if 'legacy_id' in data:
             return retry_locked_write(lambda: assign_legacy(
                 identity, day, data['legacy_id'], data.get('revision')))
@@ -324,6 +398,8 @@ def notes(request):
         return JsonResponse({'error': '비고 입력을 확인해주세요.'}, status=400)
     except ValueError as exc:
         return JsonResponse({'error': str(exc)}, status=400)
+    except IntegrityError:
+        return JsonResponse({'error': '메모가 이미 변경되었습니다. 다시 조회해주세요.'}, status=409)
     except DatabaseError:
         logging.getLogger(__name__).exception('Column statistics note storage failed')
         return JsonResponse({'error': '비고에 접근하지 못했습니다. 잠시 후 다시 시도해주세요.'}, status=503)

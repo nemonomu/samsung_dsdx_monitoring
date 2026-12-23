@@ -73,6 +73,9 @@
 .ccs-note-dialog label {display:block;margin:16px 0 6px;font-size:13px;font-weight:600}
 .ccs-note-dialog textarea {box-sizing:border-box;width:100%;min-height:106px;padding:9px 10px;resize:vertical;border:1px solid #b9cad8;border-radius:6px;font:inherit}
 .ccs-note-error {margin:8px 0 0;color:#b3263a;font-size:12px}
+.ccs-note-entry-header {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ccs-note-entry-actions {display:flex;gap:9px;font-size:12px}
+.ccs-note-entry-actions button[data-memo-delete] {color:#a53b36}
 .ccs-note-paste {border:1px dashed #9bbbc0;border-radius:6px;margin-top:8px;padding:8px 10px;background:#f6fbfa;color:#29564e}
 .ccs-note-paste:focus-visible {outline:2px solid #527db9}
 .ccs-note-dialog .column-review-images {gap:8px;margin:7px 0}

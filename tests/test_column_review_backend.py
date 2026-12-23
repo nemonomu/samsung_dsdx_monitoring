@@ -83,6 +83,29 @@ class ColumnReviewTests(TestCase):
         self.assertTrue(ColumnNormalReview.objects.get().active)
         self.assertEqual(1, ColumnStatisticsNoteEntry.objects.count())
 
+        edit = {**TARGET, 'action': 'edit', 'memo_key': entry['memo_key'],
+                'memo_revision': 0, 'text': '비교 후 메모 보완'}
+        self.assertEqual(404, self.client.post(
+            NOTES, {**edit, 'source_date': '2026-10-13'}, content_type='application/json',
+        ).status_code)
+        self.assertEqual(200, self.client.post(NOTES, edit, content_type='application/json').status_code)
+        updated, = self.client.get(NOTES, TARGET).json()['notes']['offer']
+        self.assertEqual(edit['text'], updated['text'])
+        self.assertEqual(entry['images'], updated['images'])
+        self.assertEqual(409, self.client.post(NOTES, edit, content_type='application/json').status_code)
+
+        deletion = {**edit, 'action': 'delete', 'memo_revision': updated['memo_revision']}
+        self.assertEqual(200, self.client.post(NOTES, deletion, content_type='application/json').status_code)
+        data = self.client.get(NOTES, TARGET).json()
+        self.assertEqual([], data['notes']['offer'])
+        self.assertEqual('상품 페이지 정상 확인', data['decisions'][0]['memo'])
+        self.assertTrue(ColumnNormalReview.objects.get().active)
+        for image in entry['images']:
+            self.assertEqual(200, self.client.get(image['url']).status_code)
+        summary = self.client.get(NOTES, {'summary': '1', 'start_date': TARGET['source_date'],
+                                          'end_date': TARGET['source_date']}).json()
+        self.assertEqual([0], [row[-1] for row in summary['counts']])
+
     def test_december_23_deduplicates_notes_using_first_text_and_keeps_evidence(self):
         day = str(notes.MEMO_CLEANUP_DATE)
         older = '2026-12-22'
@@ -135,6 +158,13 @@ class ColumnReviewTests(TestCase):
             }).json()['counts']
             self.assertCountEqual([2, 3], [row[-1] for row in counts])
             self.assertEqual(5, ColumnStatisticsNoteEntry.objects.count())
+            removed = self.client.post(NOTES, {**today, 'action': 'delete',
+                'memo_key': entries[0]['memo_key'], 'memo_revision': 0}, content_type='application/json')
+            self.assertEqual(200, removed.status_code, removed.content)
+            data = self.client.get(NOTES, today).json()
+            self.assertEqual(['별점 수 10개 값 점검', '별점 수 11개 값 점검'],
+                             [entry['text'] for entry in data['notes']['offer']])
+            self.assertEqual(repeated, data['decisions'][0]['memo'])
 
     def test_large_note_images_use_existing_storage_and_are_compressed_on_save(self):
         capture = io.BytesIO()
