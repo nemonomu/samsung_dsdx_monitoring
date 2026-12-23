@@ -81,6 +81,7 @@ config/create_admin.py
 !sql/diagnose_integrated_backup.sql
 !sql/fix_integrated_backup_log_product_line.sql
 !sql/seed_amazon_review_body_history.sql
+!sql/seed_amazon_review_body_checks.sql
 !sql/update_lowes_pickup_patterns.sql
 
 # Nginx (서버에서 직접 설정)

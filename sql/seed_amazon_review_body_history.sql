@@ -4,7 +4,7 @@
 -- Only current NULL/empty review bodies are checked, using the previous
 -- 10 source days, excluding the current day, for the same country/product/item.
 -- Past body exists -> anomaly. Past rows exist but no body -> normal.
--- No past rows + rating > 0 + rating/review count >= 1 -> anomaly.
+-- No past rows + rating > 0 + rating count >= 1 -> anomaly.
 -- Idempotent: changes only this rule; existing rules remain untouched.
 
 BEGIN;
@@ -16,9 +16,9 @@ SELECT
     'amazon_review_body_history'::text AS rule_key,
     'Amazon 최근 10일 이력 기준 리뷰본문 누락'::text AS detail_name,
     'detailed_review_content'::text AS field1,
-    'star_rating|count_of_star_ratings|count_of_reviews'::text AS field2,
-    '최근 10일 내 리뷰본문이 있었으나 현재 누락되었거나, 과거 수집 이력 없이 별점·평가/리뷰 수만 있습니다.'::text AS error_message,
-    'issue_type|star_rating|count_of_star_ratings|count_of_reviews|detailed_review_content|previous_source_date'::text AS select_fields
+    'star_rating|count_of_star_ratings'::text AS field2,
+    '최근 10일 내 리뷰본문이 있었으나 현재 누락되었거나, 과거 수집 이력 없이 별점과 별점 수가 있습니다.'::text AS error_message,
+    'issue_type|star_rating|count_of_star_ratings|detailed_review_content|previous_source_date'::text AS select_fields
 FROM (VALUES
     ('seg_tv', 'seg_tv_retail', 'SEG TV',
      'dx_seg.dx_seg_tv_retail_com', 'crawl_strdatetime'),
