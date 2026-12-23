@@ -12,6 +12,7 @@
 |기능|AWS|Google Cloud|
 |---|---|---|
 |상태와 접속 주소 조회|`ec2:DescribeInstances`|[`compute.instances.get`](https://docs.cloud.google.com/compute/docs/reference/rest/v1/instances/get)|
+|원격 인증서 대조|등록한 인스턴스 ARN에만 [`ec2:GetConsoleOutput`](https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_GetConsoleOutput.html) 허용|기존 최초 접속 기록 유지|
 |시작|`ec2:StartInstances`|[`compute.instances.start`](https://docs.cloud.google.com/compute/docs/reference/rest/v1/instances/start)|
 |중지|`ec2:StopInstances`|[`compute.instances.stop`](https://docs.cloud.google.com/compute/docs/reference/rest/v1/instances/stop)|
 
@@ -32,7 +33,9 @@
 - 홈페이지의 `/etc/dx-infra-web/guacamole-json.key`와 중계 서비스의 `JSON_SECRET_KEY`는 동일한 128비트 난수를 32자리 16진수로 사용합니다. GCP는 기존 서버 전용 `gcp-rdp-user` 파일의 Windows 로그인 이름을 사용합니다. 공유 Windows 암호는 웹 서비스 계정만 접근하는 `~/.dx-infra-credentials/`에 암호화해 저장하며, 해당 인스턴스에만 연결됩니다. 게이트웨이 키가 바뀌거나 인스턴스가 교체되면 암호를 다시 등록해야 합니다. 암호가 틀리면 접속 암호 설정에서 다시 저장하세요.
 - Guacamole과 guacd는 외부에 공개하지 않습니다. HTTPS의 `/guacamole/` 경로에서 Nginx가 `/dx/infra/gateway-access/`로 DX 권한을 확인한 뒤 WebSocket과 HTTP 터널을 중계합니다. 중계 요청은 로그에 기록하지 않습니다. 원격 서버에서 홈페이지 서버로부터 RDP 연결을 받을 수 있어야 합니다.
 - 접속 암호가 등록되지 않은 서버는 **접속**을 누르면 DX 화면에서 암호를 받습니다. 홈페이지 서버의 `freerdp3-x11`이 Windows 인증만 확인하고, 인증에 성공하면 암호를 저장한 뒤 원격 화면을 엽니다. **접속 암호 설정**에서도 인증을 통과한 입력만 저장합니다. 실패한 값은 저장하지 않습니다.
-- 첫 접속에서 RDP 인증서를 기억합니다. 이후 인증서가 바뀌면 서버를 확인한 뒤 관리자가 해당 서버의 인증서 기록을 갱신하세요.
+- AWS는 접속하거나 암호를 등록할 때마다 해당 인스턴스의 최근 시작 이후 [EC2 시스템 로그에 기록된 인증서 지문](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EC2_GetStarted.html)과 Windows가 제시한 인증서를 대조합니다. 일치하고 유효기간 안에 있으면 이번 접속에 새 SHA-256 지문을 자동 적용합니다. 공용 인증서 파일을 덮어쓰지 않습니다.
+- 시작 직후 로그가 준비되지 않았다면 잠시 뒤 다시 접속하세요. AWS 기록과 지문이 다르면 암호 전송과 링크 발급을 중단합니다. 관리자는 Windows 인증서와 최신 부팅 로그를 확인하세요. 인스턴스를 교체하면 홈페이지 역할의 로그 조회 대상 ARN도 갱신해야 합니다.
+- GCP는 첫 접속의 RDP 인증서를 기억합니다. 변경되면 관리자가 서버를 확인하고 해당 기록을 갱신하세요.
 
 ### HTTPS 로그인과 응답 헤더
 

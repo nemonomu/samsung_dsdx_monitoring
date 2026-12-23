@@ -13,7 +13,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from local_dx_readonly.build_view import web_assets
 from . import cloud, passwords
-from .rdp import launch_url, verify_password
+from .rdp import aws_fingerprint, launch_url, verify_password
 
 logger = logging.getLogger(__name__)
 SESSION = 'dx_infra_'
@@ -110,10 +110,11 @@ def _control(client, snapshot, provider, data, actor):
                 raise cloud.CloudError('저장된 암호를 읽지 못했습니다. 접속 암호를 다시 설정해 주세요.') from None
         if not has_password and not password:
             return JsonResponse({'ok': False, 'password_required': True})
-        address = client.execute(key, 'rdp')
+        address, thumbprint = client.execute(key, 'rdp')
+        fingerprint = aws_fingerprint(address, thumbprint) if provider == 'aws' else None
         if has_password and (action == 'password' or not password):
             candidate = data['password']
-            if not verify_password(address, provider, candidate):
+            if not verify_password(address, provider, candidate, fingerprint):
                 raise cloud.CloudError('Windows 인증에 성공하지 못했습니다. 서버 상태와 암호를 확인해 주세요.')
             try:
                 passwords.save(row['binding'], candidate)
@@ -123,7 +124,7 @@ def _control(client, snapshot, provider, data, actor):
             password = candidate
         if action == 'password':
             return JsonResponse({'ok': True})
-        return JsonResponse({'ok': True, 'launch_url': launch_url(address, provider, password)})
+        return JsonResponse({'ok': True, 'launch_url': launch_url(address, provider, password, fingerprint)})
     client.execute(key, action)
     state = 'pending' if action == 'start' else 'stopping'
     related = [k for k, item in snapshot['servers'].items() if item.get('binding') == row['binding']]

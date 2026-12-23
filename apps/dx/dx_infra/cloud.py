@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+from datetime import datetime, timezone
 
 from django.conf import settings
 
@@ -13,6 +14,28 @@ REGISTRY = {'aws': AWS, 'gcp': ZONES}
 
 class CloudError(Exception):
     """Only fixed, user-safe messages may be exposed to the browser."""
+
+
+def _console_thumbprint(client, instance):
+    # EC2Launch prints the listener thumbprint on boot. Never accept an older boot
+    # or fall back to an earlier line if the latest record is incomplete.
+    try:
+        result = client.get_console_output(InstanceId=instance['InstanceId'], Latest=True)
+    except Exception:
+        raise CloudError('AWS에서 원격 인증서를 조회하지 못했습니다. 잠시 후 다시 시도해 주세요.') from None
+    marker = 'RDPCERTIFICATE-THUMBPRINT:'
+    output = result.get('Output') or ''
+    line = next((s for s in reversed(output.splitlines()) if marker in s), '')
+    match = re.fullmatch(r'(\d{4}/\d\d/\d\d \d\d:\d\d:\d\dZ): RDPCERTIFICATE-THUMBPRINT: ([0-9a-fA-F]{40})', line.strip())
+    if match and result.get('InstanceId') == instance['InstanceId']:
+        try:
+            stamp = datetime.strptime(match[1], '%Y/%m/%d %H:%M:%SZ').replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+        else:
+            if instance['LaunchTime'] <= stamp <= datetime.now(timezone.utc):
+                return match[2].lower()
+    raise CloudError('현재 부팅의 AWS 인증서 기록이 없습니다. 시작 직후라면 잠시 후 다시 접속해 주세요.')
 
 
 def binding(scope, region, instance_id):
@@ -60,7 +83,8 @@ class Amazon:
             instance = describe_target(client, target)
             if not instance or instance.get('State', {}).get('Name') != 'running':
                 raise CloudError('실행 중인 서버를 다시 확인해 주세요.')
-            return instance.get('PublicIpAddress') or instance.get('PrivateIpAddress')
+            address = instance.get('PublicIpAddress') or instance.get('PrivateIpAddress')
+            return address, _console_thumbprint(client, instance)
         if action == 'start':
             client.start_instances(InstanceIds=[target['id']])
         elif action == 'stop':
@@ -135,7 +159,7 @@ class Google:
 
     def execute(self, key, action):
         if action == 'rdp':
-            return self.addresses[key]
+            return self.addresses[key], None
         if action not in ('start', 'stop'):
             raise CloudError('지원하지 않는 요청입니다.')
         result = self.session.post(self.url(key) + '/' + action, timeout=(3, 8), allow_redirects=False)

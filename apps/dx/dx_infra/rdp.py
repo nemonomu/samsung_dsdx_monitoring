@@ -1,14 +1,19 @@
 """Create a short-lived, single-destination Apache Guacamole JSON grant."""
 import base64
+import hashlib
 import hmac
 import ipaddress
 import json
 import re
+import socket
+import ssl
 import subprocess
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
 
+from cryptography import x509
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
@@ -50,12 +55,47 @@ def _target(address, provider):
     return host, user
 
 
-def verify_password(address, provider, password):
+def _peer_certificate(host):
+    # X.224 connection request with TLS and NLA. No credentials or desktop session.
+    with socket.create_connection((str(host), 3389), timeout=4) as sock:
+        sock.sendall(bytes.fromhex('030000130ee000000000000100080003000000'))
+        with sock.makefile('rb') as stream:
+            reply = stream.read(19)
+        if (len(reply) != 19 or reply[:6] != bytes.fromhex('030000130ed0')
+                or reply[11] != 2 or reply[13:15] != b'\x08\x00'
+                or int.from_bytes(reply[15:], 'little') != 2):
+            raise CloudError('Windows 원격 접속이 준비되지 않았습니다. 잠시 후 다시 접속해 주세요.')
+        # These Windows certificates are self-signed. Trust only the EC2 log match below.
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        with ctx.wrap_socket(sock) as tls:
+            return tls.getpeercert(binary_form=True)
+
+
+def aws_fingerprint(address, thumbprint):
+    host, _ = _target(address, 'aws')
+    try:
+        der = _peer_certificate(host)
+        if not hmac.compare_digest(hashlib.sha1(der).hexdigest(), thumbprint):
+            raise CloudError('Windows 원격 인증서가 AWS 기록과 다릅니다. 인증서 갱신 내역을 확인해 주세요.')
+        cert = x509.load_der_x509_certificate(der)
+        if not cert.not_valid_before_utc <= datetime.now(timezone.utc) <= cert.not_valid_after_utc:
+            raise CloudError('Windows 원격 인증서의 유효기간을 확인해 주세요.')
+        return 'sha256:' + hashlib.sha256(der).digest().hex(':')
+    except (OSError, ValueError):
+        raise CloudError('Windows 원격 인증서를 확인하지 못했습니다. 잠시 후 다시 접속해 주세요.') from None
+
+
+def verify_password(address, provider, password, fingerprint=None):
     if not password or re.search(r'[\x00-\x1f\x7f]', password):
         return False
     try:
         host, user = _target(address, provider)
-        args = (f'/v:{host}', f'/u:{user}', '/sec:nla', '/cert:tofu',
+        if provider == 'aws' and not fingerprint:
+            raise CloudError('AWS 원격 인증서를 먼저 확인해 주세요.')
+        trust = f'/cert:fingerprint:{fingerprint}' if fingerprint else '/cert:tofu'
+        args = (f'/v:{host}', f'/u:{user}', '/sec:nla', trust,
                 '+auth-only', '-auto-reconnect', '/timeout:6500', f'/p:{password}')
         check = subprocess.run(
             ['/usr/bin/xfreerdp3', '/args-from:stdin'],
@@ -71,14 +111,20 @@ def verify_password(address, provider, password):
     ))
 
 
-def launch_url(address, provider, password=None):
+def launch_url(address, provider, password=None, fingerprint=None):
     try:
         host, user = _target(address, provider)
         params = {
             'hostname': str(host), 'username': user, 'security': 'nla',
-            'cert-tofu': 'true', 'resize-method': 'display-update',
+            'resize-method': 'display-update',
             'disable-audio': 'true', 'enable-drive': 'false', 'enable-printing': 'false',
         }
+        if provider == 'aws':
+            if not fingerprint:
+                raise CloudError('AWS 원격 인증서를 먼저 확인해 주세요.')
+            params['cert-fingerprints'] = fingerprint
+        else:
+            params['cert-tofu'] = 'true'
         if password is not None:
             params['password'] = password
         ticket = _encrypt({

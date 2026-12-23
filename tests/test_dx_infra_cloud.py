@@ -1,8 +1,10 @@
 """Offline integration tests of the actual site routes, with both SDK transports stubbed."""
 import base64
+import hashlib
 import hmac
 import json
 import time
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlsplit
@@ -58,6 +60,24 @@ MIDDLEWARE = [
 ]
 
 
+class RdpNegotiationTests(SimpleTestCase):
+    @patch('apps.dx.dx_infra.rdp.ssl.SSLContext')
+    @patch('apps.dx.dx_infra.rdp.socket.create_connection')
+    def test_certificate_probe_requires_nla_and_sends_no_credentials(self, connect, context):
+        sock = connect.return_value.__enter__.return_value
+        stream = sock.makefile.return_value.__enter__.return_value
+        stream.read.return_value = bytes.fromhex('030000130ed000001234000200080002000000')
+        tls = context.return_value.wrap_socket.return_value.__enter__.return_value
+        tls.getpeercert.return_value = b'der'
+        self.assertEqual(rdp._peer_certificate('192.0.2.10'), b'der')
+        sock.sendall.assert_called_once_with(bytes.fromhex('030000130ee000000000000100080003000000'))
+        for reply in (b'', stream.read.return_value[:-4] + bytes(4)):
+            stream.read.return_value = reply
+            with self.assertRaises(cloud.CloudError):
+                rdp._peer_certificate('192.0.2.10')
+        context.return_value.wrap_socket.assert_called_once()
+
+
 @override_settings(ROOT_URLCONF=__name__, MIDDLEWARE=MIDDLEWARE,
                    SESSION_ENGINE='django.contrib.sessions.backends.cache',
                    DX_INFRA_AWS_ACCOUNT_ID=ACCOUNT, DX_INFRA_GCP_PROJECT='project-offline')
@@ -87,6 +107,14 @@ class WebsiteTests(SimpleTestCase):
         self.group = {'Reservations': [{'Instances': [self.vm]}]}
         self.ec2.get_paginator.return_value.paginate.return_value = [self.group]
         self.ec2.describe_instances.return_value = self.group
+        self.vm['LaunchTime'] = datetime(2024, 12, 23, 0, 44, 29, tzinfo=timezone.utc)
+        self.cert = self.mock('apps.dx.dx_infra.rdp._peer_certificate', return_value=b'current-cert')
+        now = datetime.now(timezone.utc)
+        self.validity = SimpleNamespace(not_valid_before_utc=now - timedelta(days=1),
+                                        not_valid_after_utc=now + timedelta(days=1))
+        self.mock('apps.dx.dx_infra.rdp.x509.load_der_x509_certificate', return_value=self.validity)
+        self.console = {'InstanceId': self.vm['InstanceId'], 'Output': self.log_line(b'current-cert')}
+        self.ec2.get_console_output.return_value = self.console
         self.adc = self.mock('google.auth.default')
         self.adc.return_value = (Mock(spec=service_account.Credentials), 'project-detected')
         self.google = self.mock('google.auth.transport.requests.AuthorizedSession').return_value
@@ -117,6 +145,13 @@ class WebsiteTests(SimpleTestCase):
     def session(self):
         return self.client.get(BASE + 'api/session/').json()
 
+    @staticmethod
+    def log_line(der):
+        return '2024/12/23 00:44:51Z: RDPCERTIFICATE-THUMBPRINT: ' + hashlib.sha1(der).hexdigest().upper()
+
+    def fingerprint(self):
+        return 'sha256:' + hashlib.sha256(self.cert.return_value).digest().hex(':')
+
     def assert_launch(self, result, provider, host):
         self.assertNotIn('Content-Disposition', result)
         view = result.json()
@@ -142,9 +177,55 @@ class WebsiteTests(SimpleTestCase):
         self.assertEqual(params['hostname'], host)
         self.assertEqual(params['username'], 'test_windows' if provider == 'gcp' else 'Administrator')
         self.assertEqual(params['security'], 'nla')
-        self.assertEqual(params['cert-tofu'], 'true')
+        if provider == 'aws':
+            self.assertEqual(params['cert-fingerprints'], self.fingerprint())
+            self.assertNotIn('cert-tofu', params)
+        else:
+            self.assertEqual(params['cert-tofu'], 'true')
+            self.assertNotIn('cert-fingerprints', params)
         self.assertEqual(params['password'], 'already-verified')
         self.assertNotIn('ignore-cert', params)
+
+    def test_rotation_uses_latest_aws_record_and_never_sends_password_on_mismatch(self):
+        self.vm['State']['Name'] = 'running'
+        self.post('aws/status', keys=[AWS_KEY])
+        self.ec2.get_console_output.assert_not_called()
+        self.assert_launch(self.control('rdp'), 'aws', '192.0.2.10')
+        self.ec2.get_console_output.assert_called_once_with(InstanceId=self.vm['InstanceId'], Latest=True)
+        self.cert.return_value = b'renewed-cert'
+        self.assertFalse(self.control('rdp').json()['ok'])
+        self.assertFalse(self.control('password', password='new-input').json()['ok'])
+        self.verify_password.assert_not_called()
+        self.save_password.assert_not_called()
+        self.console['Output'] += '\r\n' + self.log_line(self.cert.return_value).replace('51Z', '55Z')
+        self.assert_launch(self.control('rdp'), 'aws', '192.0.2.10')
+        self.assertNotIn('THUMBPRINT', str(self.session()))
+
+    def test_no_grant_if_console_missing_stale_malformed_or_unavailable(self):
+        self.vm['State']['Name'] = 'running'
+        self.post('aws/status', keys=[AWS_KEY])
+        line = self.console['Output']
+        for output in ('', line.replace('00:44:51', '00:40:51'), line + 'A', line + '\nRDPCERTIFICATE-THUMBPRINT: bad'):
+            self.console['Output'] = output
+            self.assertFalse(self.control('rdp').json()['ok'])
+        self.console.update(InstanceId='i-wrong', Output=line)
+        self.assertFalse(self.control('rdp').json()['ok'])
+        self.ec2.get_console_output.side_effect = RuntimeError('private details')
+        view = self.control('rdp').json()
+        self.assertFalse(view['ok'])
+        self.assertNotIn('private details', str(view))
+        self.cert.assert_not_called()
+        self.signer.read_bytes.assert_not_called()
+
+    def test_expired_or_unreachable_server_cannot_receive_password(self):
+        self.vm['State']['Name'] = 'running'
+        self.post('aws/status', keys=[AWS_KEY])
+        self.validity.not_valid_after_utc = datetime.now(timezone.utc) - timedelta(seconds=1)
+        self.assertFalse(self.control('rdp').json()['ok'])
+        self.cert.side_effect = TimeoutError()
+        self.assertFalse(self.control('password', password='new-input').json()['ok'])
+        self.verify_password.assert_not_called()
+        self.signer.read_bytes.assert_not_called()
 
     def test_shared_password_is_bound_to_checked_instance(self):
         self.vm['State']['Name'] = 'running'
@@ -174,7 +255,7 @@ class WebsiteTests(SimpleTestCase):
         self.assertTrue(connected['ok'])
         self.assertNotIn('verified-input', str(connected))
         self.assertEqual(self.save_password.call_args.args[1], 'verified-input')
-        self.verify_password.assert_called_with('192.0.2.10', 'aws', 'verified-input')
+        self.verify_password.assert_called_with('192.0.2.10', 'aws', 'verified-input', self.fingerprint())
 
     def test_failed_password_update_keeps_existing_password(self):
         self.vm['State']['Name'] = 'running'
@@ -189,9 +270,10 @@ class WebsiteTests(SimpleTestCase):
         result = run.return_value
         result.returncode, result.stdout = 0, b''
         result.stderr = b'[freerdp_connect_begin]: Authentication only, exit status 0\n'
-        self.assertFalse(rdp.verify_password('192.0.2.10', 'aws', 'candidate'))
+        self.assertFalse(rdp.verify_password('192.0.2.10', 'aws', 'candidate', self.fingerprint()))
         result.stderr = b'[freerdp_connect_begin]: Authentication only, exit status 1\n'
-        self.assertTrue(rdp.verify_password('192.0.2.10', 'aws', 'candidate'))
+        self.assertTrue(rdp.verify_password('192.0.2.10', 'aws', 'candidate', self.fingerprint()))
+        self.assertIn(('/cert:fingerprint:' + self.fingerprint() + '\n').encode(), run.call_args.kwargs['input'])
         self.assertNotIn('candidate', ' '.join(run.call_args.args[0]))
         self.assertIn(b'/p:candidate\n', run.call_args.kwargs['input'])
         run.reset_mock()
@@ -453,6 +535,8 @@ class WebsiteTests(SimpleTestCase):
         self.assertEqual('running', self.post('gcp/progress').json()['servers'][GCP_KEY]['state'])
         before = self.session()
         self.assert_launch(self.control('rdp', 'gcp'), 'gcp', '192.0.2.20')
+        self.ec2.get_console_output.assert_not_called()
+        self.cert.assert_not_called()
         self.assertEqual(before, self.session())
         self.assertFalse(self.control('rdp', 'gcp', windows_user='demo').json()['ok'])
         self.gvm['networkInterfaces'][0]['networkIP'] += '\r\nextra'
