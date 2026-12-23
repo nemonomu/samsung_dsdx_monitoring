@@ -1,6 +1,7 @@
 """Column reviews in isolated SQLite databases with and without images."""
 import copy
 import io
+import json
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -281,6 +282,43 @@ class ColumnReviewTests(TestCase):
         self.assertNotIn('operator', str(entries))
         self.assertNotIn('/private-attachment', str(entries))
         compare.assert_called_once_with('SIEL', 'REF', 'Amazon', source_day)
+
+    def test_daily_report_excludes_confirmations_that_included_a_deleted_batch(self):
+        from django.test import RequestFactory
+        from apps.dx.dx_layer4.report import api as report_api
+
+        day = date(2026, 12, 23)
+        row = dict(ROW, column='sku_status', current=5, baseline=6)
+        data = dict(CONTEXT, country='SIEL', product='REF', comparison_date=str(day),
+                    daily=[dict(date=str(day), total=380, raw_total=380, batch_ids=['remaining'])],
+                    comparisons=[row])
+        current = api.context_for(data, row)
+        confirmations = [
+            (dict(current, current=0, batch_ids=['deleted', 'remaining']), '삭제된 배치 포함'),
+            (dict(current, current=1, batch_ids=['deleted', 'remaining']), '삭제된 배치 재확인'),
+            (dict(current, current=3, batch_ids=['older']), 'DB에 남은 이전 배치'),
+            (current, '남은 배치 정상 확인'),
+        ]
+        for minute, (context, memo) in enumerate(confirmations):
+            ColumnNormalReview.objects.create(
+                fingerprint=api.fingerprint(context), context=context, source_date=day,
+                environment=context['environment'], active=True,
+                history=[dict(action='confirm', at=f'{day}T05:{minute:02d}:00+00:00', memo=memo)],
+            )
+        request = RequestFactory().get('/dx/layer4/api/report/', {'date': day, 'view': 'daily', 'refresh': '1'})
+        request.user = self.user
+        with patch('apps.dx.dx_layer4.report.column_reviews.review_comparisons', return_value=data) as compare, \
+                patch('apps.dx.dx_layer4.report.column_reviews.daily_batch_ids',
+                      return_value={str(day): ['older', 'remaining']}) as batches, \
+                patch.object(report_api, 'get_report_data', return_value={'success': True}):
+            response = report_api.report_data(request)
+
+        self.assertEqual(200, response.status_code, response.content)
+        self.assertEqual([('DB에 남은 이전 배치', 'not_applied'), ('남은 배치 정상 확인', 'applied')],
+                         [(item['memo'], item['state']) for item in json.loads(response.content)['column_reviews']])
+        compare.assert_called_once_with('SIEL', 'REF', 'Amazon', day)
+        batches.assert_called_once_with('SIEL', 'REF', 'Amazon', day, day)
+        self.assertEqual(4, ColumnNormalReview.objects.count())
 
     def test_confirm_reload_image_cancel_and_history(self):
         response = self.save(memo='쇼핑몰에서도 해당 항목이 없는 것을 확인')

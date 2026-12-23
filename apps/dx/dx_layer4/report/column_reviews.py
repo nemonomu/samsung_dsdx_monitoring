@@ -4,11 +4,19 @@ import logging
 
 from django.utils.dateparse import parse_datetime
 
+from apps.dx.dx_layer1.collection_issues.queries import daily_batch_ids
 from apps.dx.dx_layer1.column_statistics.reviews import (
     KST, Review, context_for, environment, review_comparisons, review_keys,
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _current_comparison(scope):
+    data = review_comparisons(*scope)
+    day = next(row for row in data['daily'] if row['date'] == str(scope[-1]))
+    keys = {row['column']: review_keys(context_for(data, row)) for row in data['comparisons']}
+    return keys, set(day.get('batch_ids', ()))
 
 
 def column_review_report(target_date):
@@ -17,8 +25,10 @@ def column_review_report(target_date):
     ).values('fingerprint', 'source_date', 'context', 'active', 'history')
     entries = []
     comparisons = {}
+    source_batches = {}
     for record in records.iterator():
         context = record['context']
+        registered_batches = set(context.get('batch_ids') or ())
         history = record['history']
         for index, event in enumerate(history):
             if event.get('action') != 'confirm':
@@ -33,24 +43,37 @@ def column_review_report(target_date):
             scope = (
                 context['country'], context['product'], context['retailer'], record['source_date'],
             )
-            state = 'cancelled'
-            if record['active'] and index == len(history) - 1:
-                if scope not in comparisons:
+            active = record['active'] and index == len(history) - 1
+            if active and scope not in comparisons:
+                try:
+                    comparisons[scope] = _current_comparison(scope)
+                except Exception:
+                    logger.exception('Could not verify current column review for %s', scope)
+                    comparisons[scope] = None
+            keys, compared_batches = comparisons.get(scope) or ({}, ())
+
+            # The comparison may select only the latest batch. Check the raw
+            # data day before treating an unselected batch as deleted.
+            batches_unknown = False
+            if not registered_batches.issubset(compared_batches):
+                if scope not in source_batches:
                     try:
-                        data = review_comparisons(*scope)
-                        comparisons[scope] = {
-                            row['column']: review_keys(context_for(data, row))
-                            for row in data['comparisons']
-                        }
+                        source_batches[scope] = set(daily_batch_ids(*scope, scope[-1]).get(str(scope[-1]), ()))
                     except Exception:
-                        logger.exception('Could not verify current column review for %s', scope)
-                        comparisons[scope] = None
-                current = comparisons[scope]
-                if current is None:
-                    state = 'unknown'
-                else:
-                    state = ('applied' if record['fingerprint'] in current.get(context['column'], ())
-                             else 'not_applied')
+                        logger.exception('Could not verify remaining batches for %s', scope)
+                        source_batches[scope] = None
+                remaining = source_batches[scope]
+                if remaining is not None and not registered_batches.issubset(remaining):
+                    continue
+                batches_unknown = remaining is None
+
+            if batches_unknown or (active and comparisons[scope] is None):
+                state = 'unknown'
+            elif active:
+                state = ('applied' if record['fingerprint'] in keys.get(context['column'], ())
+                         else 'not_applied')
+            else:
+                state = 'cancelled'
 
             entries.append({
                 'country': scope[0], 'product': scope[1], 'retailer': scope[2],

@@ -133,9 +133,13 @@ def check_export():
         assert page.evaluate('value => DXDailyFile.supports(value)', content)
         assert not page.evaluate('DXDailyFile.supports("<p>Legacy document</p>")')
         # Only static content and local fragment links may survive a stored document edit.
-        dirty = content.replace('<h2>', '<img src="https://example.invalid/x"><h2 onclick="alert(1)">', 1)
+        page.evaluate('''() => {
+            const download = DXDailyFile.download;
+            DXDailyFile.download = html => download(html.replace(
+                '<h2>', '<img src="https://example.invalid/x"><h2 onclick="alert(1)">'));
+        }''')
         with page.expect_download() as download:
-            page.evaluate('html => DXDailyFile.download(html)', dirty)
+            page.get_by_role('button', name='발송용 HTML 다운로드').click()
         file = Path(directory) / download.value.suggested_filename
         assert DAY in file.name
         download.value.save_as(file)
@@ -145,6 +149,7 @@ def check_export():
         page.context.set_offline(True)
         page.goto(file.as_uri())
         assert not page.locator('script,link,img,iframe,form,[src],a:not([href^="#"])').count()
+        assert reviews.locator('.dr-column-review-item').count() == 2
         assert '현재 판정 반영' in reviews.inner_text()
         assert '정상 확인 <script>COLLECTION_MEMO</script>' in reviews.inner_text()
         assert page.evaluate('Array.from(document.links).every(a => document.getElementById(a.hash.slice(1)))')
