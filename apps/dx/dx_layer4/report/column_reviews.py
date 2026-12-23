@@ -19,6 +19,23 @@ def _current_comparison(scope):
     return keys, set(day.get('batch_ids', ()))
 
 
+def _unique_confirmations(entries):
+    seen = set()
+    unique = []
+    for entry in sorted(entries, key=lambda row: row['registered_at']):
+        memo = ' '.join((entry['memo'] or '').split())
+        day = entry['source_date']
+        if memo.startswith((day + ' ', day + '[')):
+            memo = memo[len(day):].lstrip()
+        key = (entry['country'], entry['product'], entry['retailer'], day, entry['column'],
+               entry['baseline'], entry['current'], entry['status'], entry['state'], memo)
+        if memo and key in seen:
+            continue
+        seen.add(key)
+        unique.append(entry)
+    return unique
+
+
 def column_review_report(target_date):
     records = Review.objects.filter(
         environment=environment(), source_date__lte=target_date,
@@ -82,4 +99,4 @@ def column_review_report(target_date):
                 'current': context['current'], 'baseline': context['baseline'],
                 'status': context['status'], 'state': state, 'memo': event.get('memo', ''),
             })
-    return sorted(entries, key=lambda entry: entry['registered_at'])
+    return _unique_confirmations(entries)

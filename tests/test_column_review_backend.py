@@ -283,6 +283,36 @@ class ColumnReviewTests(TestCase):
         self.assertNotIn('/private-attachment', str(entries))
         compare.assert_called_once_with('SIEL', 'REF', 'Amazon', source_day)
 
+    def test_daily_report_keeps_first_of_two_identical_approvals_without_batch_ids(self):
+        day = date(2026, 12, 23)
+        row = dict(ROW, column='sku_status', current=1, baseline=6)
+        data = dict(CONTEXT, country='SIEL', product='REF', comparison_date=str(day),
+                    daily=[dict(date=str(day), total=387, raw_total=387, batch_ids=['remaining'])],
+                    comparisons=[row])
+        context = api.context_for(data, row)
+        context.pop('batch_ids')
+        memo = '[정상] 냉장고 검색 결과 48개에서 상품별 광고 표시를 확인함.'
+        confirmations = [
+            ('14:57:51', 393, 0, memo),
+            ('14:01:17', 392, 0, f'{day} {memo}'),
+            ('15:00:00', 391, 2, memo),
+        ]
+        for at, total, observed, text in confirmations:
+            snapshot = dict(context, current=observed, total=total, raw_total=total)
+            ColumnNormalReview.objects.create(
+                fingerprint=api.fingerprint(snapshot), context=snapshot, source_date=day,
+                environment=snapshot['environment'], active=True,
+                history=[dict(action='confirm', at=f'{day}T{at}+09:00', memo=text)],
+            )
+
+        with patch('apps.dx.dx_layer4.report.column_reviews.review_comparisons', return_value=data):
+            entries = column_review_report(day)
+
+        self.assertEqual([('14:01:17', 0, 'not_applied'), ('15:00:00', 2, 'not_applied')],
+                         [(item['registered_at'][11:19], item['current'], item['state']) for item in entries])
+        self.assertEqual(f'{day} {memo}', entries[0]['memo'])
+        self.assertEqual(3, ColumnNormalReview.objects.count())
+
     def test_daily_report_excludes_confirmations_that_included_a_deleted_batch(self):
         from django.test import RequestFactory
         from apps.dx.dx_layer4.report import api as report_api
