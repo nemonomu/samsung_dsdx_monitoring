@@ -2,7 +2,7 @@
 import copy
 import io
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -82,6 +82,59 @@ class ColumnReviewTests(TestCase):
         self.assertEqual(20, data['decisions'][0]['current'])
         self.assertTrue(ColumnNormalReview.objects.get().active)
         self.assertEqual(1, ColumnStatisticsNoteEntry.objects.count())
+
+    def test_december_23_deduplicates_notes_using_first_text_and_keeps_evidence(self):
+        day = str(notes.MEMO_CLEANUP_DATE)
+        older = '2026-12-22'
+        earliest = ('2026-12-23 [정상] 냉장고 검색 결과 48개에서 브랜드·부속품 광고를 제외하고 '
+                    '상품별 광고 표시를 확인함. 해당 표시가 없었고 당일 수집 상품과 일치한 37개의 광고값도 '
+                    '비어 있어 화면과 일치함.')
+        repeated = earliest.removeprefix(day + ' ').replace('37개의', '37개의 ').rstrip('.')
+        today = {**TARGET, 'source_date': day, 'inspection_date': day}
+        self.context['source_date'] = day
+        with patch.object(notes.timezone, 'localdate', return_value=notes.MEMO_CLEANUP_DATE):
+            key = str(uuid4())
+            saved = self.client.post(NOTES, {**today, 'text': earliest,
+                                            'request_id': key, 'images': image_file()})
+            self.assertEqual(201, saved.status_code, saved.content)
+            ColumnStatisticsNoteEntry.objects.filter(request_id=key).update(
+                created_at=datetime(2026, 12, 23, 4, 53, tzinfo=timezone.utc),
+            )
+            token = self.client.get(PREFIX, today).json()['token']
+            decided = self.client.post(PREFIX, {**today, 'token': token, 'action': 'hold',
+                                                'memo': repeated, 'memo_in_notes': '1',
+                                                'images': image_file()})
+            self.assertEqual(200, decided.status_code, decided.content)
+            self.assertFalse(decided.json()['review']['active'])
+            history = ColumnNormalReview.objects.get().history
+            history[0]['at'] = '2026-12-23T05:57:00+00:00'
+            ColumnNormalReview.objects.update(history=history)
+            for minute, text in enumerate(('별점 수 10개 값 점검', '별점 수 11개 값 점검')):
+                key = str(uuid4())
+                self.assertEqual(201, self.client.post(NOTES, {
+                    **today, 'text': text, 'request_id': key,
+                }).status_code)
+                ColumnStatisticsNoteEntry.objects.filter(request_id=key).update(
+                    created_at=datetime(2026, 12, 23, 6, minute, tzinfo=timezone.utc),
+                )
+            for _ in range(2):
+                self.assertEqual(201, self.client.post(NOTES, {
+                    **today, 'source_date': older, 'text': repeated, 'request_id': str(uuid4()),
+                }).status_code)
+
+            data = self.client.get(NOTES, today).json()
+            entries = data['notes']['offer']
+            self.assertEqual([earliest, '별점 수 10개 값 점검', '별점 수 11개 값 점검'],
+                             [entry['text'] for entry in entries])
+            self.assertEqual(2, len(entries[0]['images']))
+            self.assertEqual(repeated, data['decisions'][0]['memo'])
+            previous = self.client.get(NOTES, {**today, 'source_date': older}).json()
+            self.assertEqual(2, len(previous['notes']['offer']))
+            counts = self.client.get(NOTES, {
+                'summary': '1', 'start_date': older, 'end_date': day,
+            }).json()['counts']
+            self.assertCountEqual([2, 3], [row[-1] for row in counts])
+            self.assertEqual(5, ColumnStatisticsNoteEntry.objects.count())
 
     def test_large_note_images_use_existing_storage_and_are_compressed_on_save(self):
         capture = io.BytesIO()

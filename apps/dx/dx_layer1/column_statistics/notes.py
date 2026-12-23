@@ -31,6 +31,10 @@ from .reviews import image_url, read_images
 from .services import EXCLUDED_COLUMNS, catalog
 
 
+# The duplicate cleanup applies to the requested data date only.
+MEMO_CLEANUP_DATE = date(2026, 12, 23)
+
+
 def selection(data):
     country, product, retailer, column = (data.get(k) for k in ('country', 'product', 'retailer', 'column'))
     if not all(isinstance(v, str) for v in (country, product, retailer, column)):
@@ -91,22 +95,55 @@ def decisions_for(scope, column, day):
     return sorted(decisions, key=lambda entry: (entry['source_date'], entry['at']), reverse=True)
 
 
+def review_memo(decision):
+    if decision['action'] != 'confirm' and not decision.get('memo_in_notes'):
+        return None
+    memo, images = decision.get('memo') or '', decision.get('images') or []
+    if not memo and not images:
+        return None
+    return {'text': memo, 'images': images, 'created_at': decision['at'],
+            'created_by': decision['username']}
+
+
+def merge_images(target, entry):
+    if entry.get('images'):
+        unique = {image['url']: image for image in (*target.get('images', ()), *entry['images'])}
+        target['images'] = list(unique.values())
+
+
+def cleanup_day_memos(entries):
+    day = MEMO_CLEANUP_DATE
+    prefix = re.compile(
+        rf'^\s*(?:{day.year}\s*[-./년]\s*)?{day.month}\s*[-./월]\s*{day.day}(?:\s*일|\.)?'
+        r'(?!\d)(?:\s+|(?=\[)|$)'
+    )
+    ordered = sorted(entries, key=lambda entry: parse_datetime(entry['created_at']))
+    grouped = []
+    for entry in ordered:
+        text = prefix.sub('', normalize('NFKC', entry['text']), count=1)
+        first = next((candidate for candidate, original in grouped if same_memo(original, text)), None)
+        if first is None:
+            grouped.append((entry, text))
+        else:
+            merge_images(first, entry)
+    return [entry for entry, _ in grouped]
+
+
 def add_review_memos(entries, decisions, day):
-    for decision in decisions:
-        if decision['source_date'] != str(day) or decision['action'] != 'confirm':
-            continue
-        memo, images = decision.get('memo') or '', decision.get('images') or []
-        if not memo and not images:
-            continue
+    review_notes = [memo for decision in decisions if decision['source_date'] == str(day)
+                    and (memo := review_memo(decision)) is not None]
+    if day == MEMO_CLEANUP_DATE:
+        entries[:] = cleanup_day_memos([*entries, *review_notes])
+        return
+    for note in review_notes:
+        memo = note['text']
         matching = next((entry for entry in entries if same_memo(entry['text'], memo)), None)
         if matching is None and not memo and entries:
             matching = entries[0]
         if matching is None:
-            entries.append({'text': memo, 'images': images, 'created_at': decision['at'],
-                            'created_by': decision['username']})
-        elif images:
-            unique = {image['url']: image for image in (*matching.get('images', ()), *images)}
-            matching['images'] = list(unique.values())
+            entries.append(note)
+        else:
+            merge_images(matching, note)
 
 
 def note_images(query):
@@ -191,7 +228,29 @@ def note_summary(data):
     for key in ColumnStatisticsNote.objects.filter(period | Q(source_date__isnull=True), **scope).exclude(
             text='').values_list(*keys):
         counts[key] = counts.get(key, 0) + 1
+    if start <= MEMO_CLEANUP_DATE <= end:
+        counts.update(cleanup_day_counts(scope, keys))
     return JsonResponse({'counts': [[*key, count] for key, count in counts.items()]})
+
+
+def cleanup_day_counts(scope, keys):
+    day = MEMO_CLEANUP_DATE
+    entries = defaultdict(list)
+    for model in (ColumnStatisticsNoteEntry, ColumnStatisticsNote):
+        for row in model.objects.filter(**scope, source_date=day).exclude(text='').values_list(
+                *keys, 'text', 'created_at'):
+            entries[tuple(row[:-2])].append({'text': row[-2], 'created_at': row[-1].isoformat()})
+    reviews = ColumnNormalReview.objects.filter(environment=scope['environment'], source_date=day)
+    for field in ('country', 'product'):
+        if field in scope:
+            reviews = reviews.filter(**{f'context__{field}': scope[field]})
+    for context, history in reviews.values_list('context', 'history').iterator():
+        retailer = retailer_token(context['retailer'])
+        if scope.get('retailer', retailer) != retailer:
+            continue
+        key = (context['country'], context['product'], retailer, context['column'], day)
+        entries[key].extend(memo for decision in history if (memo := review_memo(decision)) is not None)
+    return {key: len(cleanup_day_memos(notes)) for key, notes in entries.items()}
 
 
 def assign_legacy(identity, day, legacy_id, revision):

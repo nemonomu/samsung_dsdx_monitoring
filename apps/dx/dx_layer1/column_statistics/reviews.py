@@ -184,13 +184,15 @@ def review(request):
         if expected != stamp:
             return JsonResponse({'error':'수집 결과 또는 검수 이력이 변경됐습니다. 창을 다시 열어 확인하세요.'}, status=409)
         action, memo = payload.get('action'), payload.get('memo', '').strip()
-        if action not in ('confirm', 'hold', 'cancel') or len(memo) > 1000:
-            raise ValueError('처리 동작과 설명(최대 1,000자)을 확인하세요.')
+        memo_in_notes = payload.get('memo_in_notes') == '1'
+        memo_limit = 2000 if memo_in_notes else 1000
+        if action not in ('confirm', 'hold', 'cancel') or len(memo) > memo_limit or '\x00' in memo:
+            raise ValueError(f'처리 동작과 설명(최대 {memo_limit:,}자)을 확인하세요.')
         if action in ('confirm', 'hold') and (row['status'] not in ('abnormal', 'review') or (record and record.active)):
             raise ValueError('아직 정상 확인하지 않은 이상·확인 필요 항목만 처리할 수 있습니다.')
         if action == 'cancel' and (not record or not record.active or not memo):
             raise ValueError('정상 확인된 항목인지 확인하고 취소 사유를 입력하세요.')
-        images = read_images(request.FILES.getlist('images')) if action == 'confirm' else []
+        images = read_images(request.FILES.getlist('images')) if action == 'confirm' or memo_in_notes else []
         with transaction.atomic():
             record, _ = Review.objects.get_or_create(fingerprint=digest, defaults={
                 'environment':environment(), 'source_date':context['source_date'], 'context':context})
@@ -199,6 +201,8 @@ def review(request):
             now = timezone.now()
             entry = dict(action=action, memo=memo, username=request.user.get_username(),
                          at=now.isoformat(), images=[])
+            if memo_in_notes:
+                entry['memo_in_notes'] = True
             if not Review.objects.filter(pk=record.pk, revision=revision).update(
                     active=action == 'confirm', revision=revision+1):
                 raise IntegrityError('Concurrent column review')

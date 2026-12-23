@@ -21,7 +21,6 @@
     const review = document.getElementById('ccs-note-review');
     const reviewStatus = document.getElementById('ccs-note-review-status');
     const reviewActions = document.getElementById('ccs-note-review-actions');
-    const reviewReason = document.getElementById('ccs-note-review-reason');
     const endpoint = '/dx/layer1/api/column-statistics/notes/';
     const reviewEndpoint = '/dx/layer1/api/column-review/';
     const reviewLabels = {confirm: '정상 확인', hold: '보류', cancel: '정상 확인 취소'};
@@ -56,7 +55,6 @@
         input.readOnly = saving;
         assign.disabled = saving;
         reviewActions.querySelectorAll('button').forEach(button => {button.disabled = saving;});
-        reviewReason.readOnly = saving;
     }
 
     function legacyTime(note) {
@@ -330,7 +328,7 @@
         views.hidden = notice.hidden = true;
         review.open = false;
         reviewActions.hidden = true;
-        reviewReason.value = reviewStatus.textContent = '';
+        reviewStatus.textContent = '';
         selectView('day');
         input.value = '';
         updateControls();
@@ -464,7 +462,6 @@
             previous === 'hold' ? '보류 · 자동 판정 유지' : '자동 판정 · ' + window.ColumnComparison.labels[comparison.status];
         const canReview = ['abnormal', 'review'].includes(comparison.status);
         reviewActions.hidden = !canReview && !decision.active;
-        reviewReason.placeholder = decision.active ? '취소 사유를 입력하세요.' : '판정 사유를 입력할 수 있습니다.';
         reviewActions.querySelectorAll('[data-review-action]').forEach(button => {
             button.hidden = button.dataset.reviewAction === 'cancel' ? !decision.active : decision.active;
         });
@@ -492,11 +489,11 @@
     reviewActions.addEventListener('click', async event => {
         const action = event.target.closest('[data-review-action]')?.dataset.reviewAction;
         const editor = active;
-        if (!action || !editor?.review || saving) return;
-        const memo = reviewReason.value.trim();
+        if (!action || !editor?.data || !editor.review || saving) return;
+        const memo = input.value.trim();
         if (action === 'cancel' && !memo) {
-            reviewStatus.textContent = '정상 확인 취소 사유를 입력하세요.';
-            reviewReason.focus();
+            reviewStatus.textContent = '위 메모 입력칸에 정상 확인 취소 사유를 입력하세요.';
+            input.focus();
             return;
         }
         saving = true;
@@ -504,12 +501,16 @@
         try {
             const {target, token} = editor.review;
             const body = new FormData();
-            Object.entries({...target, token, action, memo}).forEach(([key, value]) => body.append(key, value));
+            Object.entries({...target, token, action, memo, memo_in_notes: '1'})
+                .forEach(([key, value]) => body.append(key, value));
+            pendingImages.forEach(({file}) => body.append('images', file, file.name || 'capture.png'));
             const result = await request(reviewEndpoint, {
                 method: 'POST', headers: {'X-CSRFToken': csrf()}, body,
             });
             editor.review = {...editor.review, ...result};
-            reviewReason.value = '';
+            input.value = '';
+            editor.submission = null;
+            releaseImages();
             window.ColumnAlertCache?.invalidate(target, target.inspection_date);
             document.dispatchEvent(new CustomEvent('column-review-saved', {detail: {target, comparison: result.comparison}}));
             showReview(editor);

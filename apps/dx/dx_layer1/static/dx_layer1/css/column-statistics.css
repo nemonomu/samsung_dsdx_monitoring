@@ -83,7 +83,6 @@
 .ccs-note-history details small {display:block;margin-top:4px}
 .ccs-note-history summary,.ccs-note-review summary {cursor:pointer}
 .ccs-note-review {border-top:1px solid #dbe5eb;margin-top:12px;padding-top:10px}
-.ccs-note-review textarea {min-height:62px}
 .ccs-note-actions {display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .ccs-note-actions button {padding:7px 14px;border-radius:6px;cursor:pointer}
 .ccs-note-actions button[type=button] {border:1px solid #ccd9e3;background:white;color:inherit}

@@ -142,9 +142,11 @@ with patch.dict(os.environ, {'DJANGO_ALLOW_ASYNC_UNSAFE':'true'}), patch.object(
     assert dialog.evaluate('(el)=>el.scrollWidth <= el.clientWidth')
     dialog.locator('#ccs-note-day-view').click()
     dialog.locator('#ccs-note-review summary').click()
-    dialog.locator('#ccs-note-review-reason').fill('다시 확인 필요')
+    expect(dialog.locator('textarea')).to_have_count(1)
+    dialog.locator('#ccs-note-text').fill('다시 확인 필요')
     dialog.get_by_role('button',name='정상 확인 취소',exact=True).click()
     expect(dialog.locator('#ccs-note-review-status')).to_contain_text('자동 판정')
+    expect(dialog.locator('#ccs-note-history')).to_contain_text('다시 확인 필요')
     assert not ColumnNormalReview.objects.get(context__column='offer').active
     assert ColumnReviewImage.objects.filter(review__isnull=False).count()==1
     assert len(ColumnNormalReview.objects.get(context__column='offer').history)==2
