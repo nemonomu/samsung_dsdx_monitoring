@@ -21,6 +21,7 @@ def check_column_reviews(page):
     assert applied.locator('.dr-column-review-field strong').inner_text() == '정상'
     assert applied.locator('.dr-column-review-normal').is_visible()
     assert '등록 당시 판정 이상' in applied.inner_text()
+    assert applied.locator('.dr-column-review-memo').inner_text() == '할인 표시 확인'
     assert '14:01:17 KST' in unapplied.inner_text()
     assert '정상 확인 <script>COLLECTION_MEMO</script>' in unapplied.inner_text()
 

@@ -69,6 +69,19 @@ class ScopedCacheContractTests(unittest.TestCase):
         for scope in (('americas', 2), ('americas', 4), ('global', 2), (None, 2), ('global', 4)):
             self.assertEqual(self.value(scope), 'before', scope)
 
+    def test_column_memo_writes_invalidate_report_cache(self):
+        middleware = cache.MonitoringCacheInvalidationMiddleware(lambda request: JsonResponse({'ok': True}))
+        path = '/dx/layer1/api/column-statistics/notes/'
+        for request in (self.factory.post(path, {'country': 'SEA'}),
+                        self.factory.post(path, {'country': 'SEA'}, content_type='application/json')):
+            self.seed()
+            self.value((None, 4), lambda: 'before')
+            middleware(request)
+            self.assertIsNone(self.value((None, 4)))
+            self.assertIsNone(self.value(('americas', 4)))
+            self.assertEqual('before', self.value(('global', 4)))
+            self.assertEqual('before', self.value(('americas', 2)))
+
     def test_failed_unclassified_write_invalidates_before_and_after(self):
         self.seed()
         def fail(request):

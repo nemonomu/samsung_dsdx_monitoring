@@ -283,6 +283,43 @@ class ColumnReviewTests(TestCase):
         self.assertNotIn('/private-attachment', str(entries))
         compare.assert_called_once_with('SIEL', 'REF', 'Amazon', source_day)
 
+    def test_daily_report_reads_separately_saved_memo_for_confirmed_source_date(self):
+        source_day, report_day = date(2026, 12, 23), date(2026, 12, 24)
+        row = dict(ROW, column='fastest_delivery')
+        data = dict(CONTEXT, product='LDY', retailer='Lowes', comparison_date=str(source_day),
+                    daily=[dict(date=str(source_day), total=300, raw_total=300)], comparisons=[row])
+        self.context, self.row = api.context_for(data, row), row
+        target = dict(country='SEA', product='LDY', retailer='Lowes', column='fastest_delivery',
+                      source_date=str(source_day), inspection_date=str(report_day))
+        with patch.object(api.timezone, 'now', return_value=datetime.fromisoformat('2026-12-24T04:10:00+00:00')):
+            response = self.client.post(NOTES, {**target, 'text': '배송 문구 확인', 'request_id': str(uuid4())})
+            self.assertEqual(201, response.status_code, response.content)
+            memo_key = response.json()['note']['memo_key']
+            unrelated = self.client.post(NOTES, {**target, 'source_date': '2026-12-22',
+                                                 'text': '전날 수집 메모', 'request_id': str(uuid4())})
+            self.assertEqual(201, unrelated.status_code, unrelated.content)
+            token = self.client.get(PREFIX, target).json()['token']
+            result = self.client.post(PREFIX, {**target, 'token': token, 'action': 'confirm',
+                                               'memo': '', 'memo_in_notes': '1'})
+            self.assertEqual(200, result.status_code, result.content)
+        with patch.object(api.timezone, 'now', return_value=datetime.fromisoformat('2026-12-24T15:00:00+00:00')):
+            future = self.client.post(NOTES, {**target, 'text': '다음 검수일 추가 메모', 'request_id': str(uuid4())})
+            self.assertEqual(201, future.status_code, future.content)
+
+        with patch('apps.dx.dx_layer4.report.column_reviews.review_comparisons', return_value=data):
+            entry, = column_review_report(report_day)
+            self.assertEqual(('applied', '2026-12-23', '배송 문구 확인'),
+                             (entry['state'], entry['source_date'], entry['memo']))
+            self.assertNotIn('_memo_key', entry)
+            edit = {**target, 'action': 'edit', 'memo_key': memo_key, 'memo_revision': 0,
+                    'text': '배송 문구 재확인'}
+            self.assertEqual(200, self.client.post(NOTES, edit, content_type='application/json').status_code)
+            self.assertEqual('배송 문구 재확인', column_review_report(report_day)[0]['memo'])
+            deletion = {**edit, 'action': 'delete', 'memo_revision': 1}
+            self.assertEqual(200, self.client.post(NOTES, deletion, content_type='application/json').status_code)
+            entry, = column_review_report(report_day)
+            self.assertEqual(('applied', ''), (entry['state'], entry['memo']))
+
     def test_daily_report_keeps_first_of_two_identical_approvals_without_batch_ids(self):
         day = date(2026, 12, 23)
         row = dict(ROW, column='sku_status', current=1, baseline=6)

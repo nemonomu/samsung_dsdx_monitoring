@@ -39,7 +39,7 @@ def report_data(request):
 
         if request.method == 'GET' and authenticated and request.GET.get('refresh') != '1':
             data = monitoring_cached_value(
-                'layer4-report-grouped-v7' if compact else 'layer4-daily-report-v2',
+                'layer4-report-grouped-v8' if compact else 'layer4-daily-report-v2',
                 target_date.isoformat(), load, scope=(None, 4),
                 cacheable=lambda result: (result.get('success') is True
                                           and not (result.get('sem_tv_observation') or {}).get('error')

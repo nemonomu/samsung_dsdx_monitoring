@@ -1,10 +1,15 @@
 """Layer 1 column confirmations registered on the report day."""
 
 import logging
+from datetime import date, datetime, time, timedelta
 
 from django.utils.dateparse import parse_datetime
 
+from apps.dx.dx_document.manual_catalog import retailer_token
 from apps.dx.dx_layer1.collection_issues.queries import daily_batch_ids
+from apps.dx.dx_layer1.column_statistics.notes import (
+    display_memos, memo_changes, scoped_day_memos, source_keys,
+)
 from apps.dx.dx_layer1.column_statistics.reviews import (
     KST, Review, context_for, environment, review_comparisons, review_keys,
 )
@@ -43,10 +48,35 @@ def _unique_confirmations(entries):
     return unique
 
 
+def _attach_report_memos(entries, target_date, env):
+    visible = {}
+    cutoff = datetime.combine(target_date + timedelta(days=1), time.min, KST)
+    for entry in entries:
+        key = entry.pop('_memo_key')
+        scope = (entry['country'], entry['product'], retailer_token(entry['retailer']),
+                 entry['column'], entry['source_date'])
+        if scope not in visible:
+            country, product, retailer, column, source_date = scope
+            day = date.fromisoformat(source_date)
+            identity = dict(environment=env, country=country, product=product, retailer=retailer, column=column)
+            memos = scoped_day_memos(identity, day, created_before=cutoff)
+            visible[scope] = display_memos(memos, memo_changes(identity, day), day)
+        texts = []
+        for memo in visible[scope]:
+            keys = source_keys(memo)
+            if key in keys or (entry['state'] == 'applied' and any(
+                    note_key.startswith(('note:', 'legacy:')) for note_key in keys)):
+                if text := memo['text'].strip():
+                    texts.append(text)
+        entry['memo'] = '\n'.join(dict.fromkeys(texts))
+    return entries
+
+
 def column_review_report(target_date):
+    env = environment()
     records = Review.objects.filter(
-        environment=environment(), source_date__lte=target_date,
-    ).values('fingerprint', 'source_date', 'context', 'active', 'history')
+        environment=env, source_date__lte=target_date,
+    ).values('pk', 'fingerprint', 'source_date', 'context', 'active', 'history')
     entries = []
     comparisons = {}
     source_batches = {}
@@ -105,5 +135,6 @@ def column_review_report(target_date):
                 'registered_at': registered_at.isoformat(),
                 'current': context['current'], 'baseline': context['baseline'],
                 'status': context['status'], 'state': state, 'memo': event.get('memo', ''),
+                '_memo_key': f"review:{record['pk']}:{index}",
             }, bool(registered_batches)))
-    return _unique_confirmations(entries)
+    return _attach_report_memos(_unique_confirmations(entries), target_date, env)

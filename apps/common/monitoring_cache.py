@@ -261,8 +261,7 @@ old result after a write. Legacy layer URLs use the same invalidation path.
                                  '/layer1/retail/api/backup/',
                                  '/dx/layer2/api/admin-review/check/',
                                  '/layer2/api/admin-review/check/',
-                                 '/dx/layer1/rank/api/review/',
-                                 '/dx/layer1/api/column-statistics/notes/'):
+                                 '/dx/layer1/rank/api/review/'):
             return self.get_response(request)
         invalidate = (request.method not in ('GET', 'HEAD', 'OPTIONS')
                       and request.path_info.startswith((

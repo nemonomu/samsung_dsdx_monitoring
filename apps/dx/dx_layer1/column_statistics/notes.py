@@ -77,10 +77,11 @@ def same_memo(left, right):
     )))
 
 
-def decisions_for(scope, column, day):
+def decisions_for(scope, column, day, *, include_earlier=True):
+    period = {'source_date__lte': day} if include_earlier else {'source_date': day}
     records = ColumnNormalReview.objects.filter(
         environment=scope['environment'], context__country=scope['country'],
-        context__product=scope['product'], context__column=column, source_date__lte=day,
+        context__product=scope['product'], context__column=column, **period,
     ).order_by('-source_date', '-pk')
     decisions = []
     for record in records.iterator():
@@ -103,7 +104,7 @@ def review_memo(decision):
     if not memo and not images:
         return None
     return {'text': memo, 'images': images, 'created_at': decision['at'], 'memo_key': decision.get('memo_key'),
-            'created_by': decision['username']}
+            'created_by': decision.get('username', '')}
 
 
 def source_keys(entry):
@@ -181,12 +182,19 @@ def display_memos(entries, changes, day=None):
     return visible
 
 
-def scoped_day_memos(scope, day):
+def scoped_day_memos(scope, day, *, created_before=None):
+    period = {'source_date': day}
+    if created_before is not None:
+        period['created_at__lt'] = created_before
     entries = [serialize(note) for note in note_images(
-        ColumnStatisticsNoteEntry.objects.filter(**scope, source_date=day).order_by('-pk'))]
+        ColumnStatisticsNoteEntry.objects.filter(**scope, **period).order_by('-pk'))]
     entries.extend(serialize(note) for note in ColumnStatisticsNote.objects.filter(
-        **scope, source_date=day).exclude(text=''))
-    add_review_memos(entries, decisions_for(scope, scope['column'], day), day)
+        **scope, **period).exclude(text=''))
+    decisions = decisions_for(scope, scope['column'], day, include_earlier=False)
+    if created_before is not None:
+        decisions = [entry for entry in decisions if (at := parse_datetime(entry['at'])) is not None
+                     and at.tzinfo is not None and at < created_before]
+    add_review_memos(entries, decisions, day)
     return entries
 
 

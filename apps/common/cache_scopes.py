@@ -54,6 +54,12 @@ def write_scopes(request):
         except Exception:
             return ()
         return _country_scope(country, (1, 4))
+    if path == '/layer1/api/column-statistics/notes/':
+        try:
+            data = request.POST if request.content_type == 'multipart/form-data' else _json(request)
+            return _country_scope(data.get('country'), (4,))
+        except Exception:
+            return ()
     if path == '/layer1/api/retail-reviews/':
         context = _json(request).get('context')
         return _country_scope(context.get('country'), (1, 4)) if isinstance(context, dict) else ()
