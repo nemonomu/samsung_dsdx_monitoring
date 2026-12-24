@@ -179,6 +179,13 @@ def sem_account_key_sql(product_line, column):
     return f"CASE WHEN {key} = '{_SAMS_CLUB_SOURCE_ALIAS}' THEN '{sams_key}' ELSE {key} END"
 
 
+def sem_copy_account_name(product_line, retailer):
+    """Map the display label to the stored account for copy-only SQL."""
+    if sem_tv_observation_retailer(product_line, retailer) == _SAMS_CLUB:
+        return _SAMS_CLUB_SOURCE_ALIAS
+    return retailer
+
+
 def sem_start_date(product_line, retailer):
     if sem_tv_observation_retailer(product_line, retailer):
         return SEM_TV_OBSERVATION_START

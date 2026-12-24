@@ -315,6 +315,13 @@ class IssueTests(TestCase):
         with self.assertRaises(ValueError):
             sql_queries('SEA','TV',"Walmart';DROP TABLE x",TARGET)
 
+    def test_sams_club_issue_copy_queries_use_source_account(self):
+        queries = sql_queries('SEM', 'TV', "Sam's Club", date(2026, 12, 24))
+        for sql in queries.values():
+            self.assertIn("WHERE account_name = 'samsclub'", sql)
+            self.assertIn("'2026-12-24'", sql)
+            self.assertNotIn("sam''s club", sql)
+
     def test_scan_from_october_incremental_new_launch_and_failure_retains_coverage(self):
         def counts(country,product,retailer,end,days):
             return {'country':country,'product':product,'retailer':retailer,'columns':['offer'],

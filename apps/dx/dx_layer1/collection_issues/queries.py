@@ -5,7 +5,7 @@ import hashlib
 from django.core.cache import cache
 from apps.common.db import dx_connection
 from apps.common.seib_retail import CARREFOUR_START, ECI_APPLIANCE_START, is_carrefour_tv, is_eci_appliance
-from apps.common.sem_retail import sem_tv_observation_retailer
+from apps.common.sem_retail import sem_copy_account_name, sem_tv_observation_retailer
 from apps.dx.dx_layer1.column_statistics.dates import active_from, day_range_sql, day_sql, date_column
 from apps.dx.dx_layer1.column_statistics.services import select_source
 from apps.dx.dx_layer1.seuk_retail.sources import TV_START, new_tv_retailer
@@ -113,8 +113,11 @@ def sql_queries(country, product, retailer, source_date):
     # become SQL literals. These queries are displayed/copied, never executed here.
     literal = lambda v: "'" + str(v).replace("'", "''") + "'"
     aliases = ', '.join(literal(v) for v in dict.fromkeys(_retailer_params(account)))
+    copy_name = sem_copy_account_name(source['key'], retailer)
+    account_scope = (f'account_name = {literal(copy_name)}' if copy_name != retailer else
+                     f"LOWER(BTRIM(CAST(source.{source['account_column']} AS TEXT))) IN ({aliases})")
     where = (f"FROM {source['table_name']} AS source\n"
-             f"WHERE LOWER(BTRIM(CAST(source.{source['account_column']} AS TEXT))) IN ({aliases})\n"
+             f"WHERE {account_scope}\n"
              f"  AND {day_sql(source)} = {literal(source_date)}")
     if country == 'SEIB' and is_carrefour_tv(product, retailer):
         where += "\n  AND NULLIF(BTRIM(source.batch_id), '') IS NOT NULL"

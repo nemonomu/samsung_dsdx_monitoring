@@ -11,7 +11,10 @@ class SemTvCrossfieldTests(unittest.TestCase):
         query = services.build_sem_display_query(SEM_SOURCE_CONFIG['sem_tv'], '2026-11-28', ["Sam's Club"],
                                                  rows=[{'account_name': 'samsclub', 'item': '123', 'id': 1}])
         self.assertIn("item IN ('123')", query)
-        self.assertIn("'samsclub'", query)
+        self.assertIn("\nFROM dx_sem.dx_sem_tv_retail_com\nWHERE account_name = 'samsclub'", query)
+        self.assertIn("latest.account_name = 'samsclub'", query)
+        self.assertIn('ORDER BY latest.id DESC LIMIT 1', query)
+        self.assertNotIn("sam''s club", query)
 
     day = date(2026, 11, 28)
     rule_id = 'sem_tv:mx_tv_savings_amount_match'
@@ -130,7 +133,8 @@ class SemTvCrossfieldTests(unittest.TestCase):
         rule = next(row for row in summary['rule_summary'] if row['rule_key'] == 'mx_tv_savings_amount_match')
         self.assertEqual(123, rule['rule_id'])
         self.assertEqual({'received': 2, 'checked': 1, 'failed': 1, 'review_count': 0}, rule['retailer_checks']['Walmart'])
-        self.assertIn("LOWER('Sam''s Club')", rule['query'])
+        self.assertIn("(account_name = 'samsclub'", rule['query'])
+        self.assertIn("latest.account_name = 'samsclub'", rule['query'])
         self.assertIn("BETWEEN '2026-11-27' AND '2026-11-28'", rule['query'])
         self.assertEqual(['Liverpool'], summary['rule_summary'][0]['retailers'])
         self.assertEqual(1, detail['total_anomalies'])

@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from psycopg2.errors import QueryCanceled
 
 from apps.common.source_dates import source_date_sql
-from apps.common.sem_retail import sem_account_key_sql, sem_start_date, sem_tv_observation_retailer
+from apps.common.sem_retail import sem_account_key_sql, sem_copy_account_name, sem_start_date, sem_tv_observation_retailer
 from apps.dx.dx_layer1.siel_retail import jiomart
 
 
@@ -321,6 +321,10 @@ def fetch_batch_details(cursor, check_type, product_line, source_date, retailer)
             copy_date_scope = f'{source_date_sql(column)} = %s'
             copy_account_scope = f'{account} = LOWER(%s)'
             if sem_tv:
+                copy_name = sem_copy_account_name(product_line, sem_tv)
+                if copy_name != sem_tv:
+                    copy_account_scope = 'account_name = %s'
+                    query_params[1] = copy_name
                 batch_filter = f'{normalized_batch} IS NULL' if row['batch_id'] is None else f'{normalized_batch} = %s'
         query = f"""SELECT *
 FROM {source['table_name']}

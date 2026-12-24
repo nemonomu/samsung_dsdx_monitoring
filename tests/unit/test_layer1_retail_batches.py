@@ -44,6 +44,19 @@ class RetailBatchTests(unittest.TestCase):
         self.assertEqual(('2026-09-21', 'Lowes'), params)
         self.assertIn('AND batch_id IS NULL', sql)
 
+    def test_sams_club_batch_copy_uses_source_account(self):
+        cursor = Mock()
+        cursor.fetchall.return_value = [{'batch_id': 's20261224_010000'}]
+        cursor.mogrify.return_value = b'SELECT *;'
+        batches.fetch_batch_details(cursor, 'sem_retail', 'sem_tv', '2026-12-24', "Sam's Club")
+        copy_sql, copy_params = cursor.mogrify.call_args.args
+        self.assertIn('AND account_name = %s', copy_sql)
+        self.assertNotIn('CASE WHEN', copy_sql)
+        self.assertEqual(('2026-12-24', 'samsclub', 's20261224_010000'), copy_params)
+        monitoring_sql, monitoring_params = cursor.execute.call_args.args
+        self.assertIn('CASE WHEN', monitoring_sql)
+        self.assertEqual(('2026-12-24', "sam's club"), monitoring_params)
+
     def test_seuk_tv_copies_one_raw_day_without_deriving_it_from_batch(self):
         cursor = Mock()
         cursor.fetchall.return_value = [{'batch_id': 'c20261123_012506'}]

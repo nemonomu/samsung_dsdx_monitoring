@@ -271,6 +271,8 @@ function _buildNullRetailDisplayQuery(fieldName, data, records, date, days, reta
     const isSeuk = /^dx_seuk\./.test(tableName);
     const isSiel = /^dx_siel\./.test(tableName);
     const isJiomart = isSiel && String(retailer || '').trim().toLowerCase() === 'jiomart';
+    const copySamsClub = reviewCopy && tableName === 'dx_sem.dx_sem_tv_retail_com'
+        && ["sam's club", 'samsclub'].includes(String(data.query_retailer || retailer).trim().toLowerCase());
     const dateExpression = isCostcoDryer
         ? `TO_CHAR(NULLIF(BTRIM(CAST(${dateColumn} AS TEXT)), '')::timestamptz AT TIME ZONE 'Asia/Seoul', 'YYYY-MM-DD')`
         : (isSeib || isSeuk) ? `LEFT(BTRIM(CAST(${dateColumn} AS TEXT)), 10)` : dateColumn;
@@ -278,18 +280,18 @@ function _buildNullRetailDisplayQuery(fieldName, data, records, date, days, reta
     const seibStart = (reviewCopy && data.copy_sql_start_date) || '2026-10-18';
     const startDate = isCostcoDryer && historyStart < '2026-10-09' ? '2026-10-09'
         : isSeib && historyStart < seibStart ? seibStart
-        : (isSeuk || isSiel) && data.active_from && historyStart < data.active_from ? data.active_from : historyStart;
+        : (isSeuk || isSiel || copySamsClub) && data.active_from && historyStart < data.active_from ? data.active_from : historyStart;
     const recordScope = [];
     if (items.length) recordScope.push(`item IN (${items.map(_tseSqlLiteral).join(', ')})`);
     if (ids.length) recordScope.push(`id IN (${ids.join(', ')})`);
     const recordFilter = recordScope.length > 1 ? `(${recordScope.join(' OR ')})` : recordScope[0];
-    const semTvBatchQuery = _buildSemTvBatchQuery(data, date, days, recordFilter);
+    const semTvBatchQuery = copySamsClub ? '' : _buildSemTvBatchQuery(data, date, days, recordFilter);
     if (semTvBatchQuery) return semTvBatchQuery;
     if (reviewCopy) {
         const zone = isSiel ? ' 00:00:00+09:00' : '';
         const kstDay = `(${dateColumn} AT TIME ZONE 'Asia/Seoul')::date`;
         const filters = [
-            `account_name = ${_tseSqlLiteral(accountName)}`, recordFilter,
+            `account_name = ${_tseSqlLiteral(copySamsClub ? 'samsclub' : accountName)}`, recordFilter,
         ];
         if (isJiomart) {
             filters.push(startDate === sourceDate

@@ -58,8 +58,8 @@
         var accountFilter = 'account_name = ' + literal(accountName);
         if (newSemTv || carrefourTv) {
             dateFilter = 'LEFT(BTRIM(CAST(' + config.dateColumn + ' AS TEXT)), 10) = ' + literal(day);
-            accountFilter = retailer === "Sam's Club"
-                ? "LOWER(BTRIM(account_name)) IN ('sam''s club', 'samsclub')"
+            accountFilter = newSemTv && retailer === "Sam's Club"
+                ? "account_name = 'samsclub'"
                 : 'LOWER(BTRIM(account_name)) = LOWER(' + literal(accountName) + ')';
             batchFilter = batch ? '= ' + literal(batch) : '= (SELECT batch_id FROM ' + config.table +
                 ' WHERE ' + dateFilter + ' AND ' + accountFilter +

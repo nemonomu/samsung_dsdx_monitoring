@@ -125,13 +125,13 @@ assert(idQuery.includes('id IN (9)'));
 assert(idQuery.includes("batch_id = 'b''2'"));
 assert(!idQuery.includes('item IN'));
 
-const semTv = setup('sem_tv_retail', 'SEM', 'dx_sem.dx_sem_tv_retail_com', 'crawl_datetime', "Sam's Club");
-Object.assign(semTv.data, {active_from: '2026-11-27', source_date: '2026-11-28', query_retailer: "Sam's Club"});
+const semTv = setup('sem_tv_retail', 'SEM', 'dx_sem.dx_sem_tv_retail_com', 'crawl_datetime', 'Walmart');
+Object.assign(semTv.data, {active_from: '2026-11-27', source_date: '2026-11-28'});
 const semTvSql = semTv.sandbox._buildNullRetailDisplayQuery(
-    'screen_size', semTv.data, [{id: 9, item: '000123'}], '2026-11-28', 5, "Sam's Club", false, true
+    'screen_size', semTv.data, [{id: 9, item: '000123'}], '2026-11-28', 5, 'Walmart', false, true
 );
 assert(semTvSql.includes("BETWEEN '2026-11-27' AND '2026-11-28'"));
-assert(semTvSql.includes("LOWER('Sam''s Club')"));
+assert(semTvSql.includes("LOWER('Walmart')"));
 assert(semTvSql.includes("NULLIF(BTRIM(latest.batch_id), '') IS NOT NULL"));
 assert(semTvSql.includes("item IN ('000123')"));
 assert(semTvSql.includes("= 'samsclub' THEN 'sam''s club'"));
@@ -151,10 +151,12 @@ assert(samsClub.html.includes('onclick="copyToClipboard(this.parentElement.nextE
 assert(samsClub.html.includes('SELECT id, crawl_datetime, item, retailer_sku_name, sku, product_url'));
 samsClub.tableOptions.onColumnsChanged([{key: 'item'}, {key: '_null_review_status'}, {key: 'sku'}]);
 const samsClubCopy = samsClub.queryNode.textContent;
-assert(samsClubCopy.startsWith('SELECT item, sku\nFROM dx_sem.dx_sem_tv_retail_com\nWHERE '));
-assert(samsClubCopy.includes("BETWEEN '2026-12-22' AND '2026-12-24'"));
-assert(samsClubCopy.includes("= 'samsclub' THEN 'sam''s club'"));
-assert(samsClubCopy.includes("item IN ('980041822', '981017722')"));
-assert(samsClubCopy.includes('SELECT latest.batch_id'));
+assert.strictEqual(samsClubCopy, `SELECT item, sku
+FROM dx_sem.dx_sem_tv_retail_com
+WHERE account_name = 'samsclub'
+  AND item IN ('980041822', '981017722')
+  AND crawl_datetime >= '2026-12-22'
+  AND crawl_datetime < '2026-12-25'
+ORDER BY item, crawl_datetime;`);
 
 console.log('Layer2 NULL detail SQL appears beside the item list for every retail country.');

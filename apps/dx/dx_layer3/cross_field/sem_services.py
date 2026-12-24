@@ -16,6 +16,7 @@ from apps.common.sem_retail import (
     get_sem_editable_columns,
     get_sem_table_columns,
     active_sem_retailers,
+    sem_copy_account_name,
     sem_start_date,
     sem_account_key_sql,
     sem_tv_observation_retailer,
@@ -417,23 +418,33 @@ def build_sem_display_query(source, source_date, retailers, days=3, rows=None, f
     scopes = []
     column = source['date_column']
     source_day = source_date_sql(column)
+    key = source['source_key']
+    table = source['table_name']
+    use_source_alias = any(sem_tv_observation_retailer(key, retailer) == 'Walmart' for retailer in retailers)
+    outer = 'source' if use_source_alias else table.rsplit('.', 1)[-1]
     for retailer in retailers:
-        scope = 'account_name = ' + literal(retailer)
-        new_tv = sem_tv_observation_retailer(source['source_key'], retailer)
+        new_tv = sem_tv_observation_retailer(key, retailer)
+        copy_name = sem_copy_account_name(key, retailer)
+        scope = 'account_name = ' + literal(copy_name)
         if new_tv:
-            launch = sem_start_date(source['source_key'], retailer)
-            account = sem_account_key_sql(source['source_key'], 'source.account_name')
-            latest_account = sem_account_key_sql(source['source_key'], 'latest.account_name')
-            scope = (
-                f'{account} = LOWER({literal(retailer)})'
+            launch = sem_start_date(key, retailer)
+            if copy_name == new_tv:
+                account = sem_account_key_sql(key, f'{outer}.account_name')
+                scope = f'{account} = LOWER({literal(new_tv)})'
+                latest_account_scope = f"{sem_account_key_sql(key, 'latest.account_name')} = {account}"
+            else:
+                latest_account_scope = f'latest.account_name = {literal(copy_name)}'
+            scope += (
                 f' AND {source_day} BETWEEN {literal(max(start, launch))} AND {literal(end)}'
-                f' AND batch_id = (SELECT latest.batch_id FROM {source["table_name"]} latest'
-                f' WHERE {source_date_sql("latest." + column)} = {source_date_sql("source." + column)}'
-                f' AND {latest_account} = {account}'
+                f' AND batch_id = (SELECT latest.batch_id FROM {table} latest'
+                f' WHERE {source_date_sql("latest." + column)} = {source_date_sql(outer + "." + column)}'
+                f' AND {latest_account_scope}'
                 " AND NULLIF(BTRIM(latest.batch_id), '') IS NOT NULL ORDER BY latest.id DESC LIMIT 1)"
             )
         if rows is not None:
-            targets = [row for row in rows if (sem_tv_observation_retailer(source['source_key'], row.get('account_name')) or str(row.get('account_name') or '').strip()).casefold() == retailer.casefold()]
+            retailer_key = (new_tv or retailer).casefold()
+            targets = [row for row in rows if (sem_tv_observation_retailer(key, row.get('account_name'))
+                       or str(row.get('account_name') or '').strip()).casefold() == retailer_key]
             items = sorted({str(row['item']) for row in targets if not _blank(row.get('item'))})
             ids = [row['id'] for row in targets if _blank(row.get('item'))]
             conditions = []
@@ -451,8 +462,8 @@ def build_sem_display_query(source, source_date, retailers, days=3, rows=None, f
     where = scopes[0] if len(scopes) == 1 else '(' + ' OR '.join(f'({scope})' for scope in scopes) + ')'
     date_scope = (f"  AND {date_expression} >= '{start}'\n"
                   f"  AND {date_expression} < '{end + timedelta(days=1)}'\n")
-    has_new_tv = any(sem_tv_observation_retailer(source['source_key'], r) for r in retailers)
-    table = source['table_name'] + (' source' if has_new_tv else '')
+    if use_source_alias:
+        table += ' source'
     return (f"SELECT {columns}\nFROM {table}\nWHERE {where if scopes else 'FALSE'}\n"
             + ('' if new_tv_rule else date_scope) + f'ORDER BY item, {column};')
 
