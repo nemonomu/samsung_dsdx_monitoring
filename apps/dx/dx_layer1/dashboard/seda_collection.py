@@ -1,5 +1,5 @@
 """Casas Bahia D-DAY receipt only; SEDA D-1 inspection stays independent."""
-from datetime import date, datetime, time
+from datetime import date, datetime
 
 from django.conf import settings
 
@@ -7,6 +7,7 @@ from apps.common.db import dx_connection
 from apps.common.seda_retail import SEDA_SOURCE_CONFIG
 from apps.common.sea_collection import KST
 from apps.common.source_dates import source_date_sql
+from apps.dx.dx_layer1.common.retail_deadlines import apply_dday_zero_count, dday_window
 from .collection_receipts import receipt_state
 
 from .collection_revisions import batch_revision
@@ -39,8 +40,8 @@ def fetch_collection(cursor, source, target_date, *, revision_only=False, with_r
 
 def get_collection_status(target_date, now, *, read=None):
     day = date.fromisoformat(str(target_date))
-    start = datetime.combine(day, time(9), KST)
-    end = datetime.combine(day, time(15), KST)
+    window = dday_window('SEDA', 'casasbahia')
+    start, end = (datetime.combine(day, point, KST) for point in window)
     current = now.replace(tzinfo=KST) if now.tzinfo is None else now.astimezone(KST)
     phase = 'pending' if current < start else 'collecting' if current < end else 'complete'
     rows = []
@@ -72,8 +73,9 @@ def get_collection_status(target_date, now, *, read=None):
                 row['status'] = ('collecting' if receipt == 'running' else 'unconfirmed' if current >= end else 'collecting' if row['count']
                                  else 'scheduled' if phase == 'pending' else 'waiting')
                 row['collection_phase'] = row['status']
+            apply_dday_zero_count(row, day, current, window)
         except Exception:
             row.update(status='error', count=None, main_count=None, bsr_count=None)
         rows.append(row)
     return dict(country='SEDA', source_date=str(day), retailers=rows,
-                display_time_basis='DB 원본', collection_window='KST 09:00~15:00')
+                display_time_basis='DB 원본', collection_window=f'KST {start:%H:%M}~{end:%H:%M}')

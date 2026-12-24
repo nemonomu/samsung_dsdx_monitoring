@@ -413,6 +413,7 @@ function renderRetailCheck(check, checkIdx) {
     }).join(' · ');
     const homedepotWindow = timeInfo.homedepot || { start_kst: '13:00', end_kst: '14:00' };
     const afternoonWindow = timeInfo.bestbuy_lowes || (newSeaSchedule ? {start_kst: '13:00', end_kst: '18:00'} : null);
+    const afternoonInspection = timeInfo.afternoon_inspection;
 
     const timeHeader = '<div class="time-slot-item" style="margin-bottom: 16px;">' +
         '<div class="time-slot-header" style="cursor: default;">' +
@@ -421,11 +422,14 @@ function renderRetailCheck(check, checkIdx) {
                 '<span class="time-slot-time" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;">' +
                     '<span class="utc">[오전] US(NY) ' + amUsTime + ' ' + kstLabel + ' ' + amInfo.kst +
                         ' / 수집 완료 시간 KST ' + amCompletion + ' (' + amRetailerTimes + ')</span>' +
+                    (afternoonInspection ? '<span class="utc">Best Buy · Lowe’s · Walmart · Costco · Home Depot: 전날 KST ' +
+                        esc(afternoonInspection.start_kst) + '~' + esc(afternoonInspection.end_kst) +
+                        ' 수집 · 검수일 ' + esc(afternoonInspection.cutoff_kst) + ' 마감</span>' :
                     '<span class="utc">[오후] US(NY) ' + pmUsTime + ' ' + kstLabel + ' ' + pmInfo.kst +
                         ' / 수집 완료 시간 KST ' + pmCompletion + ' (' + pmRetailerTimes + ')</span>' +
                     '<span class="utc">HomeDepot REF·LDY: KST ' + esc(homedepotWindow.start_kst) + ' 시작 / ' + esc(homedepotWindow.end_kst) + ' 완료 예정 · 최소 수집 건수 미판정</span>' +
                     (afternoonWindow ? '<span class="utc">Best Buy TV·REF·LDY·LDY_DRYER / Lowe’s REF·LDY·LDY_DRYER: KST ' +
-                        esc(afternoonWindow.start_kst) + ' 시작 / ' + esc(afternoonWindow.end_kst) + ' 완료 예정 (10/26 수집분부터)</span>' : '') +
+                        esc(afternoonWindow.start_kst) + ' 시작 / ' + esc(afternoonWindow.end_kst) + ' 완료 예정 (10/26 수집분부터)</span>' : '')) +
                 '</span>' +
             '</div>' +
         '</div>' +

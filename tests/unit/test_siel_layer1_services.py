@@ -161,7 +161,7 @@ class SielLayer1ServiceTests(unittest.TestCase):
         self._set_counts({})
 
         result = self.service.get_layer1_stats(
-            object(), date(2026, 8, 11), datetime(2026, 8, 11, 8, 29)
+            object(), date(2026, 8, 11), datetime(2026, 8, 11, 6, 29)
         )
 
         self.assertEqual('COLLECTING', result['check']['status'])
@@ -186,7 +186,7 @@ class SielLayer1ServiceTests(unittest.TestCase):
             for item in result['failed_items']
         ))
 
-    def test_collected_category_turns_ok_while_other_categories_keep_collecting(self):
+    def test_flipkart_missing_after_0630_while_amazon_waits_for_0830(self):
         self._set_counts({
             'siel_tv': [
                 {'retailer': 'Amazon', 'actual_count': 240},
@@ -195,13 +195,15 @@ class SielLayer1ServiceTests(unittest.TestCase):
         })
 
         check = self.service.get_layer1_stats(
-            object(), date(2026, 8, 11), datetime(2026, 8, 11, 7, 0)
+            object(), date(2026, 8, 11), datetime(2026, 8, 11, 6, 30)
         )['check']
 
         self.assertEqual('OK', check['categories'][0]['status'])
-        self.assertEqual('COLLECTING', check['categories'][1]['status'])
-        self.assertEqual('COLLECTING', check['categories'][2]['status'])
-        self.assertEqual('COLLECTING', check['status'])
+        for category in check['categories'][1:]:
+            self.assertEqual('CRITICAL', category['status'])
+            self.assertEqual({'Amazon': 'COLLECTING', 'Flipkart': 'CRITICAL'},
+                             {row['retailer']: row['status'] for row in category['retailers']})
+        self.assertEqual('CRITICAL', check['status'])
 
     def test_future_date_is_pending(self):
         self._set_counts({})

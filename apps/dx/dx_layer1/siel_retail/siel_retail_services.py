@@ -2,6 +2,8 @@
 
 from datetime import date, datetime, timedelta, timezone
 
+from apps.dx.dx_layer1.common.retail_deadlines import daily_window, window_phase
+
 from apps.common.inspection_dates import resolve_monitoring_date
 from apps.common.siel_retail import (
     SIEL_CHECK_TYPE,
@@ -89,7 +91,9 @@ def _build_category(cursor, product_line, source, target_date, phase, now):
     for retailer_name in source['retailers']:
         data = actual_by_retailer.get(retailer_name.lower(), {})
         actual = int(data.get('actual_count') or 0)
-        status = _status_for_count(actual, phase)
+        window = daily_window('SIEL', retailer_name.lower())
+        retailer_phase = window_phase(_as_date(contract['source_date']), now, window) if window else phase
+        status = _status_for_count(actual, retailer_phase)
         retailers.append({
             'retailer': display_siel_retailer(retailer_name),
             'batch_id': (
@@ -106,6 +110,9 @@ def _build_category(cursor, product_line, source, target_date, phase, now):
             'rate': round(actual / SIEL_EXPECTED_COUNT * 100, 1),
             'status': status,
         })
+        if window:
+            retailers[-1].update(collection_phase=retailer_phase,
+                                 collection_window=f'KST {window[0]:%H:%M}~{window[1]:%H:%M}')
 
     expected_total = SIEL_EXPECTED_COUNT * len(retailers)
     expected_scope_actual = sum(row['actual'] for row in retailers)
@@ -155,24 +162,17 @@ def get_layer1_stats(cursor, target_date, now=None):
     ]
 
     failed_items = []
-    if phase == 'complete':
-        for category in categories:
-            for retailer in category['retailers']:
-                if retailer['status'] != 'CRITICAL':
-                    continue
-                failed_items.append({
-                    'source': (
-                        f"SIEL {category['category']} "
-                        f"({retailer['retailer']})"
-                    ),
-                    'error_type': (
-                        '수집 건수 없음'
-                        if retailer['actual'] == 0 else '수집 건수 부족'
-                    ),
-                        'expected': None if retailer['retailer'] == jiomart.RETAILER else f'>= {SIEL_OK_THRESHOLD}',
-                    'actual': retailer['actual'],
-                    'timestamp': category['source_date'],
-                })
+    for category in categories:
+        for retailer in category['retailers']:
+            if retailer['status'] != 'CRITICAL' or retailer.get('collection_phase', phase) != 'complete':
+                continue
+            failed_items.append({
+                'source': f"SIEL {category['category']} ({retailer['retailer']})",
+                'error_type': '수집 건수 없음' if retailer['actual'] == 0 else '수집 건수 부족',
+                'expected': None if retailer['retailer'] == jiomart.RETAILER else f'>= {SIEL_OK_THRESHOLD}',
+                'actual': retailer['actual'],
+                'timestamp': category['source_date'],
+            })
 
     expected_total = sum(category['expected'] for category in categories)
     actual_total = sum(category['actual'] for category in categories)

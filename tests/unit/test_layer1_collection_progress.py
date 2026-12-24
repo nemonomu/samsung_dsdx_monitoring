@@ -19,8 +19,8 @@ NOW = datetime(2026, 12, 4, 12, tzinfo=progress.KST)
 
 
 class CollectionProgressTests(TestCase):
-    def test_dday_running_collection_is_abnormal_after_instance_stop(self):
-        now = datetime(2026, 12, 4, 17, 0, tzinfo=progress.KST)
+    def test_dday_running_collection_is_abnormal_at_18_kst(self):
+        now = datetime(2026, 12, 4, 18, 0, tzinfo=progress.KST)
         row = {'retailer': 'Costco', 'product': 'TV', 'count': 100, 'main_count': 100,
                'bsr_count': 100, 'batch_id': 'batch', 'status': 'collecting',
                'collection_phase': 'collecting'}
@@ -72,6 +72,8 @@ class CollectionProgressTests(TestCase):
     def test_instance_stop_marks_missing_at_each_deadline(self):
         for country, retailers in progress.INSTANCE_STOP.items():
             for retailer, stop in retailers.items():
+                if progress.daily_window(country, retailer):
+                    continue
                 with self.subTest(country=country, retailer=retailer):
                     at_stop = datetime.combine(DAY, stop, progress.KST)
                     for now, count, bsr, expired in (
@@ -89,6 +91,36 @@ class CollectionProgressTests(TestCase):
                         deadline_passed = expired or (country == 'SEA' and retailer != 'amazon')
                         self.assertEqual('CRITICAL' if deadline_passed else 'COLLECTING', row['status'])
                         self.assertEqual(deadline_passed, row['instance_deadline_passed'])
+
+    def test_daily_deadlines_use_inspection_date_and_current_raw_count(self):
+        cases = (
+            ('SEA', 'Bestbuy', 0, 0), ('SEA', 'Lowes', 0, 0), ('SEA', 'Walmart', 0, 0),
+            ('SEA', 'Costco', 0, 0), ('SEA', 'HomeDepot', 0, 0),
+            ('SEDA', 'Casas Bahia', 0, 0), ('SEDA', 'Magalu', 9, 0),
+            ('SIEL', 'Flipkart', 6, 30), ('TSE', 'Homepro', 11, 30),
+            ('SEM', 'Liverpool', 12, 0), ('SEM', 'HomeDepot', 12, 0), ('SEM', 'Coppel', 12, 0),
+            ('SEM', "Sam’s Club", 12, 0), ('SEM', 'Walmart', 15, 30),
+        )
+        for country, retailer, hour, minute in cases:
+            at = NOW.replace(hour=hour, minute=minute)
+            source = progress.live_day(country, at)
+            for now, raw, expected in (
+                    (at - timedelta(seconds=1), 0, 'VERIFYING'), (at, 0, 'CRITICAL'),
+                    (at + timedelta(days=1), 0, 'CRITICAL'), (at, 59, 'OK'), (at, None, 'ERROR')):
+                with self.subTest(country=country, retailer=retailer, now=now, raw=raw):
+                    row = dict(retailer=retailer, status='ERROR' if raw is None else 'OK', raw_count=raw,
+                               main_count=0, batch_id='batch' if raw else None)
+                    result = {'check': {'status': row['status'], 'source_date': str(source),
+                                       'categories': [{'name': 'TV', 'retailers': [row]}]}}
+                    with patch.object(progress, 'receipt_state', return_value=None):
+                        progress.apply_progress(Mock(), country, result, DAY, now)
+                    if hour == 0 and now < at:
+                        self.assertEqual('PENDING', row['status'])
+                    else:
+                        self.assertEqual(expected, row['status'])
+                        self.assertEqual(expected, result['check']['status'])
+                    if expected == 'CRITICAL':
+                        self.assertEqual(str(source), result['failed_items'][0]['timestamp'])
 
     def test_sea_previous_day_completed_receipt_and_amazon_today(self):
         now = datetime(2026, 12, 4, 9, tzinfo=progress.KST)

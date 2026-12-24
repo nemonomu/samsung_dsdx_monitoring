@@ -1,5 +1,5 @@
 import logging
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 
 from django.conf import settings
 from psycopg2 import Error
@@ -10,7 +10,8 @@ from apps.common.sea_collection import (
     KST, collection_schedule, homedepot_source_enabled,
     AFTERNOON_RETAILERS, afternoon_collection_phase,
 )
-from apps.dx.dx_layer1.common.collection_progress import apply_dday_progress, as_kst
+from apps.dx.dx_layer1.common.collection_progress import apply_dday_progress, as_kst, retailer_key
+from apps.dx.dx_layer1.common.retail_deadlines import apply_dday_zero_count, dday_window
 from apps.dx.dx_layer1.retail import costco, homedepot_dryer
 from .collection_receipts import receipt_state
 from .collection_repositories import SOURCES, fetch_collection
@@ -22,6 +23,7 @@ logger = logging.getLogger(__name__)
 def get_collection_status(target_date, now=None, *, read=None):
     current = as_kst(now or datetime.now(KST))
     current = current.replace(tzinfo=KST) if current.tzinfo is None else current.astimezone(KST)
+    day = date.fromisoformat(str(target_date))
     rows = []
     for source in SOURCES:
         retailer, product, _table, _column = source
@@ -34,26 +36,24 @@ def get_collection_status(target_date, now=None, *, read=None):
         home_dryer = homedepot_dryer.matches(product, retailer)
         if home_dryer and not homedepot_dryer.enabled(target_date):
             continue
-        scheduled = collection_schedule(target_date, retailer)
+        window = dday_window('SEA', retailer_key(retailer))
+        scheduled = datetime.combine(day, window[0], KST) if window else collection_schedule(target_date, retailer)
+        end = datetime.combine(day, window[1], KST) if window else None
         row = {'retailer': retailer, 'product': product,
                'source_date': str(target_date), 'scheduled_at': scheduled.isoformat() if scheduled else None,
                'count': 0, 'main_count': 0, 'bsr_count': 0,
                'last_collected_at': None, 'batch_id': None,
                'status': 'scheduled' if scheduled and current < scheduled else 'waiting'}
+        if end:
+            row['scheduled_end_at'] = end.isoformat()
         if afternoon:
-            row['scheduled_end_at'] = (scheduled + timedelta(hours=5)).isoformat()
             row['schedule_phase'] = phase
-        if retailer == 'Costco':
-            row['scheduled_end_at'] = (scheduled + timedelta(hours=2)).isoformat()
-        elif retailer == 'HomeDepot' and not home_dryer:
-            row['scheduled_end_at'] = (scheduled + timedelta(hours=1)).isoformat()
         enabled = retailer != 'HomeDepot' or homedepot_source_enabled(target_date)
         if enabled:
             started = monotonic()
             try:
                 if read:
-                    complete = (phase == 'complete' or date.fromisoformat(str(target_date)) < current.date()
-                                or (retailer == 'Costco' and costco.complete(target_date, current)))
+                    complete = current >= end if end else day < current.date()
                     counts = read(fetch_collection, source, ('SEA', product, retailer), complete)
                 else:
                     with dx_connection() as (_conn, cursor):
@@ -75,14 +75,11 @@ def get_collection_status(target_date, now=None, *, read=None):
                     elif row['count']:
                         row['status'] = 'received'
                         if retailer == 'Costco' and product.upper() == 'REF' and row['bsr_count'] != 100:
-                            row['status'] = 'abnormal' if costco.complete(target_date, current) else 'partial'
-                    elif retailer == 'Costco' and costco.complete(target_date, current):
-                        row['status'] = 'uncollected'
+                            row['status'] = 'abnormal' if current >= end else 'partial'
                 elif receipt != 'committed':
-                    end = datetime.fromisoformat(row['scheduled_end_at']) if row.get('scheduled_end_at') else None
                     if receipt == 'running':
                         row['status'] = 'collecting'
-                    elif (end and current >= end) or current.date() > target_date:
+                    elif (end and current >= end) or current.date() > day:
                         row['status'] = 'unconfirmed'
                     elif row['count']:
                         row['status'] = 'collecting'
@@ -98,6 +95,7 @@ def get_collection_status(target_date, now=None, *, read=None):
                 row['collection_phase'] = ('complete' if row['status'] in
                                            ('received', 'uncollected', 'rank_mismatch', 'abnormal')
                                            else row['status'])
+                apply_dday_zero_count(row, day, current, window)
             except Exception as exc:
                 logger.warning('D-DAY read failed for SEA %s %s on %s after %.3fs: %s (%s)',
                                retailer, product, target_date, monotonic() - started,

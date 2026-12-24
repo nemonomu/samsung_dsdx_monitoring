@@ -75,7 +75,7 @@ def daily_batch_ids(country, product, retailer, start, end):
         cursor.execute(
             f"SELECT {day}, ARRAY_AGG(DISTINCT {batch} ORDER BY {batch}) FILTER (WHERE {batch} IS NOT NULL) "
             f"FROM {source['table_name']} source WHERE {_retailer_condition(source, account, include_unassigned=False)} "
-            f"AND ({day}) BETWEEN %s AND %s GROUP BY 1 ORDER BY 1",
+            f"AND {day_range_sql(source)} GROUP BY 1 ORDER BY 1",
             _retailer_params(account) + [str(start), str(end)])
         return {str(day): list(ids or []) for day, ids in cursor.fetchall()}
 

@@ -15,6 +15,7 @@ from apps.common.sea_collection import (
     AFTERNOON_COLLECTION_WINDOW, WALMART_TV_START,
 )
 from apps.dx.dx_layer1.common.context import SECTION_TITLES
+from apps.dx.dx_layer1.common.retail_deadlines import daily_window, dday_window
 
 from . import retail_repositories as repo
 from . import costco, bestbuy_dryer, homedepot_dryer, lowes_dryer
@@ -503,6 +504,12 @@ def get_layer1_stats(cursor, target_date, now=None):
         'bestbuy_lowes': (dict(AFTERNOON_COLLECTION_WINDOW)
                           if afternoon_schedule_enabled(_inspection_value(target_date), 'Bestbuy') else None),
     }
+    if retail_time_info['bestbuy_lowes']:
+        start, end = dday_window('SEA', 'bestbuy')
+        retail_time_info['afternoon_inspection'] = {
+            'start_kst': f'{start:%H:%M}', 'end_kst': f'{end:%H:%M}',
+            'cutoff_kst': f"{daily_window('SEA', 'bestbuy')[1]:%H:%M}",
+        }
 
     check = {
         'name': SECTION_TITLES['retail'],

@@ -143,7 +143,7 @@ class TseLayer1ServiceTests(unittest.TestCase):
         self.assertEqual(
             'TSE 태국 TV/REF/LDY 일일 수집 현황', check['description']
         )
-        self.assertEqual('KST 09:00~10:30', check['collection_window'])
+        self.assertEqual('KST 09:00~11:30', check['collection_window'])
         self.assertEqual('OK', check['status'])
         self.assertEqual([], result['failed_items'])
         self.assertEqual(['TV', 'REF', 'LDY'], [c['category'] for c in check['categories']])
@@ -238,7 +238,7 @@ class TseLayer1ServiceTests(unittest.TestCase):
         self.assertEqual(300, tv['actual'])
         self.assertEqual(300, tv['expected'])
 
-    def test_time_phases_use_kst_0900_to_1030(self):
+    def test_time_phases_use_kst_0900_to_1130(self):
         self._set_counts({
             product_line: [{
                 'retailer': 'Homepro',
@@ -255,7 +255,7 @@ class TseLayer1ServiceTests(unittest.TestCase):
             object(), date(2026, 8, 10), datetime(2026, 8, 10, 10, 29)
         )['check']
         complete = self.service.get_layer1_stats(
-            object(), date(2026, 8, 10), datetime(2026, 8, 10, 10, 30, 1)
+            object(), date(2026, 8, 10), datetime(2026, 8, 10, 11, 30)
         )['check']
 
         self.assertEqual(('pending', 'PENDING'), (pending['phase'], pending['status']))
@@ -265,14 +265,14 @@ class TseLayer1ServiceTests(unittest.TestCase):
         )
         self.assertEqual(('complete', 'OK'), (complete['phase'], complete['status']))
 
-    def test_zero_rows_change_from_collecting_to_critical_after_1030_kst(self):
+    def test_zero_rows_change_from_collecting_to_critical_at_1130_kst(self):
         self._set_counts({product_line: [] for product_line in SOURCE_CONFIG})
 
         collecting = self.service.get_layer1_stats(
-            object(), date(2026, 8, 10), datetime(2026, 8, 10, 10, 30)
+            object(), date(2026, 8, 10), datetime(2026, 8, 10, 11, 29, 59)
         )
         complete = self.service.get_layer1_stats(
-            object(), date(2026, 8, 10), datetime(2026, 8, 10, 10, 30, 1)
+            object(), date(2026, 8, 10), datetime(2026, 8, 10, 11, 30)
         )
 
         self.assertEqual('collecting', collecting['check']['phase'])

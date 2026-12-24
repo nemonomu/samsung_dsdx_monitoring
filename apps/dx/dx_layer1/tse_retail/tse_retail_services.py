@@ -2,6 +2,8 @@
 
 from datetime import date, datetime, timedelta, timezone
 
+from apps.dx.dx_layer1.common.retail_deadlines import daily_window, window_phase
+
 from apps.common.retail_columns import get_tse_retailer_columns
 from apps.common.tse_retail import (
     TSE_EXPECTED_COUNT,
@@ -46,12 +48,8 @@ def _as_date(value):
 
 
 def _collection_phase(target_date, now):
-    selected_date = _as_date(target_date)
-    if selected_date < now.date():
-        return 'complete'
-    if selected_date > now.date():
-        return 'pending'
-    return get_tse_collection_phase(now.time().replace(tzinfo=None))
+    clock = now.replace(tzinfo=_TSE_KST) if now.tzinfo is None else now.astimezone(_TSE_KST)
+    return window_phase(_as_date(target_date), clock, daily_window('TSE', 'homepro'))
 
 
 def _status_for_count(actual_count, phase):
@@ -108,7 +106,7 @@ def _configured_retailers(product_line):
     return retailers
 
 
-def _build_category(cursor, product_line, source, target_date, phase):
+def _build_category(cursor, product_line, source, target_date, phase, other_phase):
     rows = repo.get_latest_batch_counts(cursor, product_line, target_date)
     configured = _configured_retailers(product_line)
     actual_by_retailer = {}
@@ -142,7 +140,8 @@ def _build_category(cursor, product_line, source, target_date, phase):
         raw_count = int(data.get('actual_count') or 0)
         main_count = int(data.get('main_count') or 0)
         is_lotuss = retailer_key == TSE_LOTUSS_RETAILER
-        row_phase = 'complete' if phase == 'collecting' and raw_count > 0 else phase
+        retailer_phase = phase if retailer_key == 'homepro' else other_phase
+        row_phase = 'complete' if retailer_phase == 'collecting' and raw_count > 0 else retailer_phase
 
         if is_lotuss:
             history_rows = repo.get_previous_main_counts(
@@ -239,9 +238,12 @@ def _build_category(cursor, product_line, source, target_date, phase):
 def get_layer1_stats(cursor, target_date, now=None):
     """Return the independent TSE collection card for the Layer 1 dashboard."""
     current = now or _get_kst_now()
+    current = current.replace(tzinfo=_TSE_KST) if current.tzinfo is None else current.astimezone(_TSE_KST)
+    window = daily_window('TSE', 'homepro')
     phase = _collection_phase(target_date, current)
+    other_phase = get_tse_collection_phase(current.time().replace(tzinfo=None)) if _as_date(target_date) == current.date() else phase
     categories = [
-        _build_category(cursor, product_line, source, target_date, phase)
+        _build_category(cursor, product_line, source, target_date, phase, other_phase)
         for product_line, source in TSE_SOURCE_CONFIG.items()
     ]
 
@@ -290,7 +292,7 @@ def get_layer1_stats(cursor, target_date, now=None):
         'check_type': 'tse_retail',
         'status': _worst_status([category['status'] for category in categories]),
         'phase': phase,
-        'collection_window': 'KST 09:00~10:30',
+        'collection_window': f'KST {window[0]:%H:%M}~{window[1]:%H:%M}',
         'expected': expected_total,
         'actual': actual_total,
         'total': actual_total,

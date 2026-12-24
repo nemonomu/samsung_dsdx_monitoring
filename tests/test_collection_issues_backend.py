@@ -484,7 +484,8 @@ class VolumeIssueTests(TestCase):
         self.assertEqual([r.column for r in volume.hide_confirmed(list(Issue.objects.all()))],[volume.BATCH_COLUMN])
         req=RequestFactory().get('/',{'country':'SEG','inspection_date':'2026-10-26'})
         req.user=SimpleNamespace(is_authenticated=True)
-        self.assertEqual([r['kind'] for r in json.loads(api.listing(req).content)['issues']],['batches'])
+        with patch.object(api, 'daily_batch_ids', return_value={str(TARGET): ['a1', 'a2']}):
+            self.assertEqual([r['kind'] for r in json.loads(api.listing(req).content)['issues']],['batches'])
         review.active=False
         review.history.append({'action':'cancel','at':(NOW+timedelta(hours=1)).isoformat()})
         review.save()
@@ -495,6 +496,37 @@ class VolumeIssueTests(TestCase):
         self.reconcile(self.row(main=130),batches=['a1','a2'])
         self.assertEqual(len(volume.hide_confirmed(list(Issue.objects.all()))),3)
         self.assertEqual(review.history[0]['action'],'confirm')
+
+    def test_past_listing_resolves_siel_duplicate_batch_after_one_remains(self):
+        day = date(2026, 12, 23)
+        detected = datetime(2026, 12, 24, 9, 8, tzinfo=KST)
+        product = 'TV'
+        volume.reconcile('SIEL', product, 'Amazon', day, [], ['remaining', 'deleted'], now=detected)
+        issue = Issue.objects.get(column=volume.BATCH_COLUMN)
+        req = RequestFactory().get('/', {'country': 'SIEL', 'inspection_date': '2026-12-24'})
+        req.user = SimpleNamespace(is_authenticated=True)
+
+        with patch.object(api.timezone, 'now', return_value=detected + timedelta(minutes=30)), \
+                patch.object(api, 'daily_batch_ids', return_value={}) as batches:
+            response = api.listing(req)
+            self.assertEqual([issue.pk], [row['id'] for row in json.loads(response.content)['issues']])
+            with self.assertLogs(api.logger, level='ERROR'):
+                batches.side_effect = RuntimeError('source unavailable')
+                response = api.listing(req)
+            self.assertEqual([issue.pk], [row['id'] for row in json.loads(response.content)['issues']])
+            batches.reset_mock(side_effect=True)
+            batches.return_value = {str(day): ['remaining']}
+            for _ in range(2):
+                response = api.listing(req)
+                self.assertEqual([], json.loads(response.content)['issues'])
+            batches.assert_called_once_with('SIEL', product, 'Amazon', day, day)
+
+        issue.refresh_from_db()
+        self.assertEqual(('resolved', 2, 1), (issue.status, issue.observed_count, issue.current_count))
+        self.assertEqual(['remaining'], issue.evidence['batch_ids'])
+        events = list(issue.events.order_by('id'))
+        self.assertEqual(['detected', 'recovered'], [event.action for event in events])
+        self.assertEqual(['remaining', 'deleted'], events[0].evidence['batch_ids'])
 
     def test_uncertain_observation_cannot_resolve_and_column_scan_leaves_volume_alone(self):
         self.reconcile()

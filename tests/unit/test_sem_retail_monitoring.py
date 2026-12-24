@@ -301,7 +301,7 @@ class SemRetailConfigurationTests(unittest.TestCase):
             'SEM 멕시코 TV/REF/LDY 일일 수집 현황',
             result['check']['description'],
         )
-        self.assertEqual('KST 09:00~13:30', result['check']['collection_window'])
+        self.assertEqual('KST 09:00~15:30 (Walmart) · 나머지 12:00 마감', result['check']['collection_window'])
 
     def test_layer1_adds_homedepot_and_coppel_to_ref_and_ldy_only(self):
         def current_counts(_cursor, product_line, retailer, _target_date):
@@ -489,7 +489,7 @@ class SemRetailConfigurationTests(unittest.TestCase):
         self.assertEqual([], result['failed_items'])
 
     def test_layer1_review_respects_collection_window(self):
-        for hour, status in ((8, 'PENDING'), (10, 'COLLECTING'), (12, 'COLLECTING'), (13, 'COLLECTING'), (14, 'REVIEW')):
+        for hour, status in ((8, 'PENDING'), (10, 'COLLECTING'), (12, 'REVIEW'), (13, 'REVIEW'), (14, 'REVIEW')):
             with self.subTest(hour=hour):
                 result = self._count_stats(314, [264], hour=hour)
                 self.assertEqual(status, result['check']['status'])

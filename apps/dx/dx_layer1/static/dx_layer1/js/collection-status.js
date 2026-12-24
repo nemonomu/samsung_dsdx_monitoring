@@ -33,11 +33,11 @@ function ddaySummary(rows) {
         : rows.some(row => row.status === 'overdue') ? 'overdue'
         : rows.some(row => row.status === 'rank_mismatch') ? 'rank_mismatch'
         : rows.some(row => row.status === 'abnormal') ? 'abnormal'
+        : rows.some(row => row.status === 'uncollected') ? 'uncollected'
         : rows.some(row => row.status === 'collecting') ? 'collecting'
         : rows.some(row => row.status === 'unconfirmed') ? 'unconfirmed'
         : rows.every(row => row.status === 'received') ? 'received'
         : rows.some(row => row.status === 'received' || row.status === 'partial') ? 'partial'
-        : rows.some(row => row.status === 'uncollected') ? 'uncollected'
         : rows.every(row => row.status === 'scheduled') ? 'scheduled' : 'waiting';
     return { count, mainCount, bsrCount, status };
 }

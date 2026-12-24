@@ -10,7 +10,7 @@ from django.test import override_settings
 
 from apps.common.sea_collection import KST, afternoon_collection_phase
 from apps.common.source_dates import source_date_sql, source_date_value
-from apps.dx.dx_layer1.dashboard import collection_services as dday, collection_repositories as repo
+from apps.dx.dx_layer1.dashboard import collection_services as dday, collection_repositories as repo, seda_collection
 from apps.dx.dx_layer1.retail import retail_services as retail, bestbuy_dryer, lowes_dryer
 from apps.dx.dx_layer1.column_statistics.comparison import collection_complete
 
@@ -25,6 +25,23 @@ def connection():
 
 
 class SeaAfternoonScheduleTests(unittest.TestCase):
+    def test_18_kst_deadline_for_all_approved_dday_retailers(self):
+        before = datetime(2026, 10, 26, 17, 59, 59, tzinfo=KST)
+        at = datetime(2026, 10, 26, 18, tzinfo=KST)
+        zero = (0, None, None, 0, 0)
+        for now, expected in ((before, 'waiting'), (at, 'uncollected')):
+            with self.subTest(now=now):
+                for country, load, start, retailers in (
+                    ('SEA', dday.get_collection_status, 13, {'Bestbuy', 'Lowes', 'Walmart', 'Costco', 'HomeDepot'}),
+                    ('SEDA', seda_collection.get_collection_status, 9, {'Casas Bahia'}),
+                ):
+                    rows = load(DAY, now, read=lambda *args: zero)['retailers']
+                    self.assertEqual(retailers, {row['retailer'] for row in rows}, country)
+                    for row in rows:
+                        self.assertEqual(expected, row['status'])
+                        self.assertEqual(f'{DAY}T{start:02d}:00:00+09:00', row['scheduled_at'])
+                        self.assertEqual(f'{DAY}T18:00:00+09:00', row['scheduled_end_at'])
+
     def test_kst_boundaries_and_no_dst_shift(self):
         for day in (DAY, date(2026, 11, 2)):
             for hour, minute, phase in ((12, 59, 'pending'), (13, 0, 'collecting'),
@@ -46,7 +63,7 @@ class SeaAfternoonScheduleTests(unittest.TestCase):
         for hour, minute, count, status in ((12, 59, 0, 'scheduled'), (12, 59, 1, 'collecting'),
                 (13, 0, 0, 'waiting'), (13, 0, 1, 'collecting'),
                 (17, 59, 0, 'waiting'), (17, 59, 50, 'collecting'),
-                (18, 0, 0, 'unconfirmed'), (18, 0, 1, 'unconfirmed'), (18, 0, 300, 'unconfirmed')):
+                (18, 0, 0, 'uncollected'), (18, 0, 1, 'unconfirmed'), (18, 0, 300, 'unconfirmed')):
             with patch.object(dday, 'dx_connection', connection), patch.object(dday, 'fetch_collection',
                     return_value=(count, None, 'b1', count, 0)) as fetch:
                 data = dday.get_collection_status(DAY, datetime(2026, 10, 26, hour, minute, tzinfo=KST))
@@ -92,7 +109,7 @@ class SeaAfternoonScheduleTests(unittest.TestCase):
             fetch.return_value = (0, None, None, 0, 0)
             receipt.update(count=0, main_count=0, bsr_count=0)
             receipt_file.write_text(json.dumps(receipt), encoding='utf-8')
-            self.assertEqual('unconfirmed', status())
+            self.assertEqual('uncollected', status())
             receipt.update(outcome='empty')
             receipt_file.write_text(json.dumps(receipt), encoding='utf-8')
             self.assertEqual('uncollected', status())

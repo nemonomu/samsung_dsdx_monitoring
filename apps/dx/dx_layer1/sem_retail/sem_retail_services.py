@@ -14,10 +14,11 @@ from apps.common.sem_retail import (
     SEM_TV_OBSERVATION_RETAILERS,
     SEM_TV_OBSERVATION_START,
     SEM_DRYER_FIRST_SOURCE_DATE,
-    get_sem_collection_phase,
     get_sem_count_status,
     active_sem_retailers,
 )
+from apps.dx.dx_layer1.common.collection_progress import retailer_key
+from apps.dx.dx_layer1.common.retail_deadlines import daily_window, window_phase
 
 from . import sem_retail_repositories as repo
 
@@ -36,13 +37,8 @@ def _as_date(value):
     return date.fromisoformat(source_date_value(value))
 
 
-def _phase(target_date, now):
-    selected = _as_date(target_date)
-    if selected < now.date():
-        return 'complete'
-    if selected > now.date():
-        return 'pending'
-    return get_sem_collection_phase(now.time().replace(tzinfo=None))
+def _phase(target_date, now, retailer='Walmart'):
+    return window_phase(_as_date(target_date), now, daily_window('SEM', retailer_key(retailer)))
 
 
 def _worst(statuses):
@@ -91,12 +87,13 @@ def _retailer(cursor, product_line, retailer_name, source_date, phase):
     }
 
 
-def _tv_observation_rows(cursor, source_day, phase):
+def _tv_observation_rows(cursor, source_day, now):
     if source_day < str(SEM_TV_OBSERVATION_START):
         return []
-    counts = repo.get_tv_observation_counts(cursor, source_day) if phase != 'pending' else {}
+    counts = repo.get_tv_observation_counts(cursor, source_day) if _phase(source_day, now) != 'pending' else {}
     rows = []
     for retailer in SEM_TV_OBSERVATION_RETAILERS:
+        phase = _phase(source_day, now, retailer)
         current = counts.get(retailer.lower(), {})
         raw = current.get('raw_count', 0)
         main = current.get('main_count', 0)
@@ -117,24 +114,25 @@ def get_new_tv_receipts(cursor, target_date, now=None):
     mapping = resolve_monitoring_date(target_date, SEM_COUNTRY, 'sem_tv')
     current = now or datetime.now(_KST)
     current = current.replace(tzinfo=_KST) if current.tzinfo is None else current.astimezone(_KST)
-    phase = _phase(mapping['source_date'], current)
-    return mapping['source_date'], _tv_observation_rows(cursor, mapping['source_date'], phase)
+    return mapping['source_date'], _tv_observation_rows(cursor, mapping['source_date'], current)
 
 
-def _category(cursor, product_line, source, target_date, phase):
+def _category(cursor, product_line, source, target_date, now):
     mapping = resolve_monitoring_date(
         _as_date(target_date), SEM_COUNTRY, source['source_key']
     )
     retailers = [
         _retailer(
-            cursor, product_line, retailer_name, mapping['source_date'], phase
+            cursor, product_line, retailer_name, mapping['source_date'], _phase(mapping['source_date'], now, retailer_name)
         )
         for retailer_name in active_sem_retailers(product_line, mapping['source_date'])
     ]
     if product_line == 'sem_tv':
-        retailers.extend(_tv_observation_rows(cursor, mapping['source_date'], phase))
+        retailers.extend(_tv_observation_rows(cursor, mapping['source_date'], now))
     for row in retailers:
         decorate_row(row, 'SEM', product_line, mapping['source_date'])
+        start, end = daily_window('SEM', retailer_key(row['retailer']))
+        row['collection_window'] = f'KST {start:%H:%M}~{end:%H:%M}'
     expected_values = [row['expected'] for row in retailers]
     precise_values = [row['expected_precise'] for row in retailers]
     expected = (
@@ -175,26 +173,22 @@ def get_layer1_stats(cursor, target_date, now=None):
     current_time = now or datetime.now(_KST)
     phase = _phase(target_date, current_time)
     categories = [
-        _category(cursor, key, source, target_date, phase)
+        _category(cursor, key, source, target_date, current_time)
         for key, source in SEM_SOURCE_CONFIG.items()
         if key != 'sem_ldy_dryer' or _as_date(target_date) >= SEM_DRYER_FIRST_SOURCE_DATE
     ]
     failed = []
-    if phase == 'complete':
-        for category in categories:
-            for retailer in category['retailers']:
-                if retailer['status'] != 'CRITICAL':
-                    continue
-                failed.append({
-                    'source': (
-                        f"SEM {category['category']} "
-                        f"({retailer['retailer']})"
-                    ),
-                    'error_type': '수집 데이터 없음',
-                    'expected': retailer['expected'],
-                    'actual': retailer['actual'],
-                    'timestamp': category['source_date'],
-                })
+    for category in categories:
+        for retailer in category['retailers']:
+            if retailer['status'] != 'CRITICAL':
+                continue
+            failed.append({
+                'source': f"SEM {category['category']} ({retailer['retailer']})",
+                'error_type': '수집 데이터 없음',
+                'expected': retailer['expected'],
+                'actual': retailer['actual'],
+                'timestamp': category['source_date'],
+            })
     expected_values = [
         category['expected'] for category in categories
         if category['expected'] is not None
@@ -221,7 +215,7 @@ def get_layer1_stats(cursor, target_date, now=None):
             'check_type': SEM_CHECK_TYPE,
             'status': _worst([category['status'] for category in categories]),
             'phase': phase,
-            'collection_window': 'KST 09:00~13:30',
+            'collection_window': 'KST 09:00~15:30 (Walmart) · 나머지 12:00 마감',
             'expected': expected_total,
             'actual': actual_total,
             'total': actual_total,

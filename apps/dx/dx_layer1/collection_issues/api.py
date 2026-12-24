@@ -1,4 +1,5 @@
 import json
+import logging
 from datetime import date, timedelta
 
 from django.db import transaction
@@ -19,6 +20,9 @@ from .errors import storage_error
 from . import volume
 
 
+logger = logging.getLogger(__name__)
+
+
 def reply(data, status=200):
     response = JsonResponse(data, status=status)
     response['Cache-Control'] = 'private, no-store'
@@ -34,6 +38,27 @@ def authenticated(request):
 def page(request):
     from apps.dx.dx_layer1.common.context import build_context
     return render(request, 'dx_layer1_past_review.html', build_context('past_review', request))
+
+
+def _recheck_open_batch_issues(rows):
+    pending = []
+    now = timezone.now()
+    for issue in rows:
+        if issue.column != volume.BATCH_COLUMN:
+            pending.append(issue)
+            continue
+        scope = issue.country, issue.product, issue.retailer, issue.source_date
+        try:
+            if collection_complete(*scope, now):
+                batches = daily_batch_ids(*scope, scope[-1]).get(str(scope[-1]), ())
+                if len(batches) == 1:
+                    volume.resolve_single_batch(issue, batches[0], now=now)
+                    issue.refresh_from_db(fields=['status'])
+        except Exception:
+            logger.exception('Could not recheck open batch issue %s', issue.pk)
+        if issue.status == 'open':
+            pending.append(issue)
+    return pending
 
 
 @require_GET
@@ -68,6 +93,8 @@ def listing(request):
         if status not in ('all', 'confirmed'):
             records = records.filter(status=status)
         rows = list(records.order_by('source_date', 'country', 'retailer', 'product', 'column'))
+        if status == 'open':
+            rows = _recheck_open_batch_issues(rows)
         from apps.dx.dx_layer1.collection_statistics.reviews import review_index
         reviews = review_index(min(r.source_date for r in rows), max(r.source_date for r in rows)) if rows else {}
         if status == 'open':

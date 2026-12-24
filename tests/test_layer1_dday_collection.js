@@ -86,9 +86,9 @@ function respond(index, value) { requests[index].resolve({ ok: true, json: async
     assert(costcoHtml.includes('SEA Costco TV'));
     assert(costcoHtml.includes('미수집'));
     assert.strictEqual(sandbox.ddaySummary(costco.retailers).count, 509);
-    assert.strictEqual(sandbox.ddaySummary(costco.retailers).status, 'partial');
+    assert.strictEqual(sandbox.ddaySummary(costco.retailers).status, 'uncollected');
     assert.strictEqual(sandbox.ddaySummary([costco.retailers[0]]).status, 'uncollected');
-    assert(costcoHtml.split('<div class="time-slots-container show">')[0].includes('일부 수집'));
+    assert(costcoHtml.split('<div class="time-slots-container show">')[0].includes('미수집'));
     for (const [states, expected] of [
         [['uncollected', 'uncollected'], 'uncollected'],
         [['received', 'waiting'], 'partial'],
@@ -96,6 +96,7 @@ function respond(index, value) { requests[index].resolve({ ok: true, json: async
         [['scheduled', 'scheduled'], 'scheduled'],
         [['waiting', 'waiting'], 'waiting'],
         [['received', 'abnormal'], 'abnormal'],
+        [['collecting', 'uncollected'], 'uncollected'],
         [['received', 'error'], 'error']
     ]) {
         assert.strictEqual(sandbox.ddaySummary(data('2026-10-27', states).retailers).status, expected);
@@ -116,16 +117,16 @@ function respond(index, value) { requests[index].resolve({ ok: true, json: async
     assert.strictEqual(sandbox.ddaySummary([afternoon.retailers[0]]).status, 'received');
     assert.strictEqual(sandbox.ddaySummary([afternoon.retailers[1]]).status, 'waiting');
     const countries = {countries:[{...afternoon,country:'SEA'}, {
-        country:'SEDA',source_date:'2026-10-30',display_time_basis:'DB 원본',collection_window:'KST 09:00~15:00',
+        country:'SEDA',source_date:'2026-10-30',display_time_basis:'DB 원본',collection_window:'KST 09:00~18:00',
         retailers:['TV','REF','LDY'].map(product => ({
             retailer:'Casas Bahia',product,status:'received',count:300,main_count:300,bsr_count:100,
-            scheduled_at:'2026-10-30T09:00:00+09:00',scheduled_end_at:'2026-10-30T15:00:00+09:00',
+            scheduled_at:'2026-10-30T09:00:00+09:00',scheduled_end_at:'2026-10-30T18:00:00+09:00',
             last_collected_at:'2026-10-30 09:28:13',last_collected_timezone:'DB 원본'
         }))
     }]};
     const countriesHtml = sandbox.renderDdayCollection(countries);
     for (const text of ['SEA Retail','SEDA Retail','SEDA Casas Bahia TV','SEDA Casas Bahia REF',
-                        'SEDA Casas Bahia LDY','09:00 ~ 15:00 KST','09:28:13 DB 원본']) {
+                        'SEDA Casas Bahia LDY','09:00 ~ 18:00 KST','09:28:13 DB 원본']) {
         assert(countriesHtml.includes(text),text);
     }
     assert(!countriesHtml.includes('Magalu'));

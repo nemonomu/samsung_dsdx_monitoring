@@ -69,6 +69,23 @@ def hide_confirmed(issues):
     return [r for r in issues if not confirmed(r, index)]
 
 
+def resolve_single_batch(issue, batch_id, *, now):
+    from django.db import transaction
+    from .retry import retry_locked_write
+    from .services import event
+
+    def save():
+        with transaction.atomic():
+            updated = type(issue).objects.filter(pk=issue.pk, status='open', revision=issue.revision,
+                last_checked_at__lte=now).update(status='resolved', resolved_at=now, last_checked_at=now,
+                current_count=1, evidence={**issue.evidence, 'batch_ids': [batch_id]}, revision=issue.revision + 1)
+            if updated:
+                event(issue, 'recovered', now,
+                      evidence={'current': 1, 'baseline': issue.baseline, 'batch_ids': [batch_id]})
+
+    retry_locked_write(save)
+
+
 def reconcile(country, product, retailer, day, rows, batch_ids, *, now):
     from .services import identity, event
     from apps.dx.dx_layer1.models import CollectionIssue as Issue

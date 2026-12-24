@@ -110,7 +110,7 @@ def get_layer1_stats(cursor, target_date, now=None):
             'check_type': SEDA_CHECK_TYPE,
             'description': 'SEDA 브라질 TV/REF/LDY D-1 일일 수집 현황',
             'phase': phase,
-            'collection_window': '검수일 D-1 데이터',
+            'collection_window': '검수일 D-1 데이터 · KST Casas Bahia 00:00 / Magalu 09:00 마감',
             'categories': categories,
             **_totals(categories),
             'inspection_date': str(selected),

@@ -17,6 +17,7 @@ from apps.common.sea_collection import KST
 from apps.common.subsidiaries import INSPECTION_OFFSETS
 from apps.dx.dx_layer1.dashboard.collection_receipts import read_receipt, receipt_state
 from .progress_background import cached_progress
+from .retail_deadlines import apply_dday_zero_count, daily_window, dday_window
 
 
 logger = logging.getLogger(__name__)
@@ -291,47 +292,64 @@ def highest(rows):
                default='PENDING')
 
 
+def _inspection_zero_status(count, window, inspection_day, now):
+    if count != 0 or not window:
+        return None
+    start, end = window
+    if now >= datetime.combine(inspection_day, end, KST):
+        return 'CRITICAL'
+    if now.date() < inspection_day or (start is not None and now < datetime.combine(inspection_day, start, KST)):
+        return 'PENDING'
+    return 'VERIFYING'
+
+
 def apply_progress(cursor, country, result, inspection_date, now, *, defer=False):
     now = as_kst(now)
-    if str(inspection_date) != str(now.date()):
-        return
+    inspection_day = date.fromisoformat(str(inspection_date))
+    is_live = inspection_day == now.date()
     check = result['check']
     if check.get('status') == 'ERROR':
         return
+    expected_source_day = inspection_day + timedelta(days=INSPECTION_OFFSETS.get(country, 0))
     decision_by_scope = {}
     missing = []
     for category in check.get('categories', ()):
         product = str(category.get('name') or category.get('category', '')).upper()
         source_day = category.get('source_date') or check.get('source_date')
+        if not source_day and country == 'TSE':
+            source_day = expected_source_day
         slots = category.get('time_slots') or (category,)
         for slot in slots:
             value = slot.get('source_date') or source_day
             if not value:
                 continue
             day = date.fromisoformat(str(value))
-            if day != live_day(country, now):
+            if day != expected_source_day:
                 continue
             stops = INSTANCE_STOP.get(country, {})
-            rows = [r for r in slot.get('retailers', ()) if r.get('status') != 'ERROR'
+            rows = [r for r in slot.get('retailers', ()) if r.get('status') != 'ERROR' and not r.get('refresh_error')
                     and (r.get('status') != 'UNASSESSED' or retailer_key(r['retailer']) in stops)
                     and not r.get('preview_mode') and not r.get('exclude_from_total')]
             if not rows:
                 continue
             counts = [receipt_counts(row) for row in rows]
-            records = progress_records(country, product, day, [row['retailer'] for row in rows], now,
-                                       defer=defer) if defer else {}
-            receipts = [
-                observed_progress(country, product, row['retailer'], day, now, count,
-                                  receipt_state(country, product, row['retailer'], day, now, count,
-                                                record=(records.get(row['retailer']) or {}) if defer else None))
-                for row, count in zip(rows, counts)
-            ]
-            names = [r['retailer'] for r, count, state in zip(rows, counts, receipts)
-                     if count[0] == 0 and state != 'running']
+            receipts = [None] * len(rows)
             evidence = {}
-            if names:
-                evidence = (progress_history(country, product, day, names, records) if defer else
-                            read_evidence(cursor, country, product, day, names))
+            if is_live and country != 'TSE':
+                records = progress_records(country, product, day, [row['retailer'] for row in rows], now,
+                                           defer=defer) if defer else {}
+                receipts = [
+                    observed_progress(country, product, row['retailer'], day, now, count,
+                                      receipt_state(country, product, row['retailer'], day, now, count,
+                                                    record=(records.get(row['retailer']) or {}) if defer else None))
+                    for row, count in zip(rows, counts)
+                ]
+                names = [r['retailer'] for r, count, state in zip(rows, counts, receipts)
+                         if count[0] == 0 and state != 'running'
+                         and not daily_window(country, retailer_key(r['retailer']))]
+                if names:
+                    evidence = (progress_history(country, product, day, names, records) if defer else
+                                read_evidence(cursor, country, product, day, names))
             expected = [collection_deadline(day, entry['past']) for entry in evidence.values()]
             collecting = {r['retailer'] for r, state in zip(rows, receipts)
                           if state == 'running' or (state is None and r.get('status') == 'COLLECTING')}
@@ -339,23 +357,33 @@ def apply_progress(cursor, country, result, inspection_date, now, *, defer=False
                 if count[0] is None:
                     continue
                 retailer = row['retailer']
+                key = retailer_key(retailer)
+                window = daily_window(country, key)
+                status = _inspection_zero_status(count[0], window, inspection_day, now)
+                if status == 'VERIFYING' and receipt == 'running':
+                    status = 'COLLECTING'
+                if not status and (not is_live or country == 'TSE'):
+                    continue
                 row.pop('instance_overdue', None)
-                stop = stops.get(retailer_key(retailer))
+                stop = stops.get(key)
                 if stop is not None:
-                    stop_day = day if country == 'SEA' and retailer_key(retailer) != 'amazon' else now.date()
+                    stop_day = day if country == 'SEA' and key != 'amazon' and not window else inspection_day
+                    stop = window[1] if window else stop
                     row['instance_deadline_passed'] = now >= datetime.combine(stop_day, stop, KST)
-                entry = evidence.get(retailer_key(retailer))
-                launch = (row.get('active_from') or row.get('observation_start') or (entry and entry['launch']))
-                first_day = str(launch) == str(day)
-                cohort_wait = first_day and (bool(collecting - {retailer})
-                                             or any(cutoff and now < cutoff for cutoff in expected))
-                awaiting_start = (cohort_wait or (row.get('status') == 'PENDING'
-                                                  and not row.get('collection_progress')))
-                status, complete = live_decision(day, now, count[0], entry,
-                                                 receipt, awaiting_start=awaiting_start)
-                if row.get('instance_deadline_passed') and status in PROVISIONAL:
-                    status, complete = 'CRITICAL', True
-                    row['instance_overdue'] = True
+                complete = status == 'CRITICAL'
+                if status is None:
+                    entry = evidence.get(key)
+                    launch = (row.get('active_from') or row.get('observation_start') or (entry and entry['launch']))
+                    first_day = str(launch) == str(day)
+                    cohort_wait = first_day and (bool(collecting - {retailer})
+                                                 or any(cutoff and now < cutoff for cutoff in expected))
+                    awaiting_start = (cohort_wait or (row.get('status') == 'PENDING'
+                                                      and not row.get('collection_progress')))
+                    status, complete = live_decision(day, now, count[0], entry,
+                                                     receipt, awaiting_start=awaiting_start)
+                    if row.get('instance_deadline_passed') and status in PROVISIONAL:
+                        status, complete = 'CRITICAL', True
+                        row['instance_overdue'] = True
                 if status is None:
                     row.pop('collection_progress', None)
                     if complete:
@@ -391,10 +419,13 @@ def apply_dday_progress(country, rows, day, now):
     """Use the same evidence on D-DAY without waiting for its refresh."""
     if day != now.date():
         return
+    for row in rows:
+        apply_dday_zero_count(row, day, now, dday_window(country, retailer_key(row['retailer'])))
     products = {r['product'] for r in rows}
     for product in products:
         selected = [r for r in rows if r['product'] == product and r.get('collection_phase')
-                    and r.get('count') is not None]
+                    and r.get('count') is not None
+                    and not (r['count'] == 0 and dday_window(country, retailer_key(r['retailer'])))]
         if not selected:
             continue
         records = progress_records(country, product, day, [r['retailer'] for r in selected], now, defer=True)
@@ -417,14 +448,16 @@ def apply_dday_progress(country, rows, day, now):
                            and ('running' in receipts or any(t and now < t for t in cutoffs)))
             status, complete = live_decision(day, now, row['count'], entry, receipt,
                                              awaiting_start=cohort_wait or row.get('status') == 'scheduled')
-            stop = INSTANCE_STOP.get(country, {}).get(retailer_key(retailer))
+            window = dday_window(country, retailer_key(retailer))
+            stop = window[1] if window else INSTANCE_STOP.get(country, {}).get(retailer_key(retailer))
             if stop is not None and now.time().replace(tzinfo=None) >= stop and status in PROVISIONAL:
                 row.update(status='overdue', collection_phase='complete')
                 continue
             if status is None and not complete:
                 continue
             row.pop('status_reason', None)
-            row.pop('scheduled_end_at', None)
+            if not window:
+                row.pop('scheduled_end_at', None)
             if status is None:
                 main, bsr = row['main_count'], row['bsr_count']
                 if country == 'SEA' and 0 <= main < bsr:
