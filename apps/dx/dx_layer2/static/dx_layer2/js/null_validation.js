@@ -261,11 +261,8 @@ function _buildNullRetailDisplayQuery(fieldName, data, records, date, days, reta
 
     const accountName = _retailSqlAccountName(data, records, retailer,
         /^dx_seda\./.test(tableName));
-    if (tableName === 'dx_seib.dx_seib_tv_retail_com' && data.query_retailer === 'Carrefour') {
-        const recordIds = [...new Set(records.map(row => String(row.id)).filter(id => /^[1-9]\d*$/.test(id)))];
-        if (!recordIds.length) return '';
-        return `SELECT *\nFROM ${tableName}\nWHERE LOWER(BTRIM(account_name)) = 'carrefour'\n  AND id IN (${recordIds.join(', ')})\nORDER BY item, crawl_datetime, id;`;
-    }
+    const isCarrefourTv = tableName === 'dx_seib.dx_seib_tv_retail_com'
+        && String(data.query_retailer || retailer).trim().toLowerCase() === 'carrefour';
     const isCostcoDryer = tableName === 'public.ldy_dryer_retail' && accountName.toLowerCase() === 'costco';
     const isSeib = /^dx_seib\./.test(tableName);
     const isSeuk = /^dx_seuk\./.test(tableName);
@@ -277,7 +274,7 @@ function _buildNullRetailDisplayQuery(fieldName, data, records, date, days, reta
         ? `TO_CHAR(NULLIF(BTRIM(CAST(${dateColumn} AS TEXT)), '')::timestamptz AT TIME ZONE 'Asia/Seoul', 'YYYY-MM-DD')`
         : (isSeib || isSeuk) ? `LEFT(BTRIM(CAST(${dateColumn} AS TEXT)), 10)` : dateColumn;
     const historyStart = _tseHistoryStartDate(sourceDate, days);
-    const seibStart = (reviewCopy && data.copy_sql_start_date) || '2026-10-18';
+    const seibStart = ((reviewCopy || isCarrefourTv) && data.copy_sql_start_date) || '2026-10-18';
     const startDate = isCostcoDryer && historyStart < '2026-10-09' ? '2026-10-09'
         : isSeib && historyStart < seibStart ? seibStart
         : (isSeuk || isSiel || copySamsClub) && data.active_from && historyStart < data.active_from ? data.active_from : historyStart;
@@ -287,12 +284,12 @@ function _buildNullRetailDisplayQuery(fieldName, data, records, date, days, reta
     const recordFilter = recordScope.length > 1 ? `(${recordScope.join(' OR ')})` : recordScope[0];
     const semTvBatchQuery = copySamsClub ? '' : _buildSemTvBatchQuery(data, date, days, recordFilter);
     if (semTvBatchQuery) return semTvBatchQuery;
+    const accountFilter = isCarrefourTv ? "LOWER(BTRIM(account_name)) = 'carrefour'"
+        : `account_name = ${_tseSqlLiteral(copySamsClub ? 'samsclub' : accountName)}`;
     if (reviewCopy) {
         const zone = isSiel ? ' 00:00:00+09:00' : '';
         const kstDay = `(${dateColumn} AT TIME ZONE 'Asia/Seoul')::date`;
-        const filters = [
-            `account_name = ${_tseSqlLiteral(copySamsClub ? 'samsclub' : accountName)}`, recordFilter,
-        ];
+        const filters = [accountFilter, recordFilter];
         if (isJiomart) {
             filters.push(startDate === sourceDate
                 ? `${kstDay} = ${_tseSqlLiteral(sourceDate)}`
@@ -306,7 +303,7 @@ function _buildNullRetailDisplayQuery(fieldName, data, records, date, days, reta
     const where = [
         `${dateExpression} >= ${_tseSqlLiteral(startDate)}`,
         `${dateExpression} < ${_tseSqlLiteral(_tseNextDate(sourceDate))}`,
-        `account_name = ${_tseSqlLiteral(accountName)}`
+        accountFilter
     ];
     if (days === 1 && data.batch_id != null && data.batch_id !== '') {
         where.push(`batch_id = ${_tseSqlLiteral(data.batch_id)}`);

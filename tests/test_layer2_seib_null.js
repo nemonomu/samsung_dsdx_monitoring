@@ -11,7 +11,9 @@ const context = {
     renderDetailWithTable: data => {options=data;},
     ViewStack: {push: value => {html=value;}},
 };
+context.window = context;
 vm.createContext(context);
+vm.runInContext(fs.readFileSync('static/js/retail-review-columns.js','utf8'),context);
 vm.runInContext(fs.readFileSync(base+'dashboard.js','utf8'),context);
 vm.runInContext(fs.readFileSync(base+'null_validation.js','utf8'),context);
 const products=['tv','ref','ldy','ldy_dryer'];
@@ -49,6 +51,7 @@ const carrefour = {
     date_column: 'crawl_datetime',
     source_date: '2026-11-24',
     query_retailer: 'Carrefour',
+    copy_sql_start_date: '2026-11-23',
 };
 context.esc = String;
 const card = context.renderDXTableDetail({type: 'null'}, {
@@ -61,11 +64,30 @@ assert(card.includes('sku: 확인 필요 1건'));
 assert(!card.includes('star_rating'));
 assert(!card.includes('count_of_reviews'));
 for (const reviewCopy of [false, true]) {
+    const dateKey = 'LEFT(BTRIM(CAST(crawl_datetime AS TEXT)), 10)';
     const sql = context._buildNullRetailDisplayQuery('sku', carrefour,
-        [{id: 42, item: 'same-item-in-older-batch'}, {id: 43, item: 'other'}],
+        [{id: 42, item: 'same-item'}, {id: 43, item: 'other'}, {id: 44, item: 'same-item'}],
         '2026-11-24', 3, 'Carrefour', false, reviewCopy);
     assert(sql.includes("LOWER(BTRIM(account_name)) = 'carrefour'"));
-    assert(sql.includes('id IN (42, 43)'));
-    assert(!sql.includes('same-item-in-older-batch'));
+    assert(sql.includes("item IN ('other', 'same-item')"));
+    assert(sql.includes(`${dateKey} >= '2026-11-23'`));
+    assert(sql.includes(`${dateKey} < '2026-11-25'`));
+    assert(!sql.includes('id IN'));
 }
+
+vm.runInContext("modalState.tableParam='seib_tv_retail'; modalState.retailer='Carrefour';", context);
+const visibleColumns = ['id', 'crawl_datetime', 'item', 'retailer_sku_name', 'sku', 'product_url'];
+context.renderNullFieldDetailView('sku', {
+    ...carrefour,
+    date: '2026-12-24', source_date: '2026-12-24', supports_day_history: true, history_days: 10,
+    results: [{id: 42, item: '123'}],
+    display_config: {sku: {select_columns: visibleColumns}}, copy_sql_columns: visibleColumns,
+}, true);
+assert(html.includes('10일치 Item 조회 SQL'));
+assert(html.includes(`SELECT ${visibleColumns.join(', ')}`));
+assert(html.includes('item IN (&#039;123&#039;)'));
+assert(html.includes('10) &gt;= &#039;2026-12-15&#039;'));
+assert(html.includes('10) &lt; &#039;2026-12-25&#039;'));
+assert(!html.includes('id IN'));
+
 console.log('SEIB NULL: four-product grouping, same-day edits, bounded history and raw-date SQL passed.');
