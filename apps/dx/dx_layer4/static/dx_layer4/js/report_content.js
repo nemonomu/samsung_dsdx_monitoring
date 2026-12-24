@@ -231,7 +231,7 @@ window.DXDailyContent = (function () {
         const entries = data.column_reviews || [];
         if (!entries.length && !data.column_reviews_unavailable) return '';
         const stateLabels = {
-            applied: '현재 판정 반영', not_applied: '현재 판정 미반영',
+            applied: '정상', not_applied: '현재 판정 미반영',
             cancelled: '정상 확인 취소', unknown: '현재 판정 확인 불가'
         };
         const statusLabels = {abnormal: '이상', review: '확인 필요'};
@@ -244,11 +244,12 @@ window.DXDailyContent = (function () {
             entries.length + '건</strong></span></summary>' + entries.map(row => {
             const time = row.registered_at.slice(11, 19);
             const counts = row.baseline == null ? '' : ' · 등록 당시 기준 ' + Number(row.baseline) +
-                '건 / 수집 ' + Number(row.current) + '건 · ' + esc(statusLabels[row.status] || row.status);
+                '건 / 수집 ' + Number(row.current) + '건 · 등록 당시 판정 ' + esc(statusLabels[row.status] || row.status);
+            const stateClass = row.state === 'applied' ? ' class="dr-column-review-normal"' : '';
             return '<div class="dr-column-review-item"><div class="dr-column-review-head"><b>' +
                 countryName(row.country) + ' · ' + esc(row.retailer) + ' · ' + esc(products[row.product] || row.product) +
                 '</b><small>' + esc(time) + ' KST</small></div><div class="dr-column-review-field"><code>' +
-                esc(row.column) + '</code><strong>' + esc(stateLabels[row.state] || stateLabels.unknown) +
+                esc(row.column) + '</code><strong' + stateClass + '>' + esc(stateLabels[row.state] || stateLabels.unknown) +
                 '</strong></div><p>데이터일 ' + esc(row.source_date) + counts + '</p>' +
                 (row.memo ? '<p class="dr-column-review-memo">' + esc(row.memo) + '</p>' : '') + '</div>';
         }).join('') + '</details></div>';

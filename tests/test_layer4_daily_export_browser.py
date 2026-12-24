@@ -11,6 +11,20 @@ DAY = '2026-12-17'
 CORRECTION_TEXT = '<script>alert(1)</script>'
 
 
+def check_column_reviews(page):
+    items = page.locator('#dr-column-review .dr-column-review-item')
+    assert items.count() == 2
+    unapplied = items.filter(has_text='sku_status')
+    applied = items.filter(has_text='discount_type')
+    assert unapplied.locator('.dr-column-review-field strong').inner_text() == '현재 판정 미반영'
+    assert not unapplied.locator('.dr-column-review-normal').count()
+    assert applied.locator('.dr-column-review-field strong').inner_text() == '정상'
+    assert applied.locator('.dr-column-review-normal').is_visible()
+    assert '등록 당시 판정 이상' in applied.inner_text()
+    assert '14:01:17 KST' in unapplied.inner_text()
+    assert '정상 확인 <script>COLLECTION_MEMO</script>' in unapplied.inner_text()
+
+
 def check_reason_breakdown(page):
     cases = [
         ('크로스필드 검수', '수동 정상 확인', '7건', '검증 규칙',
@@ -118,11 +132,7 @@ def check_export():
             window.fetch = async () => ({ok: true, json: async () => data});
             return L4._sectionHandler.report();
         }""", dict(source, success=True))
-        reviews = page.locator('#dr-column-review')
-        assert reviews.locator('.dr-column-review-item').count() == 2
-        assert '현재 판정 미반영' in reviews.inner_text()
-        assert '14:01:17 KST' in reviews.inner_text()
-        assert '정상 확인 <script>COLLECTION_MEMO</script>' in reviews.inner_text()
+        check_column_reviews(page)
         check_reason_breakdown(page)
         page.locator('#dr-summary a[href="#dr-null_check"]').click()
         page.locator('#dailySearch').fill('ldy_capacity')
@@ -149,9 +159,7 @@ def check_export():
         page.context.set_offline(True)
         page.goto(file.as_uri())
         assert not page.locator('script,link,img,iframe,form,[src],a:not([href^="#"])').count()
-        assert reviews.locator('.dr-column-review-item').count() == 2
-        assert '현재 판정 반영' in reviews.inner_text()
-        assert '정상 확인 <script>COLLECTION_MEMO</script>' in reviews.inner_text()
+        check_column_reviews(page)
         assert page.evaluate('Array.from(document.links).every(a => document.getElementById(a.hash.slice(1)))')
         check_reason_breakdown(page)
         check_value_changes(page)
