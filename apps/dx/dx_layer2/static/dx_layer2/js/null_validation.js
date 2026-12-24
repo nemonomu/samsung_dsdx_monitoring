@@ -220,16 +220,18 @@ function _buildSemTvBatchQuery(data, date, days, recordFilter) {
     const start = historyStart < data.active_from ? data.active_from : historyStart;
     const rawAccount = data.query_retailer || data.retailer;
     const account = String(rawAccount || '').trim().toLowerCase() === 'samsclub' ? "Sam's Club" : rawAccount;
+    // The copy SQL column selector expects an unaliased outer FROM clause.
+    const source = 'dx_sem_tv_retail_com';
     const day = alias => `LEFT(BTRIM(CAST(${alias}.crawl_datetime AS TEXT)), 10)`;
     const accountKey = alias => `CASE WHEN LOWER(BTRIM(${alias}.account_name)) = 'samsclub' THEN 'sam''s club' ELSE LOWER(BTRIM(${alias}.account_name)) END`;
     return `SELECT *
-FROM ${data.actual_table} source
-WHERE ${day('source')} BETWEEN ${_tseSqlLiteral(start)} AND ${_tseSqlLiteral(sourceDate)}
-  AND ${accountKey('source')} = LOWER(${_tseSqlLiteral(account)})
-  AND source.batch_id = (
+FROM ${data.actual_table}
+WHERE ${day(source)} BETWEEN ${_tseSqlLiteral(start)} AND ${_tseSqlLiteral(sourceDate)}
+  AND ${accountKey(source)} = LOWER(${_tseSqlLiteral(account)})
+  AND ${source}.batch_id = (
       SELECT latest.batch_id FROM ${data.actual_table} latest
-      WHERE ${day('latest')} = ${day('source')}
-        AND ${accountKey('latest')} = ${accountKey('source')}
+      WHERE ${day('latest')} = ${day(source)}
+        AND ${accountKey('latest')} = ${accountKey(source)}
         AND NULLIF(BTRIM(latest.batch_id), '') IS NOT NULL
       ORDER BY latest.id DESC LIMIT 1
   )

@@ -19,7 +19,8 @@ const cases = [
     ['seg_ldy_dryer_retail', 'SEG', 'dx_seg.dx_seg_ldy_dryer_retail', 'crawl_datetime', 'Mediamarkt'],
 ];
 
-function setup(tableParam, country, table, dateColumn, retailer) {
+function setup(tableParam, country, table, dateColumn, retailer, detail = {}) {
+    const {fieldName = 'ref_capacity', ...detailData} = detail;
     let html = '', tableOptions;
     const queryNode = {textContent: '', closest: () => ({})};
     const sandbox = {
@@ -49,8 +50,9 @@ function setup(tableParam, country, table, dateColumn, retailer) {
         display_config: {ref_capacity: {select_columns: ['id', 'item', 'ref_capacity']}},
         query_config: {ref_capacity: ['id', 'item', 'ref_capacity']},
         copy_sql_columns: ['id', 'item', 'ref_capacity', dateColumn],
+        ...detailData,
     };
-    sandbox.renderNullFieldDetailView('ref_capacity', data, true);
+    sandbox.renderNullFieldDetailView(fieldName, data, true);
     return {sandbox, data, html, tableOptions, queryNode};
 }
 
@@ -133,5 +135,26 @@ assert(semTvSql.includes("LOWER('Sam''s Club')"));
 assert(semTvSql.includes("NULLIF(BTRIM(latest.batch_id), '') IS NOT NULL"));
 assert(semTvSql.includes("item IN ('000123')"));
 assert(semTvSql.includes("= 'samsclub' THEN 'sam''s club'"));
+
+const samsClub = setup('sem_tv_retail', 'SEM', 'dx_sem.dx_sem_tv_retail_com', 'crawl_datetime', "Sam's Club", {
+    fieldName: 'sku',
+    date: '2026-12-24', source_date: '2026-12-24', active_from: '2026-11-27',
+    results: [
+        {id: 50718, item: '980041822', account_name: 'samsclub'},
+        {id: 50731, item: '981017722', account_name: 'samsclub'},
+    ],
+    display_config: {sku: {select_columns: ['id', 'crawl_datetime', 'item', 'retailer_sku_name', 'sku', 'product_url']}},
+    copy_sql_columns: ['id', 'crawl_datetime', 'item', 'retailer_sku_name', 'sku', 'product_url'],
+});
+assert(samsClub.html.includes('3일치 Item 조회 SQL'));
+assert(samsClub.html.includes('onclick="copyToClipboard(this.parentElement.nextElementSibling)"'));
+assert(samsClub.html.includes('SELECT id, crawl_datetime, item, retailer_sku_name, sku, product_url'));
+samsClub.tableOptions.onColumnsChanged([{key: 'item'}, {key: '_null_review_status'}, {key: 'sku'}]);
+const samsClubCopy = samsClub.queryNode.textContent;
+assert(samsClubCopy.startsWith('SELECT item, sku\nFROM dx_sem.dx_sem_tv_retail_com\nWHERE '));
+assert(samsClubCopy.includes("BETWEEN '2026-12-22' AND '2026-12-24'"));
+assert(samsClubCopy.includes("= 'samsclub' THEN 'sam''s club'"));
+assert(samsClubCopy.includes("item IN ('980041822', '981017722')"));
+assert(samsClubCopy.includes('SELECT latest.batch_id'));
 
 console.log('Layer2 NULL detail SQL appears beside the item list for every retail country.');
