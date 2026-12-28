@@ -43,6 +43,35 @@
     let rows = [], status = 'alerts', page = 1, controller, finished = false;
     let refreshProgress = () => {};
     const pageSize = 50;
+    const historyDays = 5;
+
+    function priorDays(data) {
+        const daily = new Map((data.daily || []).map(day => [day.date, day]));
+        const cursor = new Date(data.comparison_date + 'T00:00:00Z');
+        cursor.setUTCDate(cursor.getUTCDate() - historyDays);
+        return Array.from({length: historyDays}, () => {
+            const date = cursor.toISOString().slice(0, 10);
+            const day = daily.get(date);
+            cursor.setUTCDate(cursor.getUTCDate() + 1);
+            return {date, counts: day?.total > 0 ? day.counts : null};
+        });
+    }
+
+    function renderCountRange(range) {
+        if (!range) return '—';
+        return `<div class="cca-range-line"><span>가장 적었던 날</span><strong>${c.number(range.min)}건</strong></div>
+                <div class="cca-range-line"><span>가장 많았던 날</span><strong>${c.number(range.max)}건</strong></div>`;
+    }
+
+    function renderRecentDays(row) {
+        return `<ul class="cca-recent-days">${row.recentDays.map(({date, counts}) => {
+            const count = counts?.[row.column];
+            const value = count == null ? '<span class="cca-recent-empty" aria-label="수집 기록 없음">—</span>'
+                : `<strong>${c.number(count)}건</strong>`;
+            return `<li><time datetime="${c.esc(date)}">${c.esc(date.slice(5))}</time>${value}</li>`;
+        }).join('')}</ul>`;
+    }
+
     function sidebar(state, count = 0, label = '') {
         window.setSidebarIssueBadge(sidebarLink, state === 'complete' ? count : 0);
         sidebarLoading.hidden = state !== 'loading';
@@ -60,7 +89,18 @@
         const pages = Math.max(1, Math.ceil(visible.length / pageSize));
         page = Math.min(page, pages);
         const slice = visible.slice((page - 1) * pageSize, page * pageSize);
-        document.getElementById('cca-body').innerHTML = slice.map(row => `<tr><th scope="row"><strong>${c.esc(row.retailer)}</strong><small>${c.esc(row.country)} · ${c.esc(row.product)} · 데이터일 ${c.esc(row.comparison_date)} · 기준 이력 ${row.history_days}일</small></th><td>${c.esc(row.inspection_date)}</td><td class="cca-column">${c.esc(row.column)}${row.status === 'uncollected' ? ` <button type="button" class="ccs-link" data-collection-sql="${rows.indexOf(row)}">조회 SQL</button>` : ''}</td><td>${c.verdictBadge(row)}</td><td>${c.number(row.baseline)}</td><td class="ccs-target ${c.esc(row.status)}"><strong>${c.number(row.current)}</strong></td><td class="ccs-verdict ${c.esc(row.status)}">${c.ratio(row)}</td><td class="ccs-verdict ${c.esc(row.status)}">${c.delta(row)}</td><td class="ccs-note-col" ${row.column === '전체 미수집' ? '' : 'data-note-row'}>—</td>${window.ColumnManualGuides?.cell(row) || '<td>매뉴얼 확인 중…</td>'}</tr>`).join('') || `<tr><td colspan="10">${finished ? '조회된 결과 중 해당 조건의 항목이 없습니다.' : loading.hidden ? '선택한 조건으로 조회해주세요.' : '조회 중입니다. 완료되는 순서대로 표시합니다.'}</td></tr>`;
+        document.getElementById('cca-body').innerHTML = slice.map(row => `<tr>
+            <th scope="row"><strong>${c.esc(row.retailer)}</strong><small>${c.esc(row.country)} · ${c.esc(row.product)} · 데이터일 ${c.esc(row.comparison_date)} · 기준 이력 ${row.history_days}일</small></th>
+            <td>${c.esc(row.inspection_date)}</td>
+            <td class="cca-column">${c.esc(row.column)}${row.status === 'uncollected' ? ` <button type="button" class="ccs-link" data-collection-sql="${rows.indexOf(row)}">조회 SQL</button>` : ''}</td>
+            <td>${c.verdictBadge(row)}</td>
+            <td>${c.number(row.baseline)}</td>
+            <td class="cca-count-range">${renderCountRange(row.count_range)}</td>
+            <td class="ccs-target ${c.esc(row.status)}"><strong>${c.number(row.current)}</strong></td>
+            <td class="cca-recent-cell">${row.status === 'uncollected' ? '—' : renderRecentDays(row)}</td>
+            <td class="ccs-note-col" ${row.column === '전체 미수집' ? '' : 'data-note-row'}>—</td>
+            ${window.ColumnManualGuides?.cell(row) || '<td>매뉴얼 확인 중…</td>'}
+        </tr>`).join('') || `<tr><td colspan="10">${finished ? '조회된 결과 중 해당 조건의 항목이 없습니다.' : loading.hidden ? '선택한 조건으로 조회해주세요.' : '조회 중입니다. 완료되는 순서대로 표시합니다.'}</td></tr>`;
         window.ColumnStatisticsNotes?.renderAlerts(document.getElementById('cca-body'), slice, {
             start_date: startDay.value, end_date: endDay.value, country: country.value, product: product.value,
         });
@@ -165,7 +205,7 @@
                 try {
                     // Review decisions are live state, not part of the short-lived count cache.
                     const data = await window.ColumnAlertCache.load(job, date, {
-                        signal: current.signal, force: true, refresh: force,
+                        signal: current.signal, force: true, refresh: force, days: 7,
                     });
                     if (current.signal.aborted) return;
                     if (data.issue_history_error) {
@@ -176,7 +216,9 @@
                     const comparisons = data.comparisons.some(row => row.status === 'uncollected')
                         ? [{column: '전체 미수집', status: 'uncollected', current: 0, baseline: null, history_days: 0, ratio: null, delta: null}]
                         : data.comparisons;
-                    rows.push(...comparisons.map(row => ({...row, ...job, comparison_date: data.comparison_date, inspection_date: data.inspection_date || date})));
+                    const recentDays = priorDays(data);
+                    rows.push(...comparisons.map(row => ({...row, ...job, recentDays,
+                        comparison_date: data.comparison_date, inspection_date: data.inspection_date || date})));
                 } catch (error) {
                     if (current.signal.aborted) return;
                     failed.push(`${date} ${job.country} ${job.product} ${job.retailer}`);

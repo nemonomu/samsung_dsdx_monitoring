@@ -30,7 +30,7 @@
         }};
         persist();
     }
-    async function load(job, date, {signal, force = false, refresh = false} = {}) {
+    async function load(job, date, {signal, force = false, refresh = false, days = 5} = {}) {
         const key = keyFor(job, date);
         if (!force && !refresh && fresh(entries[key])) return {...structuredClone(entries[key].data), fromCache:true};
         // A failed manual refresh must not leave an earlier successful value behind.
@@ -38,7 +38,7 @@
             delete entries[key];
             persist();
         }
-        const query = new URLSearchParams({...job, date, days: '5'});
+        const query = new URLSearchParams({...job, date, days});
         if (refresh) query.set('refresh', '1');
         else if (window.LAYER1.section === 'dashboard' && !force) query.set('reuse_history', '1');
         const response = await fetch('/dx/layer1/api/column-statistics/?' + query,

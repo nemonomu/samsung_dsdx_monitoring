@@ -97,6 +97,17 @@
 .ccs-pagination button:disabled {color:#aab7c1;cursor:default}
 .cca-table .cca-column {text-align:left;max-width:250px;overflow-wrap:anywhere;text-transform:none}
 .cca-table thead th.ccs-target {width:120px;max-width:120px;padding-inline:12px;white-space:normal;word-break:keep-all}
+.cca-table .cca-count-range {min-width:150px}
+.cca-range-line {display:flex;justify-content:space-between;align-items:baseline;gap:8px;max-width:155px;margin:auto;white-space:nowrap;font-size:11px;color:#52677f}
+.cca-range-line+.cca-range-line {margin-top:3px}
+.cca-range-line strong {color:#29475d;font-size:12px}
+.cca-table .cca-recent-cell {min-width:275px;padding-inline:10px}
+.cca-recent-days {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0;margin:0;list-style:none}
+.cca-recent-days li {padding:0 3px;white-space:nowrap}
+.cca-recent-days li+li {border-left:1px solid #e7edf3}
+.cca-recent-days time {display:block;color:#64788b;font-size:11px;line-height:1.3}
+.cca-recent-days strong,.cca-recent-empty {display:block;margin-top:4px}
+.cca-recent-empty {color:#64748b}
 .cca-loading {margin:0 20px 18px;padding:16px 18px;border:1px solid #dbe8ef;border-radius:8px;background:#f5f9fc;color:#334e68;font-size:13px}
 .cca-loading[hidden],.cca-sidebar-loading[hidden] {display:none}
 .cca-loading strong {font-weight:600}

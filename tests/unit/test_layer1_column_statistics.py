@@ -363,11 +363,13 @@ class ColumnComparisonTests(unittest.TestCase):
         self.assertEqual(row['baseline'], 100)
         self.assertEqual(row['history_days'], 7)
         self.assertEqual(row['status'], 'abnormal')
+        self.assertEqual(row['count_range'], {'min': 100, 'max': 10000})
 
     def test_28_day_window_excludes_older_values(self):
         row = self.compare(30, [100] * 28 + [9000] * 20)
         self.assertEqual(row['baseline'], 100)
         self.assertEqual(row['history_days'], 28)
+        self.assertEqual(row['count_range'], {'min': 100, 'max': 100})
 
     def test_unavailable_states_never_generate_alert(self):
         insufficient = self.compare(0, [100] * 6)
@@ -404,15 +406,19 @@ class ColumnComparisonTests(unittest.TestCase):
                  for i in range(9)]
         complete = {d['date']: True for d in daily}
         complete[daily[1]['date']] = False
+        daily[1]['counts']['item'] = 300
         daily[2]['total'] = 0
+        daily[2]['counts']['item'] = 0
         row = compare_columns({'columns': ['item'], 'daily': daily}, self.target, complete)[0]
         self.assertEqual(row['history_days'], 6)
         self.assertEqual(row['status'], 'insufficient')
+        self.assertEqual(row['count_range'], {'min': 100, 'max': 100})
 
     def test_zero_field_history_is_retained_when_products_were_collected(self):
         row = self.compare(20, [0, 0, 0, 100, 100, 100, 100])
         self.assertEqual(row['history_days'], 7)
         self.assertEqual(row['baseline'], 100)
+        self.assertEqual(row['count_range'], {'min': 0, 'max': 100})
 
     def test_seda_completion_respects_source_date_offset(self):
         now = datetime(2026, 9, 23, 20, tzinfo=KST)

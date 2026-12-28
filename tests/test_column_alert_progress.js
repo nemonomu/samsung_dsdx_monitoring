@@ -100,10 +100,21 @@ function setup(query = '?date=2026-09-23') {
     assert.match(unavailable.get('cca-body').innerHTML, /field_0/, 'comparison rows stay visible');
 
     const zero = setup();
-    zero.respond(zero.pending[0], ['review']); zero.respond(zero.pending[1], ['normal']); await tick();
+    zero.respond(zero.pending[0], ['review'], true, {
+        inspection_date: '2026-09-23',
+        daily: [
+            {date:'2026-09-18', total:10, counts:{field_0:3}},
+            {date:'2026-09-22', total:10, counts:{field_0:5}},
+            {date:'2026-09-23', total:10, counts:{field_0:1}},
+        ],
+    });
+    zero.respond(zero.pending[1], ['normal']); await tick();
     zero.respond(zero.pending[2], []); await tick();
     assert.equal(zero.badge(), null, 'hide zero abnormal count');
     assert.match(zero.get('cca-progress').textContent, /이상 0건 · 확인 필요 1건/);
+    assert.match(zero.get('cca-body').innerHTML, /datetime="2026-09-18">09-18<\/time><strong>3건<\/strong>/);
+    assert.match(zero.get('cca-body').innerHTML, /datetime="2026-09-22">09-22<\/time><strong>5건<\/strong>/);
+    assert.doesNotMatch(zero.get('cca-body').innerHTML, /datetime="2026-09-23"/, 'D0 comparison day stays out of history');
     const whole = setup();
     whole.respond(whole.pending[0], ['uncollected','uncollected','uncollected']);
     whole.respond(whole.pending[1], ['pending']); await tick();

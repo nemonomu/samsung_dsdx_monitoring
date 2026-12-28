@@ -102,7 +102,8 @@ def compare_columns(data, target, completed):
         count = current['counts'][column]
         if column == excluded:
             rows.append({'column': column, 'current': count, 'baseline': None, 'history_days': 0,
-                         'ratio': None, 'delta': None, 'status': 'not_applicable', 'volatility': None})
+                         'ratio': None, 'delta': None, 'status': 'not_applicable', 'volatility': None,
+                         'count_range': None})
             continue
         observations = [(day['counts'][column], day['total']) for day in history if column in day['counts']]
         counts = [populated for populated, _ in observations]
@@ -147,7 +148,8 @@ def compare_columns(data, target, completed):
             }
         rows.append({'column': column, 'current': count, 'baseline': baseline,
                      'history_days': len(observations), 'ratio': ratio, 'delta': delta, 'status': status,
-                     'volatility': volatility})
+                     'volatility': volatility,
+                     'count_range': {'min': min(counts), 'max': max(counts)} if counts else None})
     return rows
 
 

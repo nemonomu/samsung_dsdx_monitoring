@@ -78,15 +78,20 @@ with sync_playwright() as p:
             assert '/api/column-statistics/' in url, url
             requests.append(query)
             inspection = query['date'][0]
-            source = (date.fromisoformat(inspection) - timedelta(days=1)).isoformat()
+            source_day = date.fromisoformat(inspection) - timedelta(days=1)
+            source = source_day.isoformat()
+            daily = [{'date': (source_day - timedelta(days=offset)).isoformat(),
+                      'total': total, 'counts': {'sku_status': count}}
+                     for offset, total, count in [(5, 100, 93), (4, 100, 22), (3, 0, 0),
+                                                  (2, 100, 0), (1, 100, 55), (0, 100, 20)]]
             request.fulfill(json={
                 'country': 'SEA', 'product': 'TV', 'retailer': query['retailer'][0],
                 'inspection_date': inspection, 'comparison_date': source,
-                'dates': [source], 'columns': ['sku_status'],
-                'daily': [{'date': source, 'total': 100, 'counts': {'sku_status': 20}}],
+                'dates': [row['date'] for row in daily], 'columns': ['sku_status'], 'daily': daily,
                 'comparisons': [{'column': 'sku_status', 'status': 'abnormal',
                                  'history_days': 28, 'baseline': 100, 'current': 20,
                                  'ratio': 20, 'delta': -80,
+                                 'count_range': {'min': 0, 'max': 178},
                                  'volatility': {'count_low': 36, 'count_high': 93,
                                                 'p10': 36, 'p90': 93, 'current_pct': 20}}],
             })
@@ -104,6 +109,7 @@ with sync_playwright() as p:
         page.add_script_tag(path=str(STATIC / 'js' / script))
     page.wait_for_function("document.querySelector('#cca-progress').textContent.includes('확인 완료')")
     assert len(requests) == 6
+    assert all(query['days'] == ['7'] for query in requests)
     assert page.locator('#cca-body tr').count() == 6
     assert page.locator('#cca-body tr').first.locator('td').first.inner_text() == '2026-10-02'
     manual_link = page.locator('#cca-body a[href^="/dx/documents/manual/"]').first
@@ -116,6 +122,17 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelectorAll('#cca-body .ccs-note-cell').length === 6")
     assert len(summary_requests) == 1, 'batch memo summaries by inspection range'
     first = page.locator('#cca-body tr').first
+    headings = page.locator('.cca-table thead th').all_text_contents()
+    assert headings[4:8] == [
+        '기준 건수이전 28일 중앙값', '건수 범위이전 28일', '비교일 건수국가별 D-1/D0', '최근 5일 수집 건수비교일 직전 5일',
+    ]
+    assert '기준 대비' not in ' '.join(headings) and '증감 건수' not in ' '.join(headings)
+    assert first.locator('.cca-range-line strong').all_inner_texts() == ['0건', '178건']
+    assert first.locator('.cca-recent-days time').all_text_contents() == ['09-26', '09-27', '09-28', '09-29', '09-30']
+    assert first.locator('.cca-recent-days li').all_inner_texts() == [
+        '09-26\n93건', '09-27\n22건', '09-28\n—', '09-29\n0건', '09-30\n55건',
+    ]
+    assert first.locator('.ccs-target strong').inner_text() == '20'
     assert first.locator('.ccs-volatility-link').count() == 0
     assert first.locator('[data-column-review]').count() == 0
     assert page.locator('.cca-table thead th.ccs-target').bounding_box()['width'] <= 122
