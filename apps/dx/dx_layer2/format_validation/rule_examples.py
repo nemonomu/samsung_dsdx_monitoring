@@ -26,7 +26,7 @@ FIELD_VALUES = {
     'ref_refrigerator_type': ('Single Door', 'Side-by-Side', 'French Door', 'Top Mount'),
     'savings': ('10%', '25%', '100%', '-30%', '$100', '$8,200 (43%)', '฿3,000 (-3%)', '£400.99'),
     'sku_status': ('Sponsored', 'New', 'NEW'),
-    'discount_type': ('Hot Deal', 'Super Deals', 'Coupon R$ 100 off', 'USE O CUPOM DESCONTO 10%',
+    'discount_type': ('Hot Deal', 'Super Deals', 'Coupon R$ 100 off', 'Coupon 5% off', 'USE O CUPOM DESCONTO 10%',
                       'Exclusive Appliance Bundle', '$100 Instant Savings', 'Buy More, Save More'),
     'sku_popularity': ('Bestseller', "Flipkart's Choice", 'Trending'),
     'available_quantity_for_purchase': ('Only few left', 'Only 2 left', 'Nur noch 2 auf Lager', '2'),

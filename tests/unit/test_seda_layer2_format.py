@@ -17,6 +17,22 @@ DAY = date(2026, 9, 21)
 
 
 class SedaFormatRulesTests(unittest.TestCase):
+    def test_magalu_discount_type_accepts_amount_and_integer_percentage_coupons(self):
+        valid = ('Coupon R$ 100 off', 'Coupon R$ 0,01 off', 'Coupon R$ 1.000,50 off',
+                 'Coupon 1% off', 'Coupon 5% off', 'Coupon 15% off', 'Coupon 100% off')
+        invalid = ('Coupon R$ 0 off', 'Coupon 0% off', 'Coupon -5% off', 'Coupon 101% off',
+                   'Coupon 5.5% off', 'Coupon 5,5% off', 'Coupon 5 off')
+        for product in SEDA_SOURCE_CONFIG:
+            for value in valid + invalid:
+                with self.subTest(product=product, value=value):
+                    errors = rules.evaluate({'discount_type': value}, product, 'Magalu')
+                    self.assertEqual(value in invalid, 'discount_type' in errors)
+            display = services.get_format_rules(None, product, 'Magalu')['rules']
+            discount_rule = next(rule for rule in display if rule['field'] == 'discount_type')
+            self.assertIn('1~100 사이 정수', discount_rule['description'])
+            self.assertEqual(['Coupon R$ 100 off', 'Coupon 5% off'], discount_rule['examples'])
+        self.assertIn('discount_type', rules.evaluate({'discount_type': 'Coupon 5% off'}, 'seda_tv', 'Casas Bahia'))
+
     def test_magalu_reviewed_delivery_ranges_and_date_boundaries(self):
         valid = (
             'Receive entre 03 a 06 de novembro', 'Receive entre 28 a 30 de outubro',

@@ -17,6 +17,11 @@ DISPLAY_GROUPS = (
     ('original_sku_price', 'final_sku_price', 'savings'),
 )
 MONEY = r'R\$\s*(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+),[0-9]{2}'
+MAGALU_COUPON = re.compile(
+    r'Coupon (?:R\$ (?:[1-9][0-9]*(?:,[0-9]{2})?'
+    r'|[1-9][0-9]{0,2}(?:\.[0-9]{3})+(?:,[0-9]{2})?'
+    r'|0,(?:0[1-9]|[1-9][0-9]))|(?:[1-9][0-9]?|100)%) off'
+)
 WEEKDAY = r'(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)'
 MONTH = '(?:' + '|'.join(calendar.month_name[1:]) + ')'
 DELIVERY_DATE = rf'{WEEKDAY}, (?P<month>{MONTH}) (?P<day>0?[1-9]|[12][0-9]|3[01])'
@@ -132,7 +137,7 @@ def evaluate(row, product_line, retailer):
             valid = valid_review_body(text)
         elif field == 'discount_type':
             if retailer == 'magalu':
-                valid = bool(re.fullmatch(r'Coupon R\$ (?:[1-9][0-9]*(?:,[0-9]{2})?|[1-9][0-9]{0,2}(?:\.[0-9]{3})+(?:,[0-9]{2})?|0,(?:0[1-9]|[1-9][0-9])) off', text))
+                valid = bool(MAGALU_COUPON.fullmatch(text))
             else:
                 valid = bool(re.fullmatch(r'USE O CUPOM DESCONTO (?:[1-9][0-9]?|100)%', text))
         elif field == 'delivery_availability':
@@ -169,7 +174,8 @@ def rule_details(product_line, retailer, field):
         'main_rank': '1 이상의 정수여야 합니다.', 'bsr_rank': '1 이상의 정수여야 합니다.',
         'screen_size': '양수 숫자 + inches, Polegadas 또는 인치 기호(") 형식이어야 합니다.',
         'sku_status': 'Sponsored여야 합니다.',
-        'discount_type': ('Coupon R$ 양수금액 off 형식이어야 합니다.' if seda_retailer_key(retailer) == 'magalu'
+        'discount_type': ('Coupon R$ [양수 금액] off 또는 Coupon [1~100 사이 정수]% off 형식이어야 합니다.'
+                          if seda_retailer_key(retailer) == 'magalu'
                           else 'USE O CUPOM DESCONTO 1~100% 형식이어야 합니다.'),
         'delivery_availability': ('Receive by 요일, 월 날짜 / Receive today·tomorrow / Receive within N business day(s) / '
                                   'Receive entre DD a DD de 포르투갈어 월 / Receive entre DD/MM a DD de 포르투갈어 월 형식이어야 합니다. '
