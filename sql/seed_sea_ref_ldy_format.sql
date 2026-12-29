@@ -78,9 +78,6 @@ WITH seed (name, description, check_type, pattern) AS (
          E'^\\$[0-9]+(,[0-9]{3})*(\\.[0-9]{1,2})?$'),
         ('SEA_APPLIANCE_REVIEW_BODY',
          'Review body begins with review1', 'starts_with', NULL),
-        ('SEA_APPLIANCE_WEEK',
-         'Calendar week w1 through w52', 'regex',
-         '^[wW]0?([1-9]|[1-4][0-9]|5[0-2])$'),
         ('SEA_APPLIANCE_BESTBUY_CAPACITY',
          'Bestbuy capacity, for example 22.9 cubic feet', 'regex',
          '^(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+) cubic feet$'),
@@ -184,9 +181,7 @@ WITH products (
              'sku_status는 Sponsored 또는 Rollback이어야 합니다.'),
             ('detailed_review_content', 'SEA_APPLIANCE_REVIEW_BODY',
              'review1 - ',
-             '리뷰본문은 "review1 - "로 시작해야 합니다.'),
-            ('calendar_week', 'SEA_APPLIANCE_WEEK', NULL,
-             'calendar_week는 w1~w52 형식이어야 합니다.')
+             '리뷰본문은 "review1 - "로 시작해야 합니다.')
     ) AS rule(column_name, template_name, rule_value, error_message)
 ), retailer_seed AS (
     SELECT
@@ -385,7 +380,18 @@ WHERE table_name IN ('ref_retail_com', 'ldy_retail_com')
   AND column_name = 'offer'
   AND is_active = TRUE;
 
--- Verification: expected result is 4 rows. Lowes must not include offer.
+-- Retire the calendar_week rules installed for Bestbuy and Lowes by earlier seeds.
+UPDATE public.monitoring_format_rules
+SET is_active = FALSE,
+    updated_id = 'seed_sea_format',
+    updated_at = NOW()
+WHERE table_name IN ('ref_retail_com', 'ldy_retail_com')
+  AND LOWER(TRIM(account_name)) IN ('bestbuy', 'lowes')
+  AND column_name = 'calendar_week'
+  AND is_active = TRUE
+  AND is_del = FALSE;
+
+-- Verification: 4 rows without calendar_week; Lowes also omits offer.
 SELECT
     table_name,
     account_name,

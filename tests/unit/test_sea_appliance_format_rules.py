@@ -326,17 +326,38 @@ class SeaApplianceFormatRuleTests(unittest.TestCase):
             self.assertTrue(set(LOWES_FIELDS).issubset(detail['column_names']))
             self.assertNotIn('offer', detail['column_names'])
 
-    def test_rule_popup_excludes_lowes_offer_even_before_db_update(self):
+    def test_rule_popup_excludes_disabled_fields_even_before_db_update(self):
         columns = ('column_name', 'check_type', 'pattern', 'rule_value', 'extra_allowed', 'error_message')
         for product in ('ref', 'ldy'):
             for retailer, expected in (('Lowes', {'sku_status'}), ('Bestbuy', {'offer', 'sku_status'})):
                 cursor = ScriptedCursor([{
                     'description': [(column,) for column in columns],
                     'fetchall': [('offer', 'regex', '^[0-9]+$', None, None, 'count'),
+                                 ('calendar_week', 'regex', '^w1$', None, None, 'week'),
                                  ('sku_status', 'enum', None, 'Sponsored|Rollback', None, 'status')],
                 }])
                 rules = self.service.get_format_rules(cursor, f'{product}_retail_com', retailer)
                 self.assertEqual(expected, {rule['field'] for rule in rules['rules']})
+
+    def test_calendar_week_is_excluded_from_validation_for_bestbuy_and_lowes_ref_ldy(self):
+        stale_rule = dict(retailer='ALL', type='regex', rule='^w1$',
+                          allowed=[], forbidden=[], error='invalid week')
+        tables = ('ref_retail_com', 'ldy_retail_com', 'ldy_dryer_retail', 'tv_retail_com')
+        cache = {table: {'ALL': {'calendar_week': [stale_rule]}} for table in tables}
+        with patch.object(self.validator, 'load_format_rules', return_value=cache), \
+                patch.object(self.service, 'validate_field', self.validator.validate_field):
+            for product in ('ref', 'ldy'):
+                table = f'{product}_retail_com'
+                for retailer in ('Bestbuy', 'Lowes'):
+                    self.assertNotIn('calendar_week', self.service._get_sea_format_fields(product, retailer))
+                    self.assertEqual({}, self.service.evaluate_sea_format_row(
+                        {'calendar_week': 'w53'}, product, retailer,
+                    ))
+                    self.assertEqual('FALSE', self.validator.build_format_error_sql(table, account_name=retailer))
+                    self.assertEqual([], self.validator.build_per_field_error_sql(table, account_name=retailer))
+            for table, retailer in (('tv_retail_com', 'Bestbuy'), ('ldy_dryer_retail', 'Lowes'),
+                                    ('ref_retail_com', 'Costco'), ('ldy_retail_com', 'HomeDepot')):
+                self.assertIsNotNone(self.validator.validate_field(table, 'calendar_week', 'w53', retailer))
 
     def test_retiring_offer_is_idempotent_and_scoped_to_lowes_ref_ldy(self):
         root = Path(__file__).resolve().parents[2]
@@ -362,6 +383,29 @@ class SeaApplianceFormatRuleTests(unittest.TestCase):
             self.assertEqual(0, db.execute(statement).rowcount)
             self.assertEqual([(1, 0), (2, 0), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1)],
                              db.execute('SELECT id, is_active FROM monitoring_format_rules ORDER BY id').fetchall())
+
+    def test_seed_retires_only_bestbuy_and_lowes_ref_ldy_calendar_week(self):
+        root = Path(__file__).resolve().parents[2]
+        seed = (root / 'sql/seed_sea_ref_ldy_format.sql').read_text(encoding='utf-8')
+        self.assertNotIn('SEA_APPLIANCE_WEEK', seed)
+        statement = seed.split('-- Retire the calendar_week rules', 1)[1]
+        statement = statement[statement.index('UPDATE '):].split(';', 1)[0]
+        statement = statement.replace('public.monitoring_format_rules', 'monitoring_format_rules')
+        with closing(sqlite3.connect(':memory:')) as db:
+            db.create_function('NOW', 0, lambda: '2026-12-28')
+            db.execute('CREATE TABLE monitoring_format_rules ('
+                       'id INTEGER PRIMARY KEY, table_name TEXT, account_name TEXT, column_name TEXT, '
+                       'is_active BOOLEAN DEFAULT TRUE, is_del BOOLEAN DEFAULT FALSE, updated_id TEXT, updated_at TEXT)')
+            db.executemany('INSERT INTO monitoring_format_rules (table_name, account_name, column_name) VALUES (?, ?, ?)', [
+                ('ref_retail_com', 'Bestbuy', 'calendar_week'), ('ref_retail_com', ' Lowes ', 'calendar_week'),
+                ('ldy_retail_com', 'Bestbuy', 'calendar_week'), ('ldy_retail_com', 'Lowes', 'calendar_week'),
+                ('ref_retail_com', 'Costco', 'calendar_week'), ('ldy_dryer_retail', 'Lowes', 'calendar_week'),
+                ('tv_retail_com', 'Bestbuy', 'calendar_week'), ('ldy_retail_com', 'Lowes', 'discount_type'),
+            ])
+            self.assertEqual(4, db.execute(statement).rowcount)
+            self.assertEqual(0, db.execute(statement).rowcount)
+            self.assertEqual([(5,), (6,), (7,), (8,)],
+                             db.execute('SELECT id FROM monitoring_format_rules WHERE is_active ORDER BY id').fetchall())
 
 
 if __name__ == '__main__':

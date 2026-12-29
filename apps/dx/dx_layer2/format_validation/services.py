@@ -7,6 +7,7 @@ from apps.common.sea_layer2 import (
 )
 from apps.common import costco_layer2
 from apps.common.costco_layer2 import source_date_sql, page_scope_sql, annotate_source_date, is_costco
+from apps.common.format_exclusions import is_format_excluded
 from datetime import date, datetime, timedelta
 from apps.common.sea_collection import (
     HOMEDEPOT_FIRST_SOURCE_DATE, homedepot_source_enabled, homedepot_inspection_label,
@@ -924,13 +925,12 @@ def _get_sea_format_fields(product_key, retailer):
         return homedepot_format_columns(product_key)
     if product_key == 'ldy_dryer' and str(retailer or '').strip().casefold() == 'lowes':
         return costco_layer2.LOWES_DRYER_FORMAT_COLUMNS
-    return tuple(dict.fromkeys(
-        SEA_FORMAT_COMMON_FIELDS + SEA_FORMAT_EXTRA_FIELDS.get(
-            product_key, ()
-        ) + SEA_FORMAT_RETAILER_FIELDS.get(
-            str(retailer or '').strip().casefold(), ()
-        )
-    ))
+    source = SEA_RETAIL_SOURCES.get(product_key, {})
+    table_name = source.get('table_name', '').rsplit('.', 1)[-1]
+    fields = (SEA_FORMAT_COMMON_FIELDS + SEA_FORMAT_EXTRA_FIELDS.get(product_key, ())
+              + SEA_FORMAT_RETAILER_FIELDS.get(str(retailer or '').strip().casefold(), ()))
+    return tuple(field for field in dict.fromkeys(fields)
+                 if not is_format_excluded(table_name, field, retailer))
 
 
 def _fetch_sea_format_rows(
@@ -2967,7 +2967,6 @@ def get_format_rules(cursor, table_name, retailer, inspection_day=None):
     cols = [desc[0] for desc in cursor.description]
     rows = [dict(zip(cols, row)) for row in cursor.fetchall()]
 
-    from apps.common.format_exclusions import is_format_excluded
     rows = [row for row in rows
             if not is_format_excluded(table_name, row['column_name'], retailer)]
 
